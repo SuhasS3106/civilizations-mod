@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail.plan;
 
 import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
+import io.github.suhass3106.civilizations.sim.rail.Joints;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -23,13 +24,28 @@ public record TrackWork(double length, double earthwork, double bridgeLength, do
 		return tracks.stream().reduce(NONE, TrackWork::plus);
 	}
 
+	TrackWork minus(TrackWork other) {
+		return new TrackWork(length - other.length, earthwork - other.earthwork, bridgeLength - other.bridgeLength,
+			cantileverLength - other.cantileverLength);
+	}
+
 	static TrackWork of(RailSpline first, int track, int side, List<BridgeSpan> spans, TerrainProbe probe) {
+		return of(first, track, side, spans, probe, Joints.NONE, track + 1);
+	}
+
+	static TrackWork of(RailSpline first, int track, int side, List<BridgeSpan> spans, TerrainProbe probe,
+			Joints joints, int lanes) {
 		boolean isFirst = track == RailEdge.FIRST_TRACK;
-		RailSpline spline = isFirst ? first : first.beside(track * side * RailEdge.TRACK_GAP);
+		RailSpline spline = isFirst ? first : joints.track(first, track * side * RailEdge.TRACK_GAP, lanes);
 		double share = isFirst ? 1 : SHARE_OF_A_WIDER_BRIDGE;
 		double earthwork = 0;
 		double bridge = 0;
+		double joined = 0;
 		for (double s = 0; s <= spline.length(); s += 1) {
+			if (!isFirst && joints.apart(s * first.length() / spline.length(), first.length(), lanes) == 0) {
+				joined += 1;
+				continue;
+			}
 			Vec3d p = spline.sampleAt(s);
 			int x = (int) Math.floor(p.x());
 			int z = (int) Math.floor(p.z());
@@ -44,7 +60,8 @@ public record TrackWork(double length, double earthwork, double bridgeLength, do
 			}
 		}
 		double cantilever = spans.stream().filter(span -> span.style() == BridgeStyle.CANTILEVER)
+			.filter(span -> isFirst || joints.apart(span.sStart(), first.length(), lanes) > 0)
 			.mapToDouble(BridgeSpan::length).sum();
-		return new TrackWork(spline.length(), earthwork, bridge, cantilever * share);
+		return new TrackWork(Math.max(0, spline.length() - joined), earthwork, bridge, cantilever * share);
 	}
 }

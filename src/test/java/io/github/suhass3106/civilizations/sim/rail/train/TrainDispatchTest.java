@@ -100,13 +100,13 @@ class TrainDispatchTest {
 		RouteChain chain = TrainDispatch.chain(state.rail, train.route).orElseThrow();
 		int origin = train.route.get(0).edgeId();
 		train.distance = chain.startOf(1) + train.length() - 0.5;
-		TrainSections.release(state.rail, train, chain);
+		TrainSections.release(state.rail, train, chain, 0);
 		assertTrue(state.rail.isHeld(origin));
 		train.distance = chain.startOf(1) + train.length();
-		TrainSections.release(state.rail, train, chain);
+		TrainSections.release(state.rail, train, chain, 0);
 		assertFalse(state.rail.isHeld(origin));
 		train.distance = chain.length();
-		TrainSections.release(state.rail, train, chain);
+		TrainSections.release(state.rail, train, chain, 0);
 		assertTrue(state.rail.isHeld(train.route.get(2).edgeId()));
 	}
 

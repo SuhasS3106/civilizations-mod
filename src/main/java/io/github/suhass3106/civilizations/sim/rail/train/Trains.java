@@ -98,10 +98,11 @@ public final class Trains {
 			TrainDispatch.tryPass(network, train);
 		}
 		RouteChain chain = TrainDispatch.chain(network, train.route).orElseThrow();
-		TrainSections.take(network, train, chain, TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN);
+		double reach = TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN;
+		TrainSections.take(network, train, chain, reach);
 		TrainMotion.tick(train, new Way(TrainDispatch.stopDistance(network, train, chain),
 			TrainSections.signal(network, train, chain), PassingSpeed.slowParts(network, train, chain)), settings, live);
-		TrainSections.release(network, train, chain);
+		TrainSections.release(network, train, chain, reach);
 		dropPassedParts(train, chain);
 	}
 

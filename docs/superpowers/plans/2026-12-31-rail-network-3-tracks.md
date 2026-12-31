@@ -192,15 +192,16 @@
 
 ### Task 9: Passing places
 
-**Files:** new `sim/rail/Joint`, `sim/rail/Lane`, `sim/rail/plan/PassingPlaces`, `RailEdge.joints`, `LineQuote.joints`, `RailTraffic`. Tests: `PassingPlacesTest`, `JointTest`, storm.
+**Files:** new `sim/rail/Joints`, `sim/rail/Range`, `sim/rail/plan/PassingPlaces`, `sim/rail/plan/Joined`, `RailEdge.joints`, `LineQuote.joints`, `RailTraffic`. Tests: `PassingPlacesTest`, `JointsTest`, `PassingTrafficTest`, `RailOrdersTest`, storm.
 
 **Decisions:**
-- One part does two tasks. A `Joint` is a part of a line where all tracks are one track. A single line with passing places has 2 tracks that are joined almost everywhere. A line that keeps its narrow bridge has tracks that are joined on the bridge.
+- One part does two tasks. A joint is a part of a line where all tracks are one track. A single line with passing places has 2 tracks that are joined almost everywhere. A line that keeps its narrow bridge has tracks that are joined on the bridge.
 - A joint is held like a flat crossing (`RailNetwork.crossings`). Thus the rules for trains, signals and saves stay the same.
 - A train takes a joint only if it can go on to the next place to wait. A train leaves a station only if it can come to its first place to wait. Thus two trains never stand nose to nose.
 - Each direction has its own side of a passing place. A train that is longer than the place does not wait there. It goes through its side.
 - The quote holds the joints that the line gets. *Wide bridge* has no joint and closes the line. *Keep the bridge* leaves the line open.
-- A line with passing places gets a second track only while no train is on it.
+- The game offers *keep the bridge* only for a line with one track, or for a line whose tracks already join on its bridges.
+- An order that closes the line or changes its joints waits until no train is on the line. No train enters during the wait. A stop during the wait gives all crowns back.
 
 - [ ] Test: a line of 2,400 blocks gets two places. No place is on a bridge, in a tunnel, or on a slope of more than 3 %.
 - [ ] Test: two trains that go toward each other on a single line pass each other at the place. A train that is too long stays on the main track.
@@ -208,7 +209,15 @@
 
 ### Task 10: Junctions
 
-**Files:** `sim/rail/RailNode` (a node on a line: line and distance), new `sim/rail/plan/JunctionPlaces`, `RailPaths`, `RouteChain`, `RailTraffic`. Tests: `JunctionPlacesTest`, `RailPathsTest`, storm.
+**Files:** new `sim/rail/plan/JunctionPlaces`, `BranchSite`, `Branch`; `FitResult`, `RailEdge.sharedFrom`, `RailOrders.planned`, `RailProgress`, `RailRoutePlanner`. Tests: `JunctionPlacesTest`, `BranchSiteTest`.
+
+**Decisions**
+
+- A branch is a usual line between two stations. Its last part has the same track as the old line. Thus routes, signals and saves stay the same, and no node is necessary on the old line.
+- The shared part is one long flat crossing. One train at a time holds it.
+- The planner compares the direct line with a branch at each permitted place. It takes the cheaper one. The player pays only for the new part.
+- A branch has one track. It cannot get more tracks. The old line cannot get more tracks at the junction.
+- The old track at a junction is almost level (0.5 %), because the end of a planned line is level. The design permits 3 %.
 
 - [ ] Test: the cheapest permitted place is selected. A train goes from A over the junction to C.
 - [ ] Test: the old line keeps its owner, its trains and its history.

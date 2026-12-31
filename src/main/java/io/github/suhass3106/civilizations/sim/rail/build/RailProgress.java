@@ -49,11 +49,12 @@ public final class RailProgress {
 				continue;
 			}
 			RailEdge edge = found.get();
-			double length = edge.length();
+			double length = edge.lengthToBuild();
 			int newTracks = edge.laying > 0 ? edge.laying : edge.tracks;
 			edge.builtDistance = Math.min(length,
 				edge.builtDistance + labourPerBuilder / (settings.labourPerBlock() * newTracks));
 			if (edge.builtDistance >= length) {
+				edge.builtDistance = edge.length();
 				edge.status = EdgeStatus.ACTIVE;
 				edge.laying = 0;
 			}

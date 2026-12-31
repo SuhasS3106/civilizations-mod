@@ -28,7 +28,7 @@ class RouteSearchTest {
 	}
 
 	private static SearchResult findVia(TerrainProbe probe, int viaX, int viaZ) {
-		return RouteSearch.findVia(eastward(probe, Set.of()), viaX, viaZ, LIMITS, 1, unlimited());
+		return RouteSearch.findVia(eastward(probe, Set.of()), viaX, viaZ, LIMITS, 1, unlimited(), new HardPlaces());
 	}
 
 	private static List<Waypoint> path(SearchResult result) {

@@ -7,6 +7,7 @@ import java.util.stream.IntStream;
 public record Section(int edgeId, int lane, int index) implements Comparable<Section> {
 	public static final double LENGTH = 256;
 	static final int WAY = 1;
+	static final int JOINT = -1;
 	private static final Comparator<Section> ORDER =
 		Comparator.comparingInt(Section::edgeId).thenComparingInt(Section::lane).thenComparingInt(Section::index);
 
@@ -15,7 +16,11 @@ public record Section(int edgeId, int lane, int index) implements Comparable<Sec
 	}
 
 	public static List<Section> of(RailEdge edge) {
-		return IntStream.range(0, edge.tracks).boxed().flatMap(lane -> of(edge, lane).stream()).toList();
+		return edge.lanes().stream().flatMap(lane -> of(edge, lane).stream()).distinct().toList();
+	}
+
+	public static Section joint(RailEdge edge, int index) {
+		return new Section(edge.id, JOINT, index);
 	}
 
 	public static List<Section> of(RailEdge edge, int lane) {

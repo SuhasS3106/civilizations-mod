@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -8,9 +9,12 @@ import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
+import io.github.suhass3106.civilizations.sim.rail.plan.Branch;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.Joined;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.TrackWork;
+import io.github.suhass3106.civilizations.sim.rail.plan.TracksBeside;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -18,8 +22,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public final class RailOrders {
+	public static final int NO_LEVEL = 0;
 	private static final double ROUNDING_SLACK = 1e-6;
 
 	private RailOrders() {
@@ -147,8 +153,10 @@ public final class RailOrders {
 		if (found.isEmpty()) {
 			return;
 		}
-		RailEdge edge = found.get();
-		edge.quotes = quotes(fit.work(), 0, mostTracks(state, edge), settings, now);
+		RailEdge edge = fit.branch().map(branch -> branchInsteadOf(state, found.get(), branch)).orElseGet(found::get);
+		List<TrackWork> single = List.of(fit.work().getFirst().plus(TrackWork.sum(fit.toPass().work())));
+		edge.quotes = Stream.concat(quotes(single, 0, 1, fit.toPass().joints(), settings, now),
+			quotes(fit.work(), 0, mostTracks(state, edge), Joints.NONE, settings, now).skip(1)).toList();
 		LineQuote quote = edge.quotes.getFirst();
 		edge.cost = quote.total();
 		edge.setSegments(fit.segments());
@@ -156,7 +164,19 @@ public final class RailOrders {
 		ChunkIndex.reindex(edge);
 		edge.status = EdgeStatus.QUOTED;
 		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line " + lineName(state, edge) + " planned: "
-			+ quote.total() + " crowns. Open the Rail panel to build it."));
+			+ quote.total() + " crowns. " + (edge.isABranch() ? "It joins a line that is already there. " : "")
+			+ "Open the Rail panel to build it."));
+	}
+
+	private static RailEdge branchInsteadOf(CivWorldState state, RailEdge order, Branch branch) {
+		RailEdge edge = new RailEdge(order.id, EdgeKind.MAIN, branch.fromNode(), branch.toNode(), List.of());
+		edge.ownerVillageId = order.ownerVillageId;
+		edge.side = order.side;
+		edge.fromPlace = branch.fromPlace();
+		edge.toPlace = branch.toPlace();
+		edge.sharedFrom = branch.sharedFrom();
+		state.rail.edges.set(state.rail.edges.indexOf(order), edge);
+		return edge;
 	}
 
 	public static int mostTracks(CivWorldState state, RailEdge edge) {
@@ -166,27 +186,51 @@ public final class RailOrders {
 	}
 
 	private static int tracksOfStation(CivWorldState state, int nodeId) {
+		return Gate.tracksAtLevel(levelOfStation(state, nodeId));
+	}
+
+	private static int levelOfStation(CivWorldState state, int nodeId) {
 		return state.rail.node(nodeId)
 			.flatMap(node -> Villages.byId(state, node.villageId())
 				.flatMap(village -> village.building(node.stationBuildingId())))
-			.map(station -> Gate.tracksAtLevel(station.level())).orElse(1);
+			.map(Building::level).orElse(1);
 	}
 
-	public static boolean offerTracks(CivWorldState state, int edgeId, List<TrackWork> work, RailSettings settings,
+	public static int levelForOneMoreTrack(CivWorldState state, RailEdge edge) {
+		int smaller = Math.min(levelOfStation(state, edge.fromNode), levelOfStation(state, edge.toNode));
+		boolean hasRoom = canGrow(edge) && Gate.tracksWithRoom(state.rail, edge) > edge.tracks;
+		return !hasRoom || Gate.tracksAtLevel(smaller) > edge.tracks ? NO_LEVEL
+			: IntStream.iterate(smaller + 1, level -> level + 1).filter(level -> Gate.tracksAtLevel(level) > edge.tracks)
+				.findFirst().getAsInt();
+	}
+
+	public static boolean offerTracks(CivWorldState state, int edgeId, TracksBeside beside, RailSettings settings,
 			long now) {
 		Optional<RailEdge> found = state.rail.edge(edgeId).filter(RailOrders::canGrow);
-		found.ifPresent(edge -> edge.quotes = quotes(work, edge.tracks, mostTracks(state, edge), settings, now));
+		found.ifPresent(edge -> edge.quotes = Stream.of(new Joined(Joints.NONE, beside.work()), beside.overOldBridges())
+			.flatMap(way -> quotes(way.work(), edge.tracks, mostTracks(state, edge), way.joints(), settings, now)).toList());
 		return found.filter(edge -> !edge.quotes.isEmpty()).isPresent();
 	}
 
 	public static boolean canGrow(RailEdge edge) {
-		return edge.kind == EdgeKind.MAIN && edge.status == EdgeStatus.ACTIVE && edge.laying == 0;
+		return edge.kind == EdgeKind.MAIN && edge.status == EdgeStatus.ACTIVE && edge.laying == 0
+			&& edge.ordered.isEmpty() && !edge.isABranch();
 	}
 
 	public static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, RailSettings settings, long now) {
+		return confirm(state, edgeId, tracks, false, settings, now);
+	}
+
+	public static ConfirmResult confirmWithTheOldBridge(CivWorldState state, int edgeId, int tracks,
+			RailSettings settings, long now) {
+		return confirm(state, edgeId, tracks, true, settings, now);
+	}
+
+	private static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, boolean keepsTheBridge,
+			RailSettings settings, long now) {
 		Optional<RailEdge> found = state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.QUOTED || canGrow(e))
 			.filter(e -> tracks <= mostTracks(state, e));
-		Optional<LineQuote> quote = found.flatMap(e -> e.quote(tracks, now));
+		Optional<LineQuote> quote = found.flatMap(e -> e.quote(tracks, keepsTheBridge, now));
 		Optional<Village> owner = found.flatMap(e -> Villages.byId(state, e.ownerVillageId));
 		if (quote.isEmpty() || owner.isEmpty()) {
 			return new NotQuoted();
@@ -200,19 +244,44 @@ public final class RailOrders {
 		payment.pay(owner.get());
 		edge.cost = price;
 		edge.quotes = List.of();
-		startWork(edge, tracks);
-		markCrossings(state, edge);
-		RailProgress.assign(owner.get(), edge, settings);
+		edge.ordered = quote;
 		owner.get().log("Line " + lineName(state, edge) + " paid: " + price + " crowns");
+		startOrders(state, settings);
 		return new Confirmed(price);
 	}
 
-	private static void startWork(RailEdge edge, int tracks) {
+	public static void startOrders(CivWorldState state, RailSettings settings) {
+		for (RailEdge edge : state.rail.edges) {
+			edge.ordered.filter(order -> !needsAnEmptyLine(edge, order) || isEmpty(state, edge)).ifPresent(order -> {
+				startWork(edge, order);
+				markCrossings(state, edge);
+				Villages.byId(state, edge.ownerVillageId).ifPresent(owner -> RailProgress.assign(owner, edge, settings));
+			});
+		}
+	}
+
+	private static boolean closesTheLine(RailEdge edge, LineQuote order) {
+		return !edge.bridges.isEmpty() && order.joints().isEmpty();
+	}
+
+	private static boolean needsAnEmptyLine(RailEdge edge, LineQuote order) {
+		return edge.status == EdgeStatus.ACTIVE
+			&& (closesTheLine(edge, order) || !edge.joints().isEmpty() && !edge.joints().equals(order.joints()));
+	}
+
+	private static boolean isEmpty(CivWorldState state, RailEdge edge) {
+		return state.rail.trains.stream().flatMap(train -> train.route.stream()).noneMatch(way -> way.edgeId() == edge.id);
+	}
+
+	private static void startWork(RailEdge edge, LineQuote order) {
 		boolean isOpen = edge.status == EdgeStatus.ACTIVE;
-		edge.laying = isOpen ? tracks - edge.tracks : 0;
-		edge.tracks = tracks;
+		edge.ordered = Optional.empty();
+		edge.laying = isOpen ? order.tracks() - edge.tracks : 0;
+		edge.tracks = order.tracks();
+		edge.jointsBefore = edge.joints();
+		edge.setJoints(order.joints());
 		edge.builtDistance = 0;
-		edge.status = isOpen && edge.bridges.isEmpty() ? EdgeStatus.ACTIVE : EdgeStatus.BUILDING;
+		edge.status = isOpen && !closesTheLine(edge, order) ? EdgeStatus.ACTIVE : EdgeStatus.BUILDING;
 		edge.stampedTo.clear();
 		ChunkIndex.reindex(edge);
 	}
@@ -241,18 +310,19 @@ public final class RailOrders {
 		state.rail.setCrossings(edge.id, LineCrossings.of(state.rail, edge.id).flat(edge));
 	}
 
-	private static List<LineQuote> quotes(List<TrackWork> work, int built, int most, RailSettings settings, long now) {
+	private static Stream<LineQuote> quotes(List<TrackWork> work, int built, int most, Joints joints,
+			RailSettings settings, long now) {
 		return IntStream.rangeClosed(built + 1, Math.min(most, work.size()))
-			.mapToObj(tracks -> quote(tracks, TrackWork.sum(work.subList(built, tracks)), settings, now)).toList();
+			.mapToObj(tracks -> quote(tracks, TrackWork.sum(work.subList(built, tracks)), joints, settings, now));
 	}
 
-	private static LineQuote quote(int tracks, TrackWork work, RailSettings settings, long now) {
+	private static LineQuote quote(int tracks, TrackWork work, Joints joints, RailSettings settings, long now) {
 		long track = rounded(work.length() * settings.coinsPerBlock());
 		long earthwork = rounded(work.earthwork() * settings.coinsPerEarthworkBlock());
 		long bridges = rounded(work.bridgeLength() * settings.coinsPerBridgeBlock());
 		long cantilevers = rounded(work.cantileverLength() * settings.coinsPerCantileverBlock());
 		long drift = cost(work, settings) - (track + earthwork + bridges + cantilevers);
-		return new LineQuote(tracks, track + drift, earthwork, bridges, cantilevers, now);
+		return new LineQuote(tracks, track + drift, earthwork, bridges, cantilevers, now, joints);
 	}
 
 	private static long rounded(double coins) {
@@ -279,11 +349,14 @@ public final class RailOrders {
 
 	public static boolean canCancel(RailEdge edge) {
 		return edge.kind == EdgeKind.MAIN && edge.status != EdgeStatus.ABANDONED
-			&& (edge.status != EdgeStatus.ACTIVE || edge.laying > 0 || !edge.quotes.isEmpty());
+			&& (edge.status != EdgeStatus.ACTIVE || edge.laying > 0 || !edge.quotes.isEmpty() || edge.ordered.isPresent());
 	}
 
 	private static long keepTheOldTracks(CivWorldState state, RailEdge edge) {
-		long refund = edge.laying > 0 && edge.builtDistance <= 0 ? edge.cost : 0;
+		boolean isUntouched = edge.laying > 0 && edge.builtDistance <= 0 || edge.ordered.isPresent();
+		long refund = isUntouched ? edge.cost : 0;
+		edge.setJoints(edge.laying > 0 ? edge.jointsBefore : edge.joints());
+		edge.ordered = Optional.empty();
 		edge.tracks -= edge.laying;
 		edge.laying = 0;
 		edge.quotes = List.of();

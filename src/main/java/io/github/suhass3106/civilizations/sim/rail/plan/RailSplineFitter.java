@@ -41,32 +41,46 @@ public final class RailSplineFitter {
 	private static final double CLOSEST_KNOTS = 6;
 	private static final double SPAN_STEP = 0.25;
 
+	private static final double GRADE_INTO_A_VALLEY = 0.08;
+	private static final double SPARE_BANK = 4;
+	private static final double VALLEY_STEP = 4;
+	private static final List<Banks> BANKS = List.of(new Banks(RailColumns.BANK_HEIGHT, false),
+		new Banks(RailColumns.HIGHEST_BANK, false), new Banks(RailColumns.HIGHEST_BANK, true));
+
+	private record Banks(int highest, boolean fillEachDryValley) {
+	}
+
 	private RailSplineFitter() {
 	}
 
 	public static FitOutcome attempt(LineBrief brief, List<Waypoint> path, ToDoubleFunction<FitResult> cost) {
-		FitOutcome first = null;
-		for (int bankHeight : new int[] {RailColumns.BANK_HEIGHT, RailColumns.HIGHEST_BANK}) {
+		FitOutcome.Unfit first = null;
+		List<Vec3d> withoutABridge = List.of();
+		for (Banks banks : BANKS) {
 			for (double widening : WIDENINGS) {
 				for (TrackPlan plan : TrackLegs.through(brief, path, widening)) {
-					FitOutcome outcome = cheapest(brief, plan, bankHeight, cost);
+					FitOutcome outcome = cheapest(brief, plan, banks, cost);
 					if (outcome instanceof FitOutcome.Fitted) {
 						return outcome;
 					}
-					first = first == null ? outcome : first;
+					if (outcome instanceof FitOutcome.Unfit unfit) {
+						first = first == null ? unfit : first;
+						withoutABridge = unfit.withoutABridge().isEmpty() ? withoutABridge : unfit.withoutABridge();
+					}
 				}
 			}
 		}
-		return first == null ? new FitOutcome.Unfit(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, List.of()) : first;
+		return first == null ? new FitOutcome.Unfit(FailureKind.CURVE_TOO_TIGHT, CURVE_TOO_TIGHT, List.of())
+			: first.failingAt(withoutABridge);
 	}
 
 	public static double trackToClimb(double rise) {
 		return rise / MAX_GRADE + MAX_GRADE / MAX_GRADE_CHANGE_PER_BLOCK + 2 * LEAD_OUT;
 	}
 
-	private static FitOutcome cheapest(LineBrief brief, TrackPlan plan, int bankHeight, ToDoubleFunction<FitResult> cost) {
+	private static FitOutcome cheapest(LineBrief brief, TrackPlan plan, Banks banks, ToDoubleFunction<FitResult> cost) {
 		List<FitOutcome> outcomes = CrossingRuns.choices(plan, brief).stream()
-			.map(crossings -> fit(brief, plan, bankHeight, crossings)).toList();
+			.map(crossings -> fit(brief, plan, banks, crossings)).toList();
 		return outcomes.stream().flatMap(outcome -> outcome instanceof FitOutcome.Fitted fitted ? Stream.of(fitted) : Stream.empty())
 			.min(Comparator.comparingDouble(fitted -> cost.applyAsDouble(fitted.fit()))).map(FitOutcome.class::cast)
 			.or(() -> outcomes.stream().findFirst()).orElseGet(() -> noWayAcross(plan, brief));
@@ -77,12 +91,13 @@ public final class RailSplineFitter {
 			TrackLine.of(plan, knots(plan, List.of(), brief)).segments());
 	}
 
-	private static FitOutcome fit(LineBrief brief, TrackPlan plan, int bankHeight, List<LockedRun> crossings) {
+	private static FitOutcome fit(LineBrief brief, TrackPlan plan, Banks banks, List<LockedRun> crossings) {
 		List<LockedRun> runs = BridgeRuns.joined(crossings);
 		if (!BridgeRuns.areApart(runs)) {
 			return noWayAcross(plan, brief);
 		}
-		Optional<TrackLine> line = climb(plan, runs, brief);
+		List<Valley> valleys = banks.fillEachDryValley ? valleys(plan, brief) : List.of();
+		Optional<TrackLine> line = climb(plan, runs, brief, valleys);
 		if (line.isEmpty() && !crossings.isEmpty()) {
 			return noWayAcross(plan, brief);
 		}
@@ -90,23 +105,33 @@ public final class RailSplineFitter {
 			return new FitOutcome.Unfit(FailureKind.TOO_STEEP, tooSteep(brief, plan.length()),
 				TrackLine.of(plan, knots(plan, runs, brief)).segments());
 		}
+		List<Vec3d> withoutABridge = new ArrayList<>();
 		for (int round = 0; round < BRIDGE_ROUNDS && line.isPresent(); round++) {
 			List<LockedRun> known = runs;
 			TrackLine now = line.get();
-			List<Stretch> open = BridgeRuns.stretches(now, brief, bankHeight).stream()
+			List<Stretch> open = BridgeRuns.stretches(now, brief, banks.highest).stream()
 				.filter(stretch -> known.stream().noneMatch(run -> run.covers(stretch))).toList();
 			if (open.isEmpty()) {
 				return checked(now, runs, brief);
 			}
-			List<LockedRun> found = open.stream()
-				.flatMap(stretch -> BridgeRuns.align(stretch, now, brief, bankHeight).stream()).toList();
+			List<LockedRun> found = new ArrayList<>();
+			for (Stretch stretch : open) {
+				BridgeRuns.align(stretch, now, brief, banks.highest).ifPresentOrElse(found::add,
+					() -> withoutABridge.addAll(placesOn(now, stretch)));
+			}
 			if (found.size() < open.size()) {
 				break;
 			}
 			runs = BridgeRuns.joined(Stream.concat(known.stream(), found.stream()).toList());
-			line = BridgeRuns.areApart(runs) ? climb(plan, runs, brief) : Optional.empty();
+			line = BridgeRuns.areApart(runs) ? climb(plan, runs, brief, valleys) : Optional.empty();
 		}
-		return new FitOutcome.Unfit(FailureKind.NO_BRIDGE, NO_LEVEL_BRIDGE, line.map(TrackLine::segments).orElse(List.of()));
+		return new FitOutcome.Unfit(FailureKind.NO_BRIDGE, NO_LEVEL_BRIDGE, line.map(TrackLine::segments).orElse(List.of()),
+			withoutABridge);
+	}
+
+	private static List<Vec3d> placesOn(TrackLine line, Stretch stretch) {
+		return DoubleStream.iterate(stretch.startS(), s -> s <= stretch.endS(), s -> s + VALLEY_STEP).mapToObj(line::at)
+			.toList();
 	}
 
 	private static FitOutcome checked(TrackLine line, List<LockedRun> runs, LineBrief brief) {
@@ -123,8 +148,30 @@ public final class RailSplineFitter {
 		return new FitOutcome.Fitted(measure(line.segments(), runs, brief));
 	}
 
-	private static Optional<TrackLine> climb(TrackPlan plan, List<LockedRun> runs, LineBrief brief) {
-		List<Knot> knots = knots(plan, runs, brief);
+	private record Valley(double s, double highestTrack) {
+	}
+
+	private static List<Valley> valleys(TrackPlan plan, LineBrief brief) {
+		return DoubleStream.iterate(LEAD_OUT, s -> s <= plan.length() - LEAD_OUT, s -> s + VALLEY_STEP).boxed()
+			.flatMap(s -> {
+				TrackPlan.Piece piece = plan.pieceAt(s);
+				Vec3d first = piece.at(s);
+				Vec3d right = TrackPlan.direction(piece.headingAt(s)).cross(Vec3d.UP);
+				return brief.tracksToTheRight().stream().map(across -> first.add(right.scale(across)))
+					.filter(at -> !brief.probe().river((int) Math.floor(at.x()), (int) Math.floor(at.z())))
+					.map(at -> new Valley(s, brief.probe().groundY((int) Math.floor(at.x()), (int) Math.floor(at.z()))
+						+ RailColumns.HIGHEST_BANK - SPARE_BANK));
+			}).toList();
+	}
+
+	private static List<Knot> below(List<Knot> knots, List<Valley> valleys) {
+		return knots.stream().map(knot -> knot.isLevel() ? knot : knot.atHeight(Math.min(knot.at().y(), valleys.stream()
+			.mapToDouble(valley -> valley.highestTrack + GRADE_INTO_A_VALLEY * Math.abs(valley.s - knot.s()))
+			.min().orElse(Double.POSITIVE_INFINITY)))).toList();
+	}
+
+	private static Optional<TrackLine> climb(TrackPlan plan, List<LockedRun> runs, LineBrief brief, List<Valley> valleys) {
+		List<Knot> knots = below(knots(plan, runs, brief), valleys);
 		Stream<Optional<double[]>> nearTheGround = DoubleStream.of(GRADE_SCALES).boxed()
 			.map(scale -> TrackHeights.nearTheGround(knots, runs, scale));
 		Stream<Optional<double[]>> evenly = DoubleStream.of(GRADE_SCALES).boxed()

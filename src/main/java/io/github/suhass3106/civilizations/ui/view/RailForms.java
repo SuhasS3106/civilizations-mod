@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.ui.view;
 
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
+import io.github.suhass3106.civilizations.sim.rail.plan.PassingPlaces;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -71,6 +72,20 @@ public final class RailForms {
 		addPart(parts, "bridges", quote.bridges());
 		addPart(parts, "cantilevers", quote.cantilevers());
 		return parts;
+	}
+
+	public static Optional<String> quoteNote(ViewPart.LineRow line, LineQuote quote) {
+		if (line.isABranch()) {
+			return Optional.of("civilizations.rail.note.branch");
+		}
+		if (quote.keepsTheBridge()) {
+			return Optional.of("civilizations.rail.note.keeps_bridge");
+		}
+		if (quote.tracks() > 1 || PassingPlaces.wanted(line.length()) == 0) {
+			return Optional.empty();
+		}
+		return Optional.of(quote.placesToPass() > 0 ? "civilizations.rail.note.places_to_pass"
+			: "civilizations.rail.note.no_place_to_pass");
 	}
 
 	private static void addPart(List<QuotePart> parts, String name, long crowns) {

@@ -7,10 +7,10 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.FlatCrossing;
 import io.github.suhass3106.civilizations.sim.rail.FlatCrossing.Arm;
-import io.github.suhass3106.civilizations.sim.rail.FlatCrossing.Range;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
+import io.github.suhass3106.civilizations.sim.rail.Range;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.build.RailColumns;
 import io.github.suhass3106.civilizations.sim.rail.build.RailVoxelizer;
@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.DoubleFunction;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class LineCrossings {
@@ -74,43 +75,54 @@ public final class LineCrossings {
 	}
 
 	public static LineCrossings of(RailNetwork network, int without) {
+		return without(network, Set.of(without));
+	}
+
+	static LineCrossings without(RailNetwork network, Set<Integer> lines) {
+		return of(network.edges.stream().filter(edge -> !lines.contains(edge.id) && isInTheWay(edge)));
+	}
+
+	static LineCrossings only(RailEdge line) {
+		return of(Stream.of(line));
+	}
+
+	private static LineCrossings of(Stream<RailEdge> edges) {
 		LineCrossings lines = new LineCrossings();
-		otherLines(network, without).forEach(edge -> tracksToKeepFree(edge)
-			.forEach(lane -> lines.add(edge, lane, 0, edge.length())));
+		edges.forEach(edge -> {
+			edge.lanes().forEach(lane -> lines.add(edge, lane, edge.spline(lane), 0, edge.length()));
+			tracksOnOffer(edge).forEach(lane -> lines.add(edge, lane,
+				edge.spline().beside(lane * edge.side * RailEdge.TRACK_GAP), 0, edge.length()));
+		});
 		return lines;
+	}
+
+	private static boolean isInTheWay(RailEdge edge) {
+		return edge.kind == EdgeKind.MAIN && !edge.segments.isEmpty() && edge.status != EdgeStatus.FAILED;
 	}
 
 	public static LineCrossings toKeep(RailNetwork network, RailEdge underWork, ChunkKey chunk) {
 		List<FlatCrossing> crossings = network.crossingsOn(underWork.id);
 		LineCrossings lines = new LineCrossings();
-		otherLines(network, underWork.id).filter(edge -> edge.status != EdgeStatus.QUOTED
-			&& (edge.id < underWork.id || edge.status == EdgeStatus.ACTIVE
+		network.edges.stream().filter(edge -> edge.id != underWork.id && isInTheWay(edge)
+			&& edge.status != EdgeStatus.QUOTED && (edge.id < underWork.id || edge.status == EdgeStatus.ACTIVE
 				|| crossings.stream().noneMatch(crossing -> crossing.isOn(edge.id)))).forEach(edge -> {
 			for (ChunkSpan span : edge.chunkIndex) {
 				if (Math.abs(span.chunk().x() - chunk.x()) <= 1 && Math.abs(span.chunk().z() - chunk.z()) <= 1) {
-					edge.lanes().forEach(lane -> lines.add(edge, lane, span.sMin() - SAMPLE_STEP, span.sMax() + SAMPLE_STEP));
+					edge.lanes().forEach(lane -> lines.add(edge, lane, edge.spline(lane),
+						span.sMin() - SAMPLE_STEP, Math.min(span.sMax() + SAMPLE_STEP, edge.lengthToBuild())));
 				}
 			}
 		});
 		return lines;
 	}
 
-	private static Stream<RailEdge> otherLines(RailNetwork network, int without) {
-		return network.edges.stream().filter(edge -> edge.id != without && edge.kind == EdgeKind.MAIN
-			&& !edge.segments.isEmpty() && edge.status != EdgeStatus.FAILED);
+	private static List<Integer> tracksOnOffer(RailEdge edge) {
+		int offered = Stream.concat(edge.quotes.stream(), edge.ordered.stream())
+			.mapToInt(quote -> quote.joints().lanes(quote.tracks())).max().orElse(0);
+		return IntStream.range(edge.tracks, offered).boxed().toList();
 	}
 
-	private static List<Integer> tracksToKeepFree(RailEdge edge) {
-		int offered = edge.quotes.stream().mapToInt(quote -> quote.tracks()).max().orElse(0);
-		List<Integer> lanes = new ArrayList<>();
-		for (int lane = RailEdge.FIRST_TRACK; lane < Math.max(edge.tracks, offered); lane++) {
-			lanes.add(lane);
-		}
-		return lanes;
-	}
-
-	private void add(RailEdge edge, int lane, double from, double to) {
-		RailSpline spline = edge.spline(lane);
+	private void add(RailEdge edge, int lane, RailSpline spline, double from, double to) {
 		double share = spline.length() / edge.length();
 		for (double s = Math.max(0, from); s < Math.min(edge.length(), to) + SAMPLE_STEP; s += SAMPLE_STEP) {
 			double along = Math.min(s * share, spline.length());
@@ -128,6 +140,10 @@ public final class LineCrossings {
 
 	boolean areIn(ChunkKey chunk) {
 		return samples.containsKey(chunk.packed());
+	}
+
+	boolean areNear(Vec3d place) {
+		return !contacts(place, 2 * TOUCH).isEmpty();
 	}
 
 	private List<Contact> contacts(Vec3d place, double reach) {
@@ -215,13 +231,15 @@ public final class LineCrossings {
 
 	private static final class Zone {
 		private final int edgeId;
-		private final Vec3d place;
 		private final Map<Integer, Range> ownLanes = new TreeMap<>();
 		private final Map<Integer, Range> oldLanes = new TreeMap<>();
 
-		private Zone(int edgeId, Vec3d place) {
+		private Zone(int edgeId) {
 			this.edgeId = edgeId;
-			this.place = place;
+		}
+
+		private boolean isNear(double s) {
+			return ownLanes.values().stream().anyMatch(range -> range.grown(SAME_CROSSING).contains(s));
 		}
 
 		private void add(int lane, double s, Contact contact) {
@@ -248,7 +266,7 @@ public final class LineCrossings {
 				Vec3d place = spline.sampleAt(s);
 				for (Contact contact : contacts(place, TOUCH)) {
 					if (Math.abs(contact.at.y() - place.y()) <= SAME_HEIGHT) {
-						zone(zones, contact.edgeId, place).add(lane, s, contact);
+						zone(zones, contact.edgeId, s).add(lane, s, contact);
 					}
 				}
 			}
@@ -257,10 +275,10 @@ public final class LineCrossings {
 			Zone.arm(zone.edgeId, zone.oldLanes))).toList();
 	}
 
-	private static Zone zone(List<Zone> zones, int edgeId, Vec3d place) {
-		return zones.stream().filter(zone -> zone.edgeId == edgeId && zone.place.horizontalDistance(place) < SAME_CROSSING)
+	private static Zone zone(List<Zone> zones, int edgeId, double s) {
+		return zones.stream().filter(zone -> zone.edgeId == edgeId && zone.isNear(s))
 			.findFirst().orElseGet(() -> {
-				Zone zone = new Zone(edgeId, place);
+				Zone zone = new Zone(edgeId);
 				zones.add(zone);
 				return zone;
 			});

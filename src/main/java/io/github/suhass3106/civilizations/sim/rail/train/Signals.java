@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
-import io.github.suhass3106.civilizations.sim.rail.FlatCrossing;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -39,8 +38,10 @@ public final class Signals {
 		return lanes.stream().flatMap(lane -> {
 			DirectedEdge way = new DirectedEdge(line.id, reversed, lane);
 			double beside = BESIDE + lanes.indexOf(lane) * (RailEdge.TRACK_GAP + 1);
-			return Stream.concat(Section.of(line, lane).stream().map(section -> signal(line, section, way, beside)),
-				network.crossingsOn(line.id).stream().flatMap(crossing -> signal(line, crossing, way, beside)));
+			return Stream.concat(
+				Section.of(line, lane).stream().map(section -> signal(line, section, way, beside))
+					.filter(signal -> line.jointsOn(lane).stream().noneMatch(joint -> joint.contains(signal.distance))),
+				network.sharedOn(line, lane).stream().map(shared -> signal(line, shared, way, beside)));
 		});
 	}
 
@@ -49,9 +50,11 @@ public final class Signals {
 			way.reversed() ? section.end(line) - AFTER_THE_CUT : section.start(line) + AFTER_THE_CUT, beside);
 	}
 
-	private static Stream<Signal> signal(RailEdge line, FlatCrossing crossing, DirectedEdge way, double beside) {
-		return crossing.range(line.id, way.lane()).stream().map(range -> signal(line, crossing.section(), way,
-			way.reversed() ? range.end() + BEFORE_A_CROSSING : range.start() - BEFORE_A_CROSSING, beside));
+	private static Signal signal(RailEdge line, RailNetwork.Shared shared, DirectedEdge way, double beside) {
+		double before = way.reversed() ? shared.range().end() + BEFORE_A_CROSSING
+			: shared.range().start() - BEFORE_A_CROSSING;
+		return signal(line, shared.section(), way,
+			Math.clamp(before, AFTER_THE_CUT, line.spline(way.lane()).length() - AFTER_THE_CUT), beside);
 	}
 
 	private static Signal signal(RailEdge line, Section section, DirectedEdge way, double distance, double beside) {

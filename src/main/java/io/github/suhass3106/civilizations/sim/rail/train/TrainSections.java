@@ -10,6 +10,8 @@ import io.github.suhass3106.civilizations.sim.rail.Section;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public final class TrainSections {
@@ -24,34 +26,34 @@ public final class TrainSections {
 
 	public static void take(RailNetwork network, TrainState train, RouteChain chain, double reach) {
 		List<Piece> ahead = pieces(network, train, chain).stream().filter(piece -> piece.end > train.distance).toList();
-		double limit = train.distance + reach;
-		for (Piece piece : ahead) {
-			double behindIt = piece.end + train.length();
-			if (piece.start > limit || !network.mayTake(piece.section, train.id)
-					|| piece.isCrossing && !isHeldBy(network, train, piece) && !isFree(network, train, ahead, behindIt)) {
+		for (Piece piece : reached(train, ahead, train.distance + reach)) {
+			if (!network.mayTake(piece.section, train.id) || piece.isCrossing && piece.start > train.distance
+					&& !areFree(network, train, reached(train, ahead, piece.end + train.length()))) {
 				return;
 			}
 			network.sectionHolder.put(piece.section, train.id);
-			limit = piece.isCrossing ? Math.max(limit, behindIt) : limit;
 		}
+	}
+
+	private static List<Piece> reached(TrainState train, List<Piece> ahead, double reach) {
+		List<Piece> reached = new ArrayList<>();
+		double limit = reach;
+		for (Piece piece : ahead) {
+			if (piece.start > limit) {
+				break;
+			}
+			reached.add(piece);
+			limit = piece.isCrossing ? Math.max(limit, piece.end + train.length()) : limit;
+		}
+		return reached;
 	}
 
 	private static boolean isHeldBy(RailNetwork network, TrainState train, Piece piece) {
 		return network.sectionHolder.getOrDefault(piece.section, TrainState.NONE) == train.id;
 	}
 
-	private static boolean isFree(RailNetwork network, TrainState train, List<Piece> ahead, double behindTheCrossing) {
-		double limit = behindTheCrossing;
-		for (Piece piece : ahead) {
-			if (piece.start >= limit) {
-				return true;
-			}
-			if (!network.mayTake(piece.section, train.id)) {
-				return false;
-			}
-			limit = piece.isCrossing ? Math.max(limit, piece.end + train.length()) : limit;
-		}
-		return true;
+	private static boolean areFree(RailNetwork network, TrainState train, List<Piece> pieces) {
+		return pieces.stream().allMatch(piece -> network.mayTake(piece.section, train.id));
 	}
 
 	public static double signal(RailNetwork network, TrainState train, RouteChain chain) {
@@ -63,11 +65,14 @@ public final class TrainSections {
 		return Double.POSITIVE_INFINITY;
 	}
 
-	public static void release(RailNetwork network, TrainState train, RouteChain chain) {
+	public static void release(RailNetwork network, TrainState train, RouteChain chain, double reach) {
 		int last = train.route.getLast().edgeId();
 		double rear = train.distance - train.length();
-		for (Piece piece : pieces(network, train, chain)) {
-			if (rear >= piece.end && piece.section.edgeId() != last) {
+		List<Piece> pieces = pieces(network, train, chain);
+		Set<Section> needed = reached(train, pieces.stream().filter(piece -> piece.end > rear).toList(),
+			train.distance + reach).stream().map(Piece::section).collect(Collectors.toSet());
+		for (Piece piece : pieces) {
+			if (rear >= piece.end && piece.section.edgeId() != last && !needed.contains(piece.section)) {
 				network.release(piece.section, train.id);
 			}
 		}
@@ -96,18 +101,34 @@ public final class TrainSections {
 			network.edge(directed.edgeId()).ifPresent(edge -> pieces.addAll(
 				edge.kind == EdgeKind.THROAT && !(stopsHere && directed.reversed()) ? throatPieces(edge, directed, start)
 					: pieces(edge, directed, start)));
-			network.edge(directed.edgeId()).ifPresent(edge -> pieces.addAll(crossings(network, edge, directed, start)));
+			network.edge(directed.edgeId()).ifPresent(edge -> pieces.addAll(shared(network, edge, directed, start)));
 		}
 		pieces.sort(Comparator.comparingDouble(Piece::start));
 		return pieces;
 	}
 
-	private static List<Piece> crossings(RailNetwork network, RailEdge edge, DirectedEdge way, double start) {
+	private static List<Piece> shared(RailNetwork network, RailEdge edge, DirectedEdge way, double start) {
 		double length = edge.spline(way.lane()).length();
-		return network.crossingsOn(edge.id).stream().flatMap(crossing -> crossing.range(edge.id, way.lane()).stream()
-			.map(range -> way.reversed()
-				? new Piece(crossing.section(), start + length - range.end(), start + length - range.start(), true)
-				: new Piece(crossing.section(), start + range.start(), start + range.end(), true))).toList();
+		return network.sharedOn(edge, way.lane()).stream().map(shared -> way.reversed()
+			? new Piece(shared.section(), start + length - shared.range().end(), start + length - shared.range().start(), true)
+			: new Piece(shared.section(), start + shared.range().start(), start + shared.range().end(), true)).toList();
+	}
+
+	private static List<Piece> toTheFirstPlaceToWait(RailNetwork network, TrainState train, DirectedEdge way) {
+		RailEdge line = network.edge(way.edgeId()).orElseThrow();
+		List<Piece> pieces = new ArrayList<>(pieces(line, way, 0));
+		pieces.addAll(shared(network, line, way, 0));
+		pieces.sort(Comparator.comparingDouble(Piece::start));
+		return reached(train, pieces, 0);
+	}
+
+	static boolean mayEnter(RailNetwork network, TrainState train, DirectedEdge way) {
+		return areFree(network, train, toTheFirstPlaceToWait(network, train, way));
+	}
+
+	static void enter(RailNetwork network, TrainState train, DirectedEdge way) {
+		toTheFirstPlaceToWait(network, train, way)
+			.forEach(piece -> network.sectionHolder.put(piece.section, train.id));
 	}
 
 	private static List<Piece> throatPieces(RailEdge throat, DirectedEdge way, double start) {

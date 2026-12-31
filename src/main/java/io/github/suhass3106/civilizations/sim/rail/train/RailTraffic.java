@@ -70,13 +70,17 @@ public final class RailTraffic {
 
 	private static List<Integer> openLanes(RailNetwork network, Leg leg) {
 		RailEdge line = network.edge(leg.edgeId()).orElseThrow();
+		if (line.ordered.isPresent()) {
+			return List.of();
+		}
 		Predicate<Integer> isOpen = lane -> !network.isHeldByACraft(line.id, lane);
 		List<Integer> right = line.lanesToKeepRight(leg.reversed()).stream().filter(isOpen).toList();
 		return right.isEmpty() ? line.openLanes().stream().filter(isOpen).toList() : right;
 	}
 
 	private static boolean isClear(RailNetwork network, TrainState train, Leg leg, int lane) {
-		return !comesToward(network, train, leg, lane) && !network.sectionHolder.containsKey(entry(network, leg, lane))
+		return !comesToward(network, train, leg, lane)
+			&& TrainSections.mayEnter(network, train, new DirectedEdge(leg.edgeId(), leg.reversed(), lane))
 			&& !letsAnotherGoFirst(network, train, leg, lane);
 	}
 
@@ -103,11 +107,6 @@ public final class RailTraffic {
 
 	public static int nextTurn(RailNetwork network) {
 		return 1 + network.trains.stream().mapToInt(train -> train.turn).max().orElse(0);
-	}
-
-	static Section entry(RailNetwork network, Leg leg, int lane) {
-		List<Section> sections = Section.of(network.edge(leg.edgeId()).orElseThrow(), lane);
-		return leg.reversed() ? sections.getLast() : sections.getFirst();
 	}
 
 	private static boolean comesToward(RailNetwork network, TrainState train, Leg leg, int lane) {

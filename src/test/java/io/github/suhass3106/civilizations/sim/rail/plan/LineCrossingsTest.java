@@ -91,6 +91,15 @@ class LineCrossingsTest {
 	}
 
 	@Test
+	void aLongMeetingIsOneCrossing() {
+		addStraight(new Vec3d(0, 64, 0), new Vec3d(800, 64, 0), 2);
+		RailEdge line = addStraight(new Vec3d(300, 64, 0), new Vec3d(800, 64, 0), 1);
+		List<FlatCrossing> crossings = LineCrossings.of(network, line.id).flat(line);
+		assertEquals(1, crossings.size());
+		assertTrue(crossings.getFirst().range(line.id, 0).orElseThrow().end() >= 500);
+	}
+
+	@Test
 	void aCrossingKeepsItsNumberWhenTheLineGetsATrack() {
 		addStraight(new Vec3d(0, 64, 0), new Vec3d(400, 64, 0), 1);
 		RailEdge line = addStraight(new Vec3d(200, 64, -200), new Vec3d(200, 64, 200), 1);

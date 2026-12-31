@@ -81,7 +81,10 @@ public final class RailRequests {
 			return switch (request.verb()) {
 				case CANCEL -> cancel(civ, edge.get());
 				case RESUME -> resume(civ, edge.get());
-				case BUILD -> build(civ, edge.get(), request.tracks());
+				case BUILD -> answer(edge.get(), RailOrders.confirm(civ.state(), request.edgeId(), request.tracks(),
+					civ.railSettings(), civ.state().lastTick));
+				case KEEP_THE_BRIDGE -> answer(edge.get(), RailOrders.confirmWithTheOldBridge(civ.state(),
+					request.edgeId(), request.tracks(), civ.railSettings(), civ.state().lastTick));
 				case ASK_FOR_TRACKS -> askForTracks(player.level().getServer(), civ, edge.get());
 			};
 		});
@@ -113,10 +116,11 @@ public final class RailRequests {
 		return BuildActions.done("civilizations.message.line_resumed");
 	}
 
-	private static ActionResult build(CivServer civ, RailEdge edge, int tracks) {
-		return switch (RailOrders.confirm(civ.state(), edge.id, tracks, civ.railSettings(), civ.state().lastTick)) {
-			case RailOrders.Confirmed confirmed ->
-				new ActionResult(true, "civilizations.message.line_building", List.of(String.valueOf(confirmed.cost())));
+	private static ActionResult answer(RailEdge edge, RailOrders.ConfirmResult result) {
+		return switch (result) {
+			case RailOrders.Confirmed confirmed -> new ActionResult(true, edge.ordered.isPresent()
+				? "civilizations.message.line_waits" : "civilizations.message.line_building",
+				List.of(String.valueOf(confirmed.cost())));
 			case RailOrders.CannotPay cannot -> BuildActions.fail("civilizations.message.line_cannot_pay",
 				String.valueOf(cannot.cost()), String.valueOf(cannot.balance()));
 			case RailOrders.NotQuoted notQuoted -> BuildActions.fail("civilizations.message.line_not_quoted");

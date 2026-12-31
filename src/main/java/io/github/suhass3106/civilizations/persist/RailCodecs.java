@@ -16,10 +16,12 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.FlatCrossing;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
+import io.github.suhass3106.civilizations.sim.rail.Joints;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
+import io.github.suhass3106.civilizations.sim.rail.Range;
 import io.github.suhass3106.civilizations.sim.rail.Section;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
@@ -121,13 +123,19 @@ public final class RailCodecs {
 		return e;
 	}));
 
+	private static final Codec<Joints> JOINTS = RecordCodecBuilder.<Range>create(i -> i.group(
+		Codec.DOUBLE.fieldOf("start").forGetter(Range::start),
+		Codec.DOUBLE.fieldOf("end").forGetter(Range::end)
+	).apply(i, Range::new)).listOf().xmap(Joints::new, Joints::ranges);
+
 	private static final Codec<LineQuote> QUOTE = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.optionalFieldOf("tracks", 1).forGetter(LineQuote::tracks),
 		Codec.LONG.fieldOf("track").forGetter(LineQuote::track),
 		Codec.LONG.fieldOf("earthwork").forGetter(LineQuote::earthwork),
 		Codec.LONG.fieldOf("bridges").forGetter(LineQuote::bridges),
 		Codec.LONG.fieldOf("cantilevers").forGetter(LineQuote::cantilevers),
-		Codec.LONG.fieldOf("quotedAt").forGetter(LineQuote::quotedAt)
+		Codec.LONG.fieldOf("quotedAt").forGetter(LineQuote::quotedAt),
+		JOINTS.optionalFieldOf("joints", Joints.NONE).forGetter(LineQuote::joints)
 	).apply(i, LineQuote::new));
 
 	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
@@ -141,8 +149,17 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("side", 1).forGetter(e -> e.side),
 		Codec.INT.optionalFieldOf("fromPlace", Gate.MIDDLE).forGetter(e -> e.fromPlace),
 		Codec.INT.optionalFieldOf("toPlace", Gate.MIDDLE).forGetter(e -> e.toPlace),
-		Codec.INT.listOf().optionalFieldOf("places", List.of(Gate.MIDDLE)).forGetter(e -> e.places)
-	).apply(i, (e, bridges, oldQuote, quotes, passing, tracks, laying, side, fromPlace, toPlace, places) -> {
+		Codec.INT.listOf().optionalFieldOf("places", List.of(Gate.MIDDLE)).forGetter(e -> e.places),
+		JOINTS.optionalFieldOf("joints", Joints.NONE).forGetter(RailEdge::joints),
+		JOINTS.optionalFieldOf("jointsBefore", Joints.NONE).forGetter(e -> e.jointsBefore),
+		QUOTE.optionalFieldOf("ordered").forGetter(e -> e.ordered),
+		Codec.DOUBLE.optionalFieldOf("sharedFrom", 0.0).forGetter(e -> e.sharedFrom)
+	).apply(i, (e, bridges, oldQuote, quotes, passing, tracks, laying, side, fromPlace, toPlace, places, joints,
+			jointsBefore, ordered, sharedFrom) -> {
+		e.sharedFrom = sharedFrom;
+		e.setJoints(joints);
+		e.jointsBefore = jointsBefore;
+		e.ordered = ordered;
 		e.places = List.copyOf(places);
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
@@ -270,12 +287,12 @@ public final class RailCodecs {
 		Codec.INT.fieldOf("train").forGetter(Hold::train)
 	).apply(i, Hold::new)).listOf();
 
-	private static final Codec<Map.Entry<Integer, FlatCrossing.Range>> LANE_AT_A_CROSSING = RecordCodecBuilder.create(i ->
+	private static final Codec<Map.Entry<Integer, Range>> LANE_AT_A_CROSSING = RecordCodecBuilder.create(i ->
 		i.group(
 			Codec.INT.fieldOf("lane").forGetter(Map.Entry::getKey),
 			Codec.DOUBLE.fieldOf("start").forGetter(lane -> lane.getValue().start()),
 			Codec.DOUBLE.fieldOf("end").forGetter(lane -> lane.getValue().end())
-		).apply(i, (lane, start, end) -> Map.entry(lane, new FlatCrossing.Range(start, end))));
+		).apply(i, (lane, start, end) -> Map.entry(lane, new Range(start, end))));
 
 	private static final Codec<FlatCrossing.Arm> ARM = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("edge").forGetter(FlatCrossing.Arm::edgeId),

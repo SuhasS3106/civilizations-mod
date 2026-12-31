@@ -32,7 +32,7 @@ class StateFieldsTest {
 		"MilitaryState", Set.of("storm", "townEvents", "brainsForTests", "armiesOfTheLastTest"),
 		"Soldier", Set.of("combat", "rides"),
 		"Squad", Set.of("aboard", "rides"),
-		"RailEdge", Set.of("splines"),
+		"RailEdge", Set.of("splines", "jointsOnLanes"),
 		"TrainState", Set.of("driverNotch"),
 		"ExploredChunks", Set.of("revision"));
 	private static final Map<String, Set<String>> NOT_COPIED = Map.of(

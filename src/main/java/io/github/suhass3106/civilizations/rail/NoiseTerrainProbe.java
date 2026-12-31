@@ -19,6 +19,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 
 public final class NoiseTerrainProbe implements TerrainProbe {
+	private static final int NOISE_CELL = 4;
+
 	private record Water(boolean isOcean, boolean isRiver) {
 	}
 
@@ -27,6 +29,7 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 	private final BiomeSource biomeSource;
 	private final Climate.Sampler sampler;
 	private final LevelHeightAccessor heights;
+	private final Map<Long, Integer> corners = new HashMap<>();
 	private final Map<Long, Integer> grounds = new HashMap<>();
 	private final Map<Long, Water> waters = new HashMap<>();
 
@@ -40,8 +43,20 @@ public final class NoiseTerrainProbe implements TerrainProbe {
 
 	@Override
 	public int groundY(int x, int z) {
-		return grounds.computeIfAbsent(ChunkPos.pack(x, z), key -> shapedY(x, z,
-			generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState)));
+		return grounds.computeIfAbsent(ChunkPos.pack(x, z), key -> shapedY(x, z, naturalY(x, z)));
+	}
+
+	private int naturalY(int x, int z) {
+		int west = Math.floorDiv(x, NOISE_CELL) * NOISE_CELL;
+		int north = Math.floorDiv(z, NOISE_CELL) * NOISE_CELL;
+		return (int) Math.round(Mth.lerp2((x - west) / (double) NOISE_CELL, (z - north) / (double) NOISE_CELL,
+			cornerY(west, north), cornerY(west + NOISE_CELL, north), cornerY(west, north + NOISE_CELL),
+			cornerY(west + NOISE_CELL, north + NOISE_CELL)));
+	}
+
+	private int cornerY(int x, int z) {
+		return corners.computeIfAbsent(ChunkPos.pack(x, z), key ->
+			generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState));
 	}
 
 	@Override

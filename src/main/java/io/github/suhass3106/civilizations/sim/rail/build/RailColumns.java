@@ -92,9 +92,9 @@ public final class RailColumns {
 		}
 	}
 
-	private static Beside beside(RailEdge edge, int lane, Vec3d firstTrack, Vec3d right, Vec3d at) {
+	private static Beside beside(RailEdge edge, int lane, double along, Vec3d firstTrack, Vec3d right, Vec3d at) {
 		if (edge.kind == EdgeKind.MAIN || lane == RailEdge.FIRST_TRACK) {
-			return Beside.of(firstTrack.add(right.scale(lane * edge.side * RailEdge.TRACK_GAP)), right, at);
+			return Beside.of(firstTrack.add(right.scale(edge.across(lane, along))), right, at);
 		}
 		RailSpline track = edge.spline(lane);
 		double s = track.distanceNear(at);
@@ -123,7 +123,7 @@ public final class RailColumns {
 		Vec3d centre = points[best];
 		Vec3d right = edge.spline().right(s);
 		Vec3d at = new Vec3d(cx, centre.y(), cz);
-		Beside nearest = edge.lanes().stream().map(lane -> beside(edge, lane, centre, right, at))
+		Beside nearest = edge.lanes().stream().map(lane -> beside(edge, lane, s, centre, right, at))
 			.min(Comparator.comparingDouble(Beside::across)).orElseThrow();
 		double outside = nearest.across() - HALF_WIDTH;
 		int centreX = (int) Math.floor(nearest.track().x());

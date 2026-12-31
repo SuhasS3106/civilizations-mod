@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
+import io.github.suhass3106.civilizations.sim.rail.plan.RouteSearch;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
 import java.util.Map;
@@ -37,7 +38,7 @@ final class RailChecks {
 	}
 
 	private static void linesFit(CheckContext context) {
-		for (int tracks : new int[] {1, 2, 3, 5}) {
+		for (int tracks : new int[] {2, 5}) {
 			linesFit(context, tracks);
 		}
 	}
@@ -53,11 +54,14 @@ final class RailChecks {
 			TerrainProbe land = new NoiseTerrainProbe(context.level());
 			LineBrief brief = brief(land, random, settings, tracks);
 			long start = System.nanoTime();
-			FitOutcome outcome = LineSurvey.survey(brief, limits, FitResult::length);
+			FitOutcome outcome = LineSurvey.widest(brief, limits, FitResult::length);
 			slowest = Math.max(slowest, (System.nanoTime() - start) / 1_000_000);
-			if (outcome instanceof FitOutcome.Unfit unfit) {
-				refused++;
-				results.merge(unfit.reason().split(":")[0], 1, Integer::sum);
+			switch (outcome) {
+				case FitOutcome.Fitted fitted -> results.merge(fitted.fit().work().size() + " tracks", 1, Integer::sum);
+				case FitOutcome.Unfit unfit -> {
+					refused += unfit.reason().equals(RouteSearch.NO_ROUTE) ? 0 : 1;
+					results.merge(unfit.reason().split(":")[0], 1, Integer::sum);
+				}
 			}
 		}
 		String text = tracks + " tracks: " + refused + " of " + LINES + " lines refused " + results

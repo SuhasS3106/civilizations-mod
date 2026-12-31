@@ -50,6 +50,7 @@ import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
@@ -209,6 +210,7 @@ public final class Simulation {
 			}
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
+			RailOrders.startOrders(state, railSettings);
 			RailProgress.release(state);
 			if (tick % Time.DAY == 0) {
 				RailProgress.assignMissing(state, railSettings);

@@ -34,7 +34,7 @@ public final class RouteSearch {
 	private static final int MAX_TURN_STEPS = 1;
 	private static final int LEAST_STRAIGHT_AFTER_TURN = 2;
 	private static final double LINE_SHIFT = 12;
-	private static final double[] WATER_SAMPLES = {0, 0.5, 1};
+	private static final double[] WATER_SAMPLES = {0, 0.2, 0.4, 0.6, 0.8, 1};
 	private static final int MIN_MARGIN_CELLS = 16;
 
 	private RouteSearch() {
@@ -66,22 +66,26 @@ public final class RouteSearch {
 	}
 
 	public static SearchResult find(LineBrief brief, SearchLimits limits, int runOutCells, NodeBudget budget) {
+		return find(brief, limits, runOutCells, budget, new HardPlaces());
+	}
+
+	static SearchResult find(LineBrief brief, SearchLimits limits, int runOutCells, NodeBudget budget, HardPlaces hard) {
 		RunOut out = new RunOut(brief, runOutCells);
 		if (!out.clear()) {
 			return new NotFound(NO_ROUTE);
 		}
-		Search search = new Search(brief, limits, budget, out.startCell(), out.endCell(), headingFrom(brief),
+		Search search = new Search(brief, limits, budget, hard, out.startCell(), out.endCell(), headingFrom(brief),
 			headingTo(brief), 0, false);
 		SearchResult result = search.run();
 		return result instanceof Found found ? new Found(out.wrap(found.path())) : result;
 	}
 
-	public static SearchResult findVia(LineBrief brief, int viaX, int viaZ, SearchLimits limits, int runOutCells,
-		NodeBudget budget) {
+	static SearchResult findVia(LineBrief brief, int viaX, int viaZ, SearchLimits limits, int runOutCells,
+		NodeBudget budget, HardPlaces hard) {
 		RunOut out = new RunOut(brief, runOutCells);
 		int[] via = {viaX >> 4, viaZ >> 4};
 		int viaHeading = headingOf(out.endCell()[0] - via[0], out.endCell()[1] - via[1]);
-		Search first = new Search(brief, limits, budget, out.startCell(), via, headingFrom(brief), viaHeading, 0, true);
+		Search first = new Search(brief, limits, budget, hard, out.startCell(), via, headingFrom(brief), viaHeading, 0, true);
 		if (!out.clear() || blocked(brief, via)) {
 			return new NotFound(NO_ROUTE);
 		}
@@ -89,7 +93,7 @@ public final class RouteSearch {
 		if (!(toVia instanceof Found firstLeg)) {
 			return toVia;
 		}
-		Search second = new Search(brief, limits, budget, via, out.endCell(), viaHeading, headingTo(brief),
+		Search second = new Search(brief, limits, budget, hard, via, out.endCell(), viaHeading, headingTo(brief),
 			first.arrival.straightToGo(), false);
 		SearchResult fromVia = second.run();
 		if (!(fromVia instanceof Found secondLeg)) {
@@ -187,6 +191,7 @@ public final class RouteSearch {
 		private final LineCrossings lines;
 		private final SearchLimits limits;
 		private final NodeBudget budget;
+		private final HardPlaces hard;
 		private final int[] startCell;
 		private final int[] endCell;
 		private final int startHeading;
@@ -207,8 +212,9 @@ public final class RouteSearch {
 		private boolean truncated;
 		private State arrival;
 
-		Search(LineBrief brief, SearchLimits limits, NodeBudget budget, int[] startCell, int[] endCell,
+		Search(LineBrief brief, SearchLimits limits, NodeBudget budget, HardPlaces hard, int[] startCell, int[] endCell,
 			int startHeading, int endHeading, int startStraight, boolean exactEnd) {
+			this.hard = hard;
 			this.startStraight = startStraight;
 			this.exactEnd = exactEnd;
 			this.probe = brief.probe();
@@ -312,10 +318,11 @@ public final class RouteSearch {
 			Vec3d from = new Vec3d(centre(fromX), 0, centre(fromZ));
 			Vec3d to = new Vec3d(centre(toX), 0, centre(toZ));
 			Vec3d right = to.subtract(from).normalize().cross(Vec3d.UP);
-			return Arrays.stream(tracksToLookAt).anyMatch(across -> Arrays.stream(WATER_SAMPLES).anyMatch(share -> {
-				Vec3d at = from.lerp(to, share).add(right.scale(across));
-				return probe.river((int) Math.floor(at.x()), (int) Math.floor(at.z()));
-			}));
+			return hard.isCrossedStraight(fromX, fromZ) || hard.isCrossedStraight(toX, toZ)
+				|| Arrays.stream(tracksToLookAt).anyMatch(across -> Arrays.stream(WATER_SAMPLES).anyMatch(share -> {
+					Vec3d at = from.lerp(to, share).add(right.scale(across));
+					return probe.river((int) Math.floor(at.x()), (int) Math.floor(at.z()));
+				}));
 		}
 
 		private double stepCost(State from, State to, double distance, int turnSteps, boolean overWater) {
@@ -344,7 +351,7 @@ public final class RouteSearch {
 			if (cx == endCell[0] && cz == endCell[1]) {
 				return true;
 			}
-			return !closed.contains(new ChunkKey(cx, cz).packed()) && !cell(cx, cz).ocean;
+			return !closed.contains(new ChunkKey(cx, cz).packed()) && !hard.isAvoided(cx, cz) && !cell(cx, cz).ocean;
 		}
 
 		private Cell cell(int cx, int cz) {

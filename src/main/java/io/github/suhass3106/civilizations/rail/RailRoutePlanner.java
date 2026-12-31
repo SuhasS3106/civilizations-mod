@@ -7,26 +7,32 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Ids;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
+import io.github.suhass3106.civilizations.sim.rail.plan.BranchSite;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitOutcome;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.Joined;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
+import io.github.suhass3106.civilizations.sim.rail.plan.PassingPlaces;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TracksBeside;
 import io.github.suhass3106.civilizations.sim.world.IntPair;
 import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TickSlot;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +40,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
@@ -50,9 +58,9 @@ public final class RailRoutePlanner {
 
 	private static final int LAND_FOR_LATER = 2;
 
-	private record Outcome(FitResult fit, String failure, Optional<String> obstacle) {
+	private record Outcome(FitResult fit, String failure, Optional<String> obstacle, Predicate<RailNetwork> isStillSafe) {
 		static Outcome failed(String why) {
-			return new Outcome(null, why, Optional.empty());
+			return new Outcome(null, why, Optional.empty(), network -> true);
 		}
 	}
 
@@ -109,13 +117,18 @@ public final class RailRoutePlanner {
 			Gate.place(to.get(), edge.get().toPlace), probe, closed, settings.cantileverMinLength(), tracks,
 			edge.get().side, LineCrossings.of(state.rail, edgeId));
 		TracksBeside.Buildings buildings = buildings(state);
-		inTheBackground(server, civ, () -> compute(brief, settings, buildings), outcome -> {
-			if (outcome.fit == null || brief.isStillSafe(outcome.fit, LineCrossings.of(state.rail, edgeId))) {
+		List<BranchSite> sites = BranchSite.of(state.rail, edge.get(), kingdomOf(state, edge.get().ownerVillageId));
+		inTheBackground(server, civ, () -> compute(brief, sites, edgeId, settings, buildings), outcome -> {
+			if (outcome.isStillSafe.test(state.rail)) {
 				finish(server, civ, edgeId, outcome);
 			} else {
 				submit(server, civ, edgeId);
 			}
 		});
+	}
+
+	private static Set<Integer> kingdomOf(CivWorldState state, int villageId) {
+		return Kingdoms.of(state, villageId).map(kingdom -> Set.copyOf(kingdom.villageIds)).orElse(Set.of(villageId));
 	}
 
 	private static <T> void inTheBackground(MinecraftServer server, CivServer civ, Supplier<T> work, Consumer<T> done) {
@@ -147,7 +160,9 @@ public final class RailRoutePlanner {
 		NoiseTerrainProbe probe = new NoiseTerrainProbe(server.overworld());
 		TracksBeside.Buildings buildings = buildings(civ.state());
 		LineCrossings lines = LineCrossings.of(civ.state().rail, edge.id);
-		inTheBackground(server, civ, () -> TracksBeside.of(first, side, bridges, most, probe, buildings, lines),
+		TracksBeside.OldTracks old = new TracksBeside.OldTracks(edge.tracks, edge.joints());
+		inTheBackground(server, civ, () -> TracksBeside.of(first, side, bridges, most, probe, buildings, lines)
+				.upgrade(first, side, bridges, probe, old),
 			beside -> offerTracks(server, civ, edge.id, beside));
 	}
 
@@ -157,7 +172,7 @@ public final class RailRoutePlanner {
 		if (civ.planningStopped().get() || edge.isEmpty()) {
 			return;
 		}
-		boolean isOffered = RailOrders.offerTracks(state, edgeId, beside.work(), civ.railSettings(), state.lastTick);
+		boolean isOffered = RailOrders.offerTracks(state, edgeId, beside, civ.railSettings(), state.lastTick);
 		civ.markDirty();
 		tellAboutObstacle(server, state, edge.get(), beside.obstacle());
 		if (isOffered) {
@@ -177,23 +192,34 @@ public final class RailRoutePlanner {
 		}));
 	}
 
-	private static Outcome compute(LineBrief brief, RailSettings settings, TracksBeside.Buildings buildings) {
+	private static Outcome compute(LineBrief brief, List<BranchSite> sites, int edgeId, RailSettings settings,
+			TracksBeside.Buildings buildings) {
 		try {
 			SearchLimits limits = new SearchLimits(settings.maxSearchNodes(), settings.maxRouteLength());
-			return switch (LineSurvey.widest(brief, limits, fit -> RailOrders.cost(fit.total(), settings))) {
-				case FitOutcome.Fitted f -> withRoomBeside(f.fit(), brief, buildings);
+			ToDoubleFunction<FitResult> cost = fit -> RailOrders.cost(fit.work().getFirst(), settings);
+			Outcome direct = switch (LineSurvey.widest(brief, limits, fit -> RailOrders.cost(fit.total(), settings))) {
+				case FitOutcome.Fitted f -> withRoomBeside(f.fit(), brief, edgeId, buildings);
 				case FitOutcome.Unfit u -> Outcome.failed(u.reason());
 			};
+			return sites.stream().flatMap(site -> site.cheapest(brief, limits, cost)
+					.map(fit -> new Outcome(fit, null, Optional.empty(), network -> site.isStillSafe(network, edgeId, fit)))
+					.stream())
+				.filter(branch -> direct.fit == null || cost.applyAsDouble(branch.fit) < cost.applyAsDouble(direct.fit))
+				.min(Comparator.comparingDouble(branch -> cost.applyAsDouble(branch.fit))).orElse(direct);
 		} catch (RuntimeException broken) {
 			LOGGER.warn("The rail planner failed", broken);
 			return Outcome.failed("planner error");
 		}
 	}
 
-	private static Outcome withRoomBeside(FitResult fit, LineBrief brief, TracksBeside.Buildings buildings) {
+	private static Outcome withRoomBeside(FitResult fit, LineBrief brief, int edgeId,
+			TracksBeside.Buildings buildings) {
 		TracksBeside beside = TracksBeside.of(new RailSpline(fit.segments()), brief.side(), fit.bridges(),
 			brief.tracks(), brief.probe(), buildings, brief.lines());
-		return new Outcome(fit.withWork(beside.work()), null, beside.obstacle());
+		Joined toPass = PassingPlaces.of(new RailSpline(fit.segments()), brief.side(), fit.bridges(), brief.probe(),
+			buildings, brief.lines());
+		return new Outcome(fit.withWork(beside.work()).withPlacesToPass(toPass), null, beside.obstacle(),
+			network -> brief.isStillSafe(fit, LineCrossings.of(network, edgeId)));
 	}
 
 	private static void finish(MinecraftServer server, CivServer civ, int edgeId, Outcome outcome) {

@@ -7,12 +7,14 @@ import io.github.suhass3106.civilizations.network.EdgeView;
 import io.github.suhass3106.civilizations.network.RailSyncPayload;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Joints;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ClientRailTest {
 	private static EdgeView view(int id) {
-		return new EdgeView(id, EdgeKind.MAIN, EdgeStatus.BUILDING, List.of(), 0, 1, 0, 1, List.of(0));
+		return new EdgeView(id, EdgeKind.MAIN, EdgeStatus.BUILDING, List.of(), 0, 1, 0, 1, List.of(0),
+			Joints.NONE);
 	}
 
 	@Test

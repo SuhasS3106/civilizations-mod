@@ -251,6 +251,7 @@ public final class RealmPayloads {
 		RESUME,
 		CANCEL,
 		BUILD,
+		KEEP_THE_BRIDGE,
 		ASK_FOR_TRACKS
 	}
 

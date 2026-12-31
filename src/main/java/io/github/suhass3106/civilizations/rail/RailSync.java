@@ -54,7 +54,8 @@ public final class RailSync {
 			|| !sent.segments().equals(current.segments())
 			|| sent.tracks() != current.tracks()
 			|| sent.laying() != current.laying()
-			|| !sent.places().equals(current.places());
+			|| !sent.places().equals(current.places())
+			|| !sent.joints().equals(current.joints());
 	}
 
 	private static boolean finished(EdgeView view) {

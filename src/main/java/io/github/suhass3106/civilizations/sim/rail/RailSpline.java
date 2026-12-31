@@ -1,11 +1,16 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
+import java.util.function.DoubleUnaryOperator;
 import java.util.stream.IntStream;
 
 public final class RailSpline {
 	public static final int SAMPLES_PER_SEGMENT = 32;
 	private static final int PIECES_BESIDE = 4;
+	private static final double SHORTEST_PIECE = 1e-3;
+	private static final double SLOPE_STEP = 0.01;
 	private static final Vec3d FALLBACK_TANGENT = new Vec3d(1, 0, 0);
 
 	private final List<CubicBezier3D> segments;
@@ -31,6 +36,17 @@ public final class RailSpline {
 
 	public double length() {
 		return cumulative[cumulative.length - 1];
+	}
+
+	public RailSpline reversed() {
+		return new RailSpline(segments.reversed().stream().map(CubicBezier3D::reversed).toList());
+	}
+
+	public List<CubicBezier3D> after(double s) {
+		Location at = locate(s);
+		List<CubicBezier3D> rest = new ArrayList<>(segments.subList(at.segment, segments.size()));
+		rest.set(0, rest.getFirst().after(at.t));
+		return rest;
 	}
 
 	public double endOf(int segment) {
@@ -61,21 +77,55 @@ public final class RailSpline {
 	}
 
 	public RailSpline beside(double right) {
-		return new RailSpline(segments.stream().flatMap(segment -> IntStream.range(0, PIECES_BESIDE)
-			.mapToObj(piece -> beside(piece(segment, piece), right))).toList());
+		return beside(s -> right, List.of());
 	}
 
-	private static CubicBezier3D piece(CubicBezier3D segment, int piece) {
-		CubicBezier3D rest = piece == 0 ? segment : segment.after((double) piece / PIECES_BESIDE);
-		return rest.splitAt(1.0 / (PIECES_BESIDE - piece));
+	public RailSpline beside(DoubleUnaryOperator right, List<Double> cuts) {
+		List<CubicBezier3D> pieces = new ArrayList<>();
+		for (int segment = 0; segment < segments.size(); segment++) {
+			List<Double> ends = pieceEnds(segment, cuts);
+			for (int piece = 1; piece < ends.size(); piece++) {
+				pieces.add(beside(segment, ends.get(piece - 1), ends.get(piece), right));
+			}
+		}
+		return new RailSpline(pieces);
 	}
 
-	private static CubicBezier3D beside(CubicBezier3D piece, double right) {
-		Vec3d start = piece.p0().add(right(piece.derivative(0)).scale(right));
-		Vec3d end = piece.p3().add(right(piece.derivative(1)).scale(right));
+	private List<Double> pieceEnds(int segment, List<Double> cuts) {
+		TreeSet<Double> ends = new TreeSet<>();
+		IntStream.rangeClosed(0, PIECES_BESIDE).forEach(piece -> ends.add((double) piece / PIECES_BESIDE));
+		cuts.stream().map(this::locate).filter(at -> at.segment == segment).map(Location::t)
+			.filter(t -> ends.stream().noneMatch(end -> Math.abs(end - t) < SHORTEST_PIECE)).forEach(ends::add);
+		return List.copyOf(ends);
+	}
+
+	private double distanceAt(int segment, double t) {
+		double sample = segment * SAMPLES_PER_SEGMENT + t * SAMPLES_PER_SEGMENT;
+		int before = Math.min((int) sample, cumulative.length - 2);
+		return cumulative[before] + (sample - before) * (cumulative[before + 1] - cumulative[before]);
+	}
+
+	private CubicBezier3D beside(int segment, double from, double to, DoubleUnaryOperator right) {
+		CubicBezier3D whole = segments.get(segment);
+		CubicBezier3D piece = (from == 0 ? whole : whole.after(from)).splitAt((to - from) / (1 - from));
+		double startS = distanceAt(segment, from);
+		double endS = distanceAt(segment, to);
+		Vec3d rightAtStart = right(piece.derivative(0));
+		Vec3d rightAtEnd = right(piece.derivative(1));
+		Vec3d start = piece.p0().add(rightAtStart.scale(right.applyAsDouble(startS)));
+		Vec3d end = piece.p3().add(rightAtEnd.scale(right.applyAsDouble(endS)));
 		double share = start.horizontalDistance(end) / piece.p0().horizontalDistance(piece.p3());
-		return new CubicBezier3D(start, start.add(stretched(piece.p1().subtract(piece.p0()), share)),
-			end.add(stretched(piece.p2().subtract(piece.p3()), share)), end);
+		Vec3d first = piece.p1().subtract(piece.p0());
+		Vec3d last = piece.p2().subtract(piece.p3());
+		return new CubicBezier3D(start,
+			start.add(stretched(first, share)).add(rightAtStart.scale(slope(right, startS) * first.horizontalLength())),
+			end.add(stretched(last, share)).add(rightAtEnd.scale(-slope(right, endS) * last.horizontalLength())), end);
+	}
+
+	private double slope(DoubleUnaryOperator right, double s) {
+		double before = Math.max(0, s - SLOPE_STEP);
+		double after = Math.min(length(), s + SLOPE_STEP);
+		return (right.applyAsDouble(after) - right.applyAsDouble(before)) / (after - before);
 	}
 
 	private static Vec3d stretched(Vec3d handle, double share) {

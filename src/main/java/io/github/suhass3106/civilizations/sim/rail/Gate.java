@@ -37,7 +37,8 @@ public final class Gate {
 	}
 
 	public static int placeAt(RailEdge line, int lane, int nodeId) {
-		return line.fromNode == nodeId ? placeAtStart(line, lane) : placeAtEnd(line, lane);
+		int track = Math.min(lane, line.tracks - 1);
+		return line.fromNode == nodeId ? placeAtStart(line, track) : placeAtEnd(line, track);
 	}
 
 	private static Set<Integer> places(RailNetwork network, int nodeId, Predicate<RailEdge> counts) {
@@ -114,8 +115,8 @@ public final class Gate {
 	}
 
 	private static Stream<Integer> places(RailEdge line, int lane, int nodeId) {
-		return Stream.concat(line.fromNode == nodeId ? Stream.of(placeAtStart(line, lane)) : Stream.empty(),
-			line.toNode == nodeId ? Stream.of(placeAtEnd(line, lane)) : Stream.empty());
+		return Stream.of(line.fromNode, line.toNode).filter(node -> node == nodeId).distinct()
+			.map(node -> placeAt(line, lane, node));
 	}
 
 	public static boolean crosses(RailEdge throat, int place, RailEdge other, int otherPlace) {

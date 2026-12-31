@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainOrder;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetTrainStops;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.ui.view.Meters;
@@ -177,7 +178,7 @@ public final class RailSection {
 	private static void lineButtons(ViewPart.LineRow line, FlowLayout top, Runnable refresh) {
 		switch (line.status()) {
 			case ACTIVE -> {
-				boolean hasOtherButton = line.canGrow() || line.laying() > 0;
+				boolean hasOtherButton = line.canGrow() || line.laying() > 0 || line.waitsForTrains();
 				int width = hasOtherButton ? 54 : 112;
 				ButtonComponent buy = Sections.button(Component.translatable("civilizations.rail.new_train"), width, 18,
 					() -> {
@@ -191,7 +192,7 @@ public final class RailSection {
 					buy.tooltip(Component.translatable("civilizations.rail.line_full"));
 				}
 				top.child(buy);
-				if (line.laying() > 0) {
+				if (line.laying() > 0 || line.waitsForTrains()) {
 					top.child(cancelButton(line, 54, refresh));
 				} else if (line.canGrow()) {
 					top.child(tracksButton(line));
@@ -259,7 +260,8 @@ public final class RailSection {
 		FlowLayout box = Sections.column(1);
 		FlowLayout offer = Sections.fixedRow(INNER - 20, 18, 6);
 		offer.child(Sections.button(Component.translatable("civilizations.rail.build_quote"), 40, 18,
-			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.BUILD, quote.costs().tracks()))));
+			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(),
+				quote.costs().keepsTheBridge() ? LineVerb.KEEP_THE_BRIDGE : LineVerb.BUILD, quote.costs().tracks()))));
 		offer.child(Sections.text(theme, "ink", "civilizations.rail.quote_detail", quote.costs().tracks(),
 			Math.round(line.length()), quote.costs().total()));
 		box.child(offer);
@@ -271,6 +273,8 @@ public final class RailSection {
 			parts.append(Component.translatable(part.key(), part.crowns()));
 		}
 		box.child(Sections.text(theme, "ink_muted", parts));
+		RailForms.quoteNote(line, quote.costs()).ifPresent(note -> box.child(Sections.cell(theme, "ink_muted",
+			Component.translatable(note, quote.costs().placesToPass()), INNER - 20)));
 		return box;
 	}
 
@@ -291,6 +295,13 @@ public final class RailSection {
 			case ACTIVE -> {
 				row.child(Sections.text(theme, "ink_muted", "civilizations.rail.open_detail", line.trains().size(),
 					Math.round(line.length()), line.tracks() - line.laying()));
+				if (line.levelForOneMoreTrack() != RailOrders.NO_LEVEL) {
+					row.child(Sections.text(theme, "ink_muted", "civilizations.rail.level_for_more_tracks",
+						line.levelForOneMoreTrack()));
+				}
+				if (line.waitsForTrains()) {
+					row.child(Sections.text(theme, "accent", "civilizations.rail.waits_for_trains"));
+				}
 				if (line.laying() > 0) {
 					row.child(Sections.text(theme, "accent", "civilizations.rail.laying", line.laying(),
 						Meters.percent((long) line.builtDistance(), (long) Math.max(1, line.length()))));

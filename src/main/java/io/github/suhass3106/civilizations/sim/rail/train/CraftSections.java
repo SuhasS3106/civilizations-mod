@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
-import io.github.suhass3106.civilizations.sim.rail.FlatCrossing;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork.Curve;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -139,11 +138,9 @@ public final class CraftSections {
 
 	private static Stream<Entry> entries(RailNetwork network, Curve curve, Vec3d at, Vec3d way) {
 		double along = curve.spline().distanceNear(at);
-		int edgeId = curve.edge().id;
-		Stream<Section> crossings = network.crossingsOn(edgeId).stream()
-			.filter(crossing -> crossing.range(edgeId, curve.lane()).filter(range -> range.contains(along)).isPresent())
-			.map(FlatCrossing::section);
-		return Stream.concat(Stream.of(Section.at(curve.edge(), curve.lane(), along)), crossings)
+		Stream<Section> shared = network.sharedOn(curve.edge(), curve.lane()).stream()
+			.filter(part -> part.range().contains(along)).map(RailNetwork.Shared::section);
+		return Stream.concat(Stream.of(Section.at(curve.edge(), curve.lane(), along)), shared)
 			.map(section -> new Entry(curve, section, along, way));
 	}
 

@@ -23,8 +23,11 @@ public record CubicBezier3D(Vec3d p0, Vec3d p1, Vec3d p2, Vec3d p3) {
 	}
 
 	public CubicBezier3D after(double t) {
-		CubicBezier3D end = new CubicBezier3D(p3, p2, p1, p0).splitAt(1 - t);
-		return new CubicBezier3D(end.p3, end.p2, end.p1, end.p0);
+		return reversed().splitAt(1 - t).reversed();
+	}
+
+	public CubicBezier3D reversed() {
+		return new CubicBezier3D(p3, p2, p1, p0);
 	}
 
 	public Vec3d derivative(double t) {

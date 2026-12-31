@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -95,6 +97,6 @@ public final class RailScene {
 	public TrainState train(int village, RailEdge line) {
 		TrainDispatch.PurchaseResult result =
 			TrainDispatch.buy(state, village, line.id, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON));
-		return network.train(((TrainDispatch.Bought) result).trainId()).orElseThrow();
+		return network.train(assertInstanceOf(TrainDispatch.Bought.class, result, result.toString()).trainId()).orElseThrow();
 	}
 }

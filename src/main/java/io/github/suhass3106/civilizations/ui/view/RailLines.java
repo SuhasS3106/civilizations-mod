@@ -86,13 +86,14 @@ public final class RailLines {
 			.sorted(Comparator.comparingInt(t -> t.id))
 			.map(t -> train(state, t, names))
 			.toList();
-		double length = edge.segments.isEmpty() ? 0 : edge.length();
 		boolean open = edge.status == EdgeStatus.ACTIVE;
+		double length = edge.segments.isEmpty() ? 0 : open ? edge.length() : edge.lengthToBuild();
 		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), name(edge.toNode, state, names),
 			edge.status, edge.builtDistance, length, edge.cost, trains, state.rail.villageOf(edge.fromNode),
 			state.rail.villageOf(edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
 			open && RailTraffic.hasRoom(state.rail, edge), edge.tracks, edge.laying,
-			RailOrders.canGrow(edge) && RailOrders.mostTracks(state, edge) > edge.tracks, quotes(state, edge));
+			RailOrders.canGrow(edge) && RailOrders.mostTracks(state, edge) > edge.tracks, quotes(state, edge),
+			edge.ordered.isPresent(), edge.isABranch(), RailOrders.levelForOneMoreTrack(state, edge));
 	}
 
 	private static List<ViewPart.QuoteRow> quotes(CivWorldState state, RailEdge edge) {

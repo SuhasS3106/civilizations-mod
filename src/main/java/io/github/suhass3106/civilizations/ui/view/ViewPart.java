@@ -132,7 +132,8 @@ public sealed interface ViewPart {
 
 	record LineRow(int edgeId, String from, String to, EdgeStatus status, double builtDistance, double length,
 			long cost, List<TrainRow> trains, int fromVillageId, int toVillageId, double longestTrain,
-			boolean hasRoom, int tracks, int laying, boolean canGrow, List<QuoteRow> quotes) {
+			boolean hasRoom, int tracks, int laying, boolean canGrow, List<QuoteRow> quotes,
+			boolean waitsForTrains, boolean isABranch, int levelForOneMoreTrack) {
 	}
 
 	record QuoteRow(LineQuote costs, long expiresInTicks) {

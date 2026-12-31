@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public final class RailNetwork {
@@ -74,7 +75,8 @@ public final class RailNetwork {
 
 	public boolean isHeldByACraft(int edgeId, int lane) {
 		return sectionHolder.entrySet().stream().anyMatch(held -> held.getKey().edgeId() == edgeId
-			&& held.getKey().lane() == lane && held.getValue() < TrainState.NONE);
+			&& (held.getKey().lane() == lane || held.getKey().lane() == Section.JOINT)
+			&& held.getValue() < TrainState.NONE);
 	}
 
 	public boolean isHeldBy(int edgeId, int trainId) {
@@ -113,11 +115,24 @@ public final class RailNetwork {
 		return crossings.stream().filter(crossing -> crossing.isOn(edgeId)).toList();
 	}
 
+	public record Shared(Section section, Range range) {
+	}
+
+	public List<Shared> sharedOn(RailEdge edge, int lane) {
+		List<Range> joints = edge.jointsOn(lane);
+		return Stream.concat(
+			crossingsOn(edge.id).stream().flatMap(crossing -> crossing.range(edge.id, lane).stream()
+				.map(range -> new Shared(crossing.section(), range))),
+			IntStream.range(0, joints.size()).mapToObj(joint -> new Shared(Section.joint(edge, joint), joints.get(joint))))
+			.toList();
+	}
+
 	public void setCrossings(int edgeId, List<FlatCrossing> now) {
 		List<FlatCrossing> before = crossingsOn(edgeId);
 		crossings.removeAll(before);
 		for (FlatCrossing crossing : now) {
-			int id = before.stream().filter(crossing::isAtThePlaceOf).mapToInt(FlatCrossing::id).findFirst()
+			int id = before.stream().filter(crossing::isAtThePlaceOf).mapToInt(FlatCrossing::id)
+				.filter(known -> crossings.stream().noneMatch(used -> used.id() == known)).findFirst()
 				.orElseGet(this::newId);
 			crossings.add(crossing.withId(id));
 		}

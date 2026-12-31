@@ -15,9 +15,14 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
+import io.github.suhass3106.civilizations.sim.rail.plan.Joined;
 import io.github.suhass3106.civilizations.sim.rail.plan.TrackWork;
+import io.github.suhass3106.civilizations.sim.rail.plan.TracksBeside;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +31,7 @@ import org.junit.jupiter.api.Test;
 class RailOrdersTest {
 	private static final RailSettings SETTINGS = RailSettings.defaults();
 	private static final long NOW = 5000L;
+	private static final Joints OVER_THE_BRIDGE = new Joints(List.of(new Range(3, 97)));
 
 	private CivWorldState state;
 	private int nodeA;
@@ -60,12 +66,99 @@ class RailOrdersTest {
 		return edge;
 	}
 
+	@Test
+	void theLineNamesTheStationLevelThatGivesOneMoreTrack() {
+		assertEquals(3, RailOrders.levelForOneMoreTrack(state, openLineBetweenStationsOfLevel(1)));
+	}
+
+	@Test
+	void aLineThatCanGrowNowNeedsNoStationLevel() {
+		assertEquals(RailOrders.NO_LEVEL, RailOrders.levelForOneMoreTrack(state, openLineBetweenStationsOfLevel(3)));
+	}
+
 	private static List<TrackWork> tracks(int number) {
 		return Collections.nCopies(number, new TrackWork(100, 0, 0, 0));
 	}
 
+	private static TracksBeside beside(int tracks, Joined overOldBridges) {
+		return new TracksBeside(tracks(tracks), overOldBridges, Optional.empty());
+	}
+
 	private void offer(RailEdge edge, int tracks) {
-		assertTrue(RailOrders.offerTracks(state, edge.id, tracks(tracks), SETTINGS, NOW));
+		assertTrue(RailOrders.offerTracks(state, edge.id, beside(tracks, Joined.NONE), SETTINGS, NOW));
+	}
+
+	private RailEdge bridgeWithTwoOffers() {
+		RailEdge edge = openLineBetweenStationsOfLevel(3);
+		edge.bridges = List.of(span(45, 55));
+		Joined joined = new Joined(OVER_THE_BRIDGE,
+			List.of(new TrackWork(100, 0, 0, 0), new TrackWork(50, 0, 0, 0)));
+		assertTrue(RailOrders.offerTracks(state, edge.id, beside(2, joined), SETTINGS, NOW));
+		return edge;
+	}
+
+	private TrainState trainOn(RailEdge edge) {
+		TrainState train = new TrainState(77, 1, Service.NONE, nodeA, List.of());
+		train.route.add(new DirectedEdge(edge.id, false, 0));
+		state.rail.trains.add(train);
+		return train;
+	}
+
+	@Test
+	void theOldBridgeCanStayAndTheLineStaysOpen() {
+		RailEdge edge = bridgeWithTwoOffers();
+		assertEquals(List.of(false, true), edge.quotes.stream().map(LineQuote::keepsTheBridge).toList());
+		assertEquals(new RailOrders.Confirmed(100),
+			RailOrders.confirmWithTheOldBridge(state, edge.id, 2, SETTINGS, NOW));
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+		assertEquals(OVER_THE_BRIDGE, edge.joints());
+	}
+
+	@Test
+	void anOrderThatClosesTheLineWaitsForTheTrainOnIt() {
+		RailEdge edge = bridgeWithTwoOffers();
+		TrainState train = trainOn(edge);
+		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+		assertEquals(1, edge.tracks);
+		assertFalse(RailOrders.canGrow(edge));
+		train.route.clear();
+		RailOrders.startOrders(state, SETTINGS);
+		assertEquals(EdgeStatus.BUILDING, edge.status);
+		assertEquals(2, edge.tracks);
+	}
+
+	@Test
+	void aWaitingOrderThatStopsGivesAllCrownsBack() {
+		RailEdge edge = bridgeWithTwoOffers();
+		trainOn(edge);
+		long before = village(1).treasury.balance();
+		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
+		assertEquals(200, RailOrders.cancel(state, edge.id));
+		assertEquals(before, village(1).treasury.balance());
+		assertEquals(List.of(1, 0), List.of(edge.tracks, edge.laying));
+		assertTrue(edge.ordered.isEmpty());
+	}
+
+	@Test
+	void aStoppedUpgradeGivesTheOldJointsBack() {
+		RailEdge edge = bridgeWithTwoOffers();
+		RailOrders.confirmWithTheOldBridge(state, edge.id, 2, SETTINGS, NOW);
+		RailOrders.cancel(state, edge.id);
+		assertEquals(Joints.NONE, edge.joints());
+	}
+
+	@Test
+	void theSingleLinePaysForItsPlacesToPass() {
+		int id = order();
+		Joints joints = new Joints(List.of(new Range(0, 40), new Range(60, 100)));
+		RailOrders.planned(state, id, fit(100, 0, 0)
+			.withPlacesToPass(new Joined(joints, List.of(new TrackWork(20, 0, 0, 0)))), SETTINGS, NOW);
+		LineQuote quote = state.rail.edge(id).orElseThrow().quotes.getFirst();
+		assertEquals(240, quote.total());
+		assertEquals(1, quote.placesToPass());
+		RailOrders.confirm(state, id, 1, SETTINGS, NOW);
+		assertEquals(joints, state.rail.edge(id).orElseThrow().joints());
 	}
 
 	@Test
@@ -130,7 +223,7 @@ class RailOrdersTest {
 	@Test
 	void smallStationsOfferNoMoreTracks() {
 		RailEdge edge = openLineBetweenStationsOfLevel(2);
-		assertFalse(RailOrders.offerTracks(state, edge.id, tracks(5), SETTINGS, NOW));
+		assertFalse(RailOrders.offerTracks(state, edge.id, beside(5, Joined.NONE), SETTINGS, NOW));
 	}
 
 	@Test
@@ -252,7 +345,7 @@ class RailOrdersTest {
 		RailEdge edge = state.rail.edge(id).orElseThrow();
 		assertEquals(EdgeStatus.QUOTED, edge.status);
 		assertFalse(edge.segments.isEmpty());
-		assertEquals(List.of(new LineQuote(1, 200, 30, 40, 0, NOW)), edge.quotes);
+		assertEquals(List.of(new LineQuote(1, 200, 30, 40, 0, NOW, Joints.NONE)), edge.quotes);
 		assertEquals(270, edge.cost);
 		assertEquals(1000, village(1).treasury.balance());
 		assertTrue(village(1).chronicle.getLast().contains("270"));

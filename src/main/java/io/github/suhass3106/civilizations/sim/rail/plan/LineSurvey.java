@@ -3,11 +3,13 @@ package io.github.suhass3106.civilizations.sim.rail.plan;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
 public final class LineSurvey {
 	public static final int BUDGET_FACTOR = 4;
 
+	private static final int MOST_LESSONS = 12;
 	private static final double CLIMB_MARGIN = 1.10;
 	private static final double MIN_OFFSET = 32;
 	private static final double[] OFFSET_SCALES = {1.0, 1.25, 1.5};
@@ -19,11 +21,22 @@ public final class LineSurvey {
 
 	private record Line(LineBrief brief, SearchLimits limits, NodeBudget budget, ToDoubleFunction<FitResult> cost) {
 		FitOutcome attempt(int runOut) {
-			return fit(RouteSearch.find(brief, limits, runOut, budget));
+			return learning(hard -> RouteSearch.find(brief, limits, runOut, budget, hard));
 		}
 
 		FitOutcome attemptVia(int[] via, int runOut) {
-			return fit(RouteSearch.findVia(brief, via[0], via[1], limits, runOut, budget));
+			return learning(hard -> RouteSearch.findVia(brief, via[0], via[1], limits, runOut, budget, hard));
+		}
+
+		private FitOutcome learning(Function<HardPlaces, SearchResult> search) {
+			HardPlaces hard = new HardPlaces();
+			FitOutcome first = fit(search.apply(hard));
+			FitOutcome last = first;
+			for (int lesson = 0; lesson < MOST_LESSONS && last instanceof FitOutcome.Unfit unfit
+				&& hard.learn(unfit.withoutABridge()); lesson++) {
+				last = fit(search.apply(hard));
+			}
+			return last instanceof FitOutcome.Fitted ? last : first;
 		}
 
 		private FitOutcome fit(SearchResult result) {

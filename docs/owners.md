@@ -32,6 +32,10 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How many tracks does a station permit? How many can this line have? | `sim/rail/Gate` `tracksAtLevel`, `sim/rail/RailOrders` `mostTracks` | A table of station levels |
 | How much work is one track of a line? | `sim/rail/plan/TrackWork` `of`, `sum` | A loop that counts earthwork or bridge blocks |
 | Is there room for more tracks beside a line, and what is in the way? | `sim/rail/plan/TracksBeside` `of` | A look at the footprints of buildings |
+| Where are the tracks of a line only one track? How far apart are they at a place? | `sim/rail/Joints` `apart`, `track`, `lanes` | A second curve for the start of a track |
+| Which parts of a track does only one train use at a time? | `sim/rail/RailNetwork` `sharedOn` | A loop over crossings and joints |
+| Is a place in a part of a track? Do two parts overlap? | `sim/rail/Range` `contains`, `overlaps`, `grown` | A comparison of two starts and two ends |
+| Where can trains pass each other on a single line? | `sim/rail/plan/PassingPlaces` `of`, `wanted` | A search for level land |
 | Where does a new line meet an old line? Is each crossing safe? Which blocks belong to the old line? | `sim/rail/plan/LineCrossings` `of`, `areCrossedSafely`, `flat`, `toKeep` | A comparison of two curves with a distance |
 | Which flat crossings does a line have? How do I remove a line? | `sim/rail/RailNetwork` `crossingsOn`, `setCrossings`, `removeLine` | A loop over `crossings`, `edges.remove` |
 | Which tracks of a line can a train use now? How much of a track is built? | `sim/rail/RailEdge` `openLanes`, `isBeingLaid`, `builtShare` | A comparison with `builtDistance` or `laying` |

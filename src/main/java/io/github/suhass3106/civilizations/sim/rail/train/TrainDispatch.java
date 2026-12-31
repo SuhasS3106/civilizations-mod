@@ -205,10 +205,11 @@ public final class TrainDispatch {
 
 	private static void append(RailNetwork network, TrainState train, Leg leg, Clearance clear) {
 		train.turn = RailTraffic.nextTurn(network);
-		network.sectionHolder.put(RailTraffic.entry(network, leg, clear.lane()), train.id);
+		DirectedEdge way = new DirectedEdge(leg.edgeId(), leg.reversed(), clear.lane());
+		TrainSections.enter(network, train, way);
 		RailRules.hold(network, clear.track(), train.id);
 		aimAt(network, train, leg, clear.lane());
-		train.route.add(new DirectedEdge(leg.edgeId(), leg.reversed(), clear.lane()));
+		train.route.add(way);
 		RailEdge line = network.edge(leg.edgeId()).orElseThrow();
 		train.route.addAll(
 			arrivalParts(network, clear.track(), Gate.placeAt(line, clear.lane(), clear.track().fromNode)));

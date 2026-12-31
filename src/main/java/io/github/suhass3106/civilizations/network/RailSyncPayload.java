@@ -4,6 +4,8 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Joints;
+import io.github.suhass3106.civilizations.sim.rail.Range;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,7 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			buf.writeVarInt(edge.laying());
 			buf.writeVarInt(edge.side());
 			buf.writeCollection(edge.places(), FriendlyByteBuf::writeVarInt);
+			writeJoints(buf, edge.joints());
 			buf.writeVarInt(edge.segments().size());
 			for (CubicBezier3D segment : edge.segments()) {
 				for (Vec3d p : List.of(segment.p0(), segment.p1(), segment.p2(), segment.p3())) {
@@ -62,13 +65,14 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			int laying = buf.readVarInt();
 			int side = buf.readVarInt();
 			List<Integer> places = List.copyOf(buf.readList(FriendlyByteBuf::readVarInt));
+			Joints joints = readJoints(buf);
 			int segmentCount = buf.readVarInt();
 			List<CubicBezier3D> segments = new ArrayList<>(segmentCount);
 			for (int k = 0; k < segmentCount; k++) {
 				segments.add(new CubicBezier3D(point(buf), point(buf), point(buf), point(buf)));
 			}
 			edges.add(new EdgeView(id, kind, status, List.copyOf(segments), built, tracks, laying, side,
-				places));
+				places, joints));
 		}
 		int removedCount = buf.readVarInt();
 		List<Integer> removed = new ArrayList<>(removedCount);
@@ -76,6 +80,17 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			removed.add(buf.readVarInt());
 		}
 		return new RailSyncPayload(full, List.copyOf(edges), List.copyOf(removed));
+	}
+
+	static void writeJoints(FriendlyByteBuf buf, Joints joints) {
+		RealmPartCodec.writeList(buf, joints.ranges(), (to, range) -> {
+			to.writeDouble(range.start());
+			to.writeDouble(range.end());
+		});
+	}
+
+	static Joints readJoints(FriendlyByteBuf buf) {
+		return new Joints(RealmPartCodec.readList(buf, from -> new Range(from.readDouble(), from.readDouble())));
 	}
 
 	private static Vec3d point(FriendlyByteBuf buf) {

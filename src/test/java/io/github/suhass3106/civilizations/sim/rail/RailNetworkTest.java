@@ -37,8 +37,8 @@ public class RailNetworkTest {
 		n.nodes.add(new RailNode(n.newId(), new Vec3d(10, 64, 0), CardinalDir.EAST, 4, 8));
 		n.edges.add(sampleEdgeWithLine10(n.newId()));
 		n.reservedByNode.put(1, Set.of(new Pos(1, 64, 0), new Pos(2, 64, 0)));
-		n.crossings.add(new FlatCrossing(n.newId(), new FlatCrossing.Arm(3, Map.of(0, new FlatCrossing.Range(3.5, 12))),
-			new FlatCrossing.Arm(9, Map.of(0, new FlatCrossing.Range(7, 14), 1, new FlatCrossing.Range(8, 15)))));
+		n.crossings.add(new FlatCrossing(n.newId(), new FlatCrossing.Arm(3, Map.of(0, new Range(3.5, 12))),
+			new FlatCrossing.Arm(9, Map.of(0, new Range(7, 14), 1, new Range(8, 15)))));
 		RailEdge retired = new RailEdge(n.newId(), EdgeKind.THROAT, 1, 2,
 			List.of(CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(0, 64, 5))));
 		retired.stationVillageId = 3;

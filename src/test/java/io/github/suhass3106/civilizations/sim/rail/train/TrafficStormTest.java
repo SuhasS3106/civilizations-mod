@@ -54,7 +54,7 @@ class TrafficStormTest {
 			trains.add("\n" + train.id + " " + train.phase + " at " + scene.network.villageOf(train.atNode) + " "
 				+ train.service + " " + train.route);
 		}
-		return trains.toString();
+		return trains + "\nheld " + scene.network.sectionHolder + "\ncrossings " + scene.network.crossings;
 	}
 
 	private static void assertEachTrainHoldsWhatIsBelowIt(RailScene scene) {

@@ -11,7 +11,9 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.Joints;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
+import io.github.suhass3106.civilizations.sim.rail.Range;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -84,9 +86,10 @@ class RealmPayloadsTest {
 					TrainPhase.CRUISING, 12, java.util.Map.of("minecraft:oak_log", 5L), 2,
 					List.of(CarKind.LOCOMOTIVE, CarKind.WAGON), java.util.Map.of("minecraft:wheat", 32L),
 					List.of(new ViewPart.StopRow(1, "Alpha")), List.of(), Optional.empty())),
-					1, 2, 40.5, true, 3, 1, false, List.of()),
+					1, 2, 40.5, true, 3, 1, false, List.of(), true, false, 5),
 					new ViewPart.LineRow(5, "Beta", "Gamma", EdgeStatus.QUOTED, 0, 412, 2960, List.of(), 2, 3, 0, false,
-						1, 0, true, List.of(new ViewPart.QuoteRow(new LineQuote(2, 1648, 860, 452, 7, 36000), 12000)))),
+						1, 0, true, List.of(new ViewPart.QuoteRow(new LineQuote(2, 1648, 860, 452, 7, 36000,
+							new Joints(List.of(new Range(40, 160.5)))), 12000)), false, true, 0)),
 				List.of(new ViewPart.StationRow(1, "Alpha", 10, -20)),
 				new ViewPart.RailTerms(2, 4096, 256, 8), List.of(new ViewPart.TrainRow(10, TrainPhase.DOCKED, 0,
 					java.util.Map.of(), 0, List.of(CarKind.LOCOMOTIVE), java.util.Map.of(), List.of(),

@@ -731,6 +731,9 @@ public final class RealmPartCodec {
 		buf.writeVarInt(r.laying());
 		buf.writeBoolean(r.canGrow());
 		writeList(buf, r.quotes(), RealmPartCodec::writeQuote);
+		buf.writeBoolean(r.waitsForTrains());
+		buf.writeBoolean(r.isABranch());
+		buf.writeVarInt(r.levelForOneMoreTrack());
 	}
 
 	private static void writeTrain(FriendlyByteBuf buf, ViewPart.TrainRow t) {
@@ -766,7 +769,8 @@ public final class RealmPartCodec {
 		return new ViewPart.LineRow(buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readEnum(EdgeStatus.class),
 			buf.readDouble(), buf.readDouble(), buf.readVarLong(), readList(buf, RealmPartCodec::readTrain),
 			buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readBoolean(), buf.readVarInt(),
-			buf.readVarInt(), buf.readBoolean(), readList(buf, RealmPartCodec::readQuote));
+			buf.readVarInt(), buf.readBoolean(), readList(buf, RealmPartCodec::readQuote),
+			buf.readBoolean(), buf.readBoolean(), buf.readVarInt());
 	}
 
 	private static void writeQuote(FriendlyByteBuf buf, ViewPart.QuoteRow quote) {
@@ -776,12 +780,13 @@ public final class RealmPartCodec {
 		buf.writeVarLong(quote.costs().bridges());
 		buf.writeVarLong(quote.costs().cantilevers());
 		buf.writeVarLong(quote.costs().quotedAt());
+		RailSyncPayload.writeJoints(buf, quote.costs().joints());
 		buf.writeVarLong(quote.expiresInTicks());
 	}
 
 	private static ViewPart.QuoteRow readQuote(FriendlyByteBuf buf) {
 		LineQuote costs = new LineQuote(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
-			buf.readVarLong(), buf.readVarLong());
+			buf.readVarLong(), buf.readVarLong(), RailSyncPayload.readJoints(buf));
 		return new ViewPart.QuoteRow(costs, buf.readVarLong());
 	}
 
