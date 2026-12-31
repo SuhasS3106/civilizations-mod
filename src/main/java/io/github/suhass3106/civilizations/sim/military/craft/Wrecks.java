@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Wreck;
 import io.github.suhass3106.civilizations.sim.military.Armies;
@@ -18,7 +18,7 @@ import java.util.function.BooleanSupplier;
 public final class Wrecks {
 	public static final double CREW_LIVES = 0.5;
 	public static final double METAL_LEFT = 0.3;
-	public static final long STAY_TICKS = Simulation.DAY_TICKS;
+	public static final long STAY_TICKS = Time.DAY;
 
 	private Wrecks() {
 	}

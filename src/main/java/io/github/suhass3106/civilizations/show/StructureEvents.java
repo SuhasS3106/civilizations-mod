@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.construction.TownBell;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.show.Activity;
 import io.github.suhass3106.civilizations.sim.show.BuildingShow;
 import io.github.suhass3106.civilizations.sim.show.TownShow;
@@ -72,7 +73,7 @@ final class StructureEvents {
 	}
 
 	static boolean passed(long before, long now, long moment) {
-		long since = Math.floorMod(now - moment, WorkHours.DAY);
+		long since = Math.floorMod(now - moment, Time.DAY);
 		return now > before && since < now - before;
 	}
 

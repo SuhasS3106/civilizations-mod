@@ -3,7 +3,7 @@ package io.github.suhass3106.civilizations.ui.view;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -82,7 +82,7 @@ public final class ArmyViews {
 		return state.military.records.savedReports.stream()
 			.filter(report -> report.kingdomId() == kingdomId)
 			.sorted(Comparator.comparingLong(WarRecords.SavedReport::tick).reversed())
-			.map(report -> new ViewPart.ReportRow(report.tick() / Simulation.DAY_TICKS, report.winnerSide(),
+			.map(report -> new ViewPart.ReportRow(Time.day(report.tick()), report.winnerSide(),
 				report.lossesA(), report.lossesB(), report.enemy()))
 			.toList();
 	}

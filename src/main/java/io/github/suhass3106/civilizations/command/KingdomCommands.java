@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
@@ -260,7 +260,7 @@ public final class KingdomCommands {
 			return 0;
 		}
 		Kingdom kingdom = found.get();
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		DebugActions.setReputation(kingdom, new PlayerRef(player.getUUID()), value, day);
 		civ.markDirty();
 		Standing standing = Standing.of(value, civ.kingdomSettings());

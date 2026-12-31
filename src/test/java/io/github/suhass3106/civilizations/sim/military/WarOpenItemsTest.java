@@ -8,7 +8,7 @@ import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
@@ -67,9 +67,9 @@ final class WarOpenItemsTest {
 		scene.state.lastTick = 1000;
 		Wrecks.destroy(scene.state, tankType, tank, () -> true);
 		assertEquals(1, scene.state.military.records.wrecks.size());
-		Wrecks.cleanup(scene.state, 1000 + Simulation.DAY_TICKS - 1);
+		Wrecks.cleanup(scene.state, 1000 + Time.DAY - 1);
 		assertEquals(1, scene.state.military.records.wrecks.size());
-		Wrecks.cleanup(scene.state, 1000 + Simulation.DAY_TICKS);
+		Wrecks.cleanup(scene.state, 1000 + Time.DAY);
 		assertTrue(scene.state.military.records.wrecks.isEmpty());
 	}
 

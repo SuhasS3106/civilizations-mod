@@ -6,7 +6,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -73,7 +73,7 @@ public final class BrokenBlocks {
 				return;
 			}
 		}
-		long day = state.lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(state.lastTick);
 		int lossAmount = Math.abs(CivilizationsMod.CONFIG.reputation.brokenBlock());
 		if (lossAmount == 0 || !civ.dailyLosses().record(player.getUUID(), village.id, day, lossAmount)) {
 			return;

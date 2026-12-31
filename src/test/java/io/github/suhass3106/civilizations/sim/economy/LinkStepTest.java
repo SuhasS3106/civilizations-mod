@@ -7,14 +7,14 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class LinkStepTest {
-	private static final long DAY = Simulation.DAY_TICKS;
+	private static final long DAY = Time.DAY;
 	private static final String WOOD = Goods.WOOD;
 	private static final String ORE = Goods.ORE;
 

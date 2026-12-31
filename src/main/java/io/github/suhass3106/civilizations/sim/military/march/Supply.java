@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.sim.military.march;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
@@ -146,12 +146,12 @@ public final class Supply {
 
 	private static void useSupply(CivWorldState state, Army army, long ticks) {
 		if (army.supplyDays > 0) {
-			army.supplyDays = Math.max(0, army.supplyDays - (double) ticks / Simulation.DAY_TICKS);
+			army.supplyDays = Math.max(0, army.supplyDays - (double) ticks / Time.DAY);
 			return;
 		}
-		long daysBefore = army.hungryTicks / Simulation.DAY_TICKS;
+		long daysBefore = Time.day(army.hungryTicks);
 		army.hungryTicks += ticks;
-		long days = army.hungryTicks / Simulation.DAY_TICKS;
+		long days = Time.day(army.hungryTicks);
 		if (days == daysBefore) {
 			return;
 		}

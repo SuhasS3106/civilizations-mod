@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -45,7 +46,6 @@ public final class ManyPlayersBench {
 	public static final int PEACE_TICKS = 600;
 	public static final int RUN_TICKS = 6_000;
 	public static final int RUNS = 5;
-	public static final int TICKS_PER_SECOND = 20;
 	public static final double LIMIT_P95_MS = 16.7;
 	public static final double LIMIT_MAX_MS = 100.0;
 	public static final double LIMIT_BATTLE_KB_PER_SEC = 60.0;
@@ -244,7 +244,7 @@ public final class ManyPlayersBench {
 		if (players <= 0 || ticks <= 0) {
 			return 0;
 		}
-		double seconds = (double) ticks / TICKS_PER_SECOND;
+		double seconds = (double) ticks / Time.SECOND;
 		return bytes / BYTES_PER_KB / players / seconds;
 	}
 }

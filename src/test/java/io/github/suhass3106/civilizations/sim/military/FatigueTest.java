@@ -2,17 +2,18 @@ package io.github.suhass3106.civilizations.sim.military;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.suhass3106.civilizations.sim.Time;
 import org.junit.jupiter.api.Test;
 
 class FatigueTest {
 	@Test
 	void eachDayAfterTheThirdIsAStage() {
-		assertEquals(0, Fatigue.stage(3 * Fatigue.DAY - 1));
-		assertEquals(Fatigue.SLOW_HEALING, Fatigue.stage(3 * Fatigue.DAY));
-		assertEquals(Fatigue.SLOW, Fatigue.stage(4 * Fatigue.DAY));
-		assertEquals(Fatigue.WEAK, Fatigue.stage(5 * Fatigue.DAY));
-		assertEquals(Fatigue.HURT, Fatigue.stage(6 * Fatigue.DAY));
-		assertEquals(Fatigue.HURT, Fatigue.stage(60 * Fatigue.DAY));
+		assertEquals(0, Fatigue.stage(3 * Time.DAY - 1));
+		assertEquals(Fatigue.SLOW_HEALING, Fatigue.stage(3 * Time.DAY));
+		assertEquals(Fatigue.SLOW, Fatigue.stage(4 * Time.DAY));
+		assertEquals(Fatigue.WEAK, Fatigue.stage(5 * Time.DAY));
+		assertEquals(Fatigue.HURT, Fatigue.stage(6 * Time.DAY));
+		assertEquals(Fatigue.HURT, Fatigue.stage(60 * Time.DAY));
 	}
 
 	@Test

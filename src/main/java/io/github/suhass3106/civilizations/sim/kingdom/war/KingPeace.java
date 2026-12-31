@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
@@ -19,7 +19,6 @@ public final class KingPeace {
 	public static final int TIRED_AFTER_DAYS = 30;
 	public static final int TIRED_OF_A_LATER_ERA_AFTER_DAYS = 5;
 	public static final String OFFERED = "peace_offered";
-	private static final long DAY = Simulation.DAY_TICKS;
 	private static final long CROWNS_FOR_A_POINT = 20;
 
 	private KingPeace() {
@@ -50,7 +49,7 @@ public final class KingPeace {
 
 	private static boolean wantsPeace(MilitaryCatalog catalog, War war, Kingdom king, Kingdom enemy, long day) {
 		int patience = KingWar.isOfALaterEra(catalog, enemy, king) ? TIRED_OF_A_LATER_ERA_AFTER_DAYS : TIRED_AFTER_DAYS;
-		boolean tired = day - war.startTick / DAY >= patience && WarScore.of(war, king.id) == 0;
+		boolean tired = day - Time.day(war.startTick) >= patience && WarScore.of(war, king.id) == 0;
 		return tired || WarScore.of(war, enemy.id) >= LOSES_AT;
 	}
 

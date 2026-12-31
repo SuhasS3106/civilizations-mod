@@ -1,7 +1,8 @@
 package io.github.suhass3106.civilizations.sim.military;
 
+import io.github.suhass3106.civilizations.sim.Time;
+
 public final class Fatigue {
-	public static final long DAY = 24_000;
 	public static final int SLOW_HEALING = 1;
 	public static final int SLOW = 2;
 	public static final int WEAK = 3;
@@ -14,7 +15,7 @@ public final class Fatigue {
 	}
 
 	public static int stage(long ticksAwake) {
-		return (int) Math.clamp(ticksAwake / DAY - FIRST_DAY + 1, 0, HURT);
+		return (int) Math.clamp(Time.day(ticksAwake) - FIRST_DAY + 1, 0, HURT);
 	}
 
 	public static float damage(int stage, float health) {

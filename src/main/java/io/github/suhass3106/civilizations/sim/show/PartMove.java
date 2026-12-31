@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.show;
 
+import io.github.suhass3106.civilizations.sim.Time;
 import java.util.function.Function;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -9,7 +10,6 @@ public record PartMove(Cause cause, Predicate<BuildingShow> raises, int raiseTic
 	public static final int TRIP_TICKS = 120;
 	private static final int RAISE_TICKS = 40;
 	private static final double DUSK = 12500;
-	private static final double DAY = 24000;
 	private static final double KNOCKS_IN_A_TRIP = 9;
 	private static final double FULL_TURN = 360;
 	private static final double SECOND = 20;
@@ -162,7 +162,7 @@ public record PartMove(Cause cause, Predicate<BuildingShow> raises, int raiseTic
 	}
 
 	private static boolean isNight(double dayTime) {
-		return dayTime % DAY > DUSK;
+		return dayTime % Time.DAY > DUSK;
 	}
 
 	public static PartMove bobs(double height, double secondsForOneStroke) {

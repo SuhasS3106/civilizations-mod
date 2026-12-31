@@ -11,7 +11,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.realm.BuildActions;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
@@ -312,7 +312,7 @@ public final class GrowthService {
 	}
 
 	private static long today(CivServer civ) {
-		return civ.state().lastTick / Simulation.DAY_TICKS;
+		return Time.day(civ.state().lastTick);
 	}
 
 	private static String finish(Village village, String text) {

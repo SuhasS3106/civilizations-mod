@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import java.util.ArrayList;
 import java.util.List;
@@ -178,7 +179,7 @@ class JobCompletionTest {
 		withHall.buildingEffects.put(5, new Effects(0, 0, 0, 200, true, 0));
 		s.villages.add(stale);
 		s.villages.add(withHall);
-		sim.advance(s, Simulation.DAY_TICKS);
+		sim.advance(s, Time.DAY);
 		assertEquals(SimConfig.defaults().initialBuildRadius(), stale.buildRadius);
 		assertEquals(200, withHall.buildRadius);
 	}

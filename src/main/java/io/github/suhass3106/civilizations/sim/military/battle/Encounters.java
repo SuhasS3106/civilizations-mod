@@ -2,12 +2,12 @@ package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Battle;
-import io.github.suhass3106.civilizations.sim.military.Fatigue;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
@@ -105,7 +105,7 @@ public final class Encounters {
 	}
 
 	private static boolean isNight(long step) {
-		long time = Math.floorMod(step * FarBattle.STEP_TICKS, Fatigue.DAY);
+		long time = Math.floorMod(step * FarBattle.STEP_TICKS, Time.DAY);
 		return time >= NIGHT_STARTS && time < NIGHT_ENDS;
 	}
 

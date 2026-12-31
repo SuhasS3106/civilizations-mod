@@ -64,7 +64,6 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public final class Simulation {
-	public static final long DAY_TICKS = 24000;
 	public static final long STEP_TICKS = 20;
 	public static final int WATCHED_BACKLOG = 64;
 	public static final long LIVE_BATTLE_WORK = 6_400;
@@ -156,7 +155,7 @@ public final class Simulation {
 	}
 
 	public void advanceAtMostOneDay(CivWorldState state, long toTick, Predicate<Village> watched) {
-		advance(state, Math.min(toTick, state.lastTick + DAY_TICKS), watched);
+		advance(state, Math.min(toTick, state.lastTick + Time.DAY), watched);
 	}
 
 	public void advance(CivWorldState state, long toTick) {
@@ -175,8 +174,8 @@ public final class Simulation {
 		WorkBudget battleWork = WorkBudget.ofFighterSteps(live ? LIVE_BATTLE_WORK : JUMP_BATTLE_WORK);
 		long tick = (state.lastTick / STEP_TICKS + 1) * STEP_TICKS;
 		for (; tick <= toTick; tick += STEP_TICKS) {
-			if (tick % DAY_TICKS == 0) {
-				long day = tick / DAY_TICKS;
+			if (tick % Time.DAY == 0) {
+				long day = Time.day(tick);
 				List<Kingdom> sortedKingdoms = state.kingdoms.stream()
 					.sorted(Comparator.comparingInt(k -> k.id))
 					.toList();
@@ -204,7 +203,7 @@ public final class Simulation {
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailProgress.release(state);
-			if (tick % DAY_TICKS == 0) {
+			if (tick % Time.DAY == 0) {
 				RailProgress.assignMissing(state, railSettings);
 			}
 			Set<Integer> presentVillages = state.villages.stream().map(v -> v.id).collect(Collectors.toSet());
@@ -213,35 +212,35 @@ public final class Simulation {
 					continue;
 				}
 				continuousStep(state, v, watched);
-				if (tick % DAY_TICKS == 0) {
+				if (tick % Time.DAY == 0) {
 					refreshRadius(v, config);
 					v.workedBuildings.clear();
-					Professions.restore(v,tick / DAY_TICKS, kingdomSettings.lostProfessionDays());
+					Professions.restore(v,Time.day(tick), kingdomSettings.lostProfessionDays());
 					Village payer = Claims.payer(state, v).orElse(v);
 					if (v.kind == VillageKind.OUTPOST) {
 						CampStep.daily(payer, v);
 					} else {
 						TownWork.daily(v);
 					}
-					StationTowns.daily(state, v, tick / DAY_TICKS);
-					v.factoryShare = Occupation.factoryShare(state, v, tick / DAY_TICKS);
-					DailyStep.run(v, payer, config, new NameGenerator(v.seed), tick / DAY_TICKS,
+					StationTowns.daily(state, v, Time.day(tick));
+					v.factoryShare = Occupation.factoryShare(state, v, Time.day(tick));
+					DailyStep.run(v, payer, config, new NameGenerator(v.seed), Time.day(tick),
 						servicesMissing(state, v), energySources.get());
 					Sieges.takeTheHarvest(state, v, config);
 					WarChest.collect(state, v, payer);
 					ArsenalStep.run(v);
 					AmmunitionStep.daily(v, config.refineryWoodReserve());
-					Gunsmith.daily(state, gunsmithShop.get(), v, tick / DAY_TICKS);
+					Gunsmith.daily(state, gunsmithShop.get(), v, Time.day(tick));
 				}
 			}
 			LinkStep.run(state, tick - STEP_TICKS, tick);
 			Raids.step(state, routePlanner);
-			if (tick % DAY_TICKS == 0) {
+			if (tick % Time.DAY == 0) {
 				WaterSupply.daily(state);
 			ArmyLife.daily(state, battleRules.get(), tick);
 				Raids.daily(state, routePlanner);
 				KingWar.daily(state, config, battleRules.get().catalog(), topics.get(), playerPlaces, routePlanner,
-					tick / DAY_TICKS);
+					Time.day(tick));
 			}
 			Commander.step(state, battleRules.get().catalog(), battleRules.get().strategies(), playerPlaces, tick,
 				STEP_TICKS);
@@ -283,7 +282,7 @@ public final class Simulation {
 		Optional<Kingdom> kingdom = Kingdoms.of(state, village.id);
 		boolean ruled = kingdom.map(Kingdom::playerRuled).orElse(false);
 		long daysSinceCrown = kingdom.filter(Kingdom::playerRuled)
-			.map(k -> state.lastTick / DAY_TICKS - k.crownedDay)
+			.map(k -> Time.day(state.lastTick) - k.crownedDay)
 			.orElse(0L);
 		return new ServiceInputs(ruled, daysSinceCrown, PublicServices.connectedByRail(state, village));
 	}

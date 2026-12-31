@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import java.util.List;
 import java.util.Optional;
@@ -85,7 +86,7 @@ class KingdomsTest {
 		v.citizens.add(new Citizen(v.newId(), "Idle", false, false));
 		v.buildings.add(new Building(v.newId(), Building.HOUSE, 1, new Pos(5, 64, 5), 0, Set.of(), 1, 0));
 		Kingdoms.addVillage(state, Kingdoms.create(state, "Arden", 1), v);
-		new Simulation(SimConfig.defaults()).advance(state, Simulation.DAY_TICKS);
+		new Simulation(SimConfig.defaults()).advance(state, Time.DAY);
 		assertTrue(v.ledger.getLast().taxes() > 0);
 	}
 

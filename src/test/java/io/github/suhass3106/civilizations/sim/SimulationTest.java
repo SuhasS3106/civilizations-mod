@@ -397,7 +397,7 @@ class SimulationTest {
 	@Test
 	void aTownHasItsDayAfterACampRecruitsFromIt() {
 		CivWorldState state = campOf(1, 2);
-		new Simulation(SimConfig.defaults()).advance(state, Simulation.DAY_TICKS);
+		new Simulation(SimConfig.defaults()).advance(state, Time.DAY);
 		assertTrue(state.villages.getFirst().citizens.size() < 10, "the camp recruited");
 		assertTrue(state.villages.getFirst().food < 1000, "the town ate");
 	}

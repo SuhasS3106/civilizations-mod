@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -31,7 +31,6 @@ public final class Peace {
 	public static final String BROKEN = "broken_peace";
 	public static final int WEAPON_LIMIT_DAYS = 30;
 	public static final int WEAPON_LIMIT_POINTS = 15;
-	private static final long DAY = Simulation.DAY_TICKS;
 	private static final long CROWNS_FOR_A_POINT = 20;
 	private static final int GOODS_FOR_A_POINT = 50;
 	private static final long MOST_GOODS = 100_000;
@@ -158,7 +157,7 @@ public final class Peace {
 
 	public static boolean isLimited(CivWorldState state, int kingdomId) {
 		return state.military.records.weaponLimits.stream()
-			.anyMatch(limit -> limit.kingdomId() == kingdomId && state.lastTick / DAY < limit.endDay());
+			.anyMatch(limit -> limit.kingdomId() == kingdomId && Time.day(state.lastTick) < limit.endDay());
 	}
 
 	private static void pay(CivWorldState state, Kingdom giver, Kingdom receiver, long amount) {

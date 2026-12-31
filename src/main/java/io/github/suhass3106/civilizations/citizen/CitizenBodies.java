@@ -9,7 +9,7 @@ import io.github.suhass3106.civilizations.sim.Homes;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.JobAssigner;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.construction.BuilderDispatch;
@@ -250,7 +250,7 @@ public final class CitizenBodies {
 	}
 
 	private static void restockDaily(ServerLevel level, CitizenEntity body) {
-		long day = level.getGameTime() / Simulation.DAY_TICKS;
+		long day = Time.day(level.getGameTime());
 		if (body.lastRestockDay() < 0) {
 			body.markRestocked(day);
 		} else if (day > body.lastRestockDay()) {

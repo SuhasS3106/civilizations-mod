@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
@@ -28,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 class ResearchTest {
 	private static final TopicTree TREE = ResearchScene.TREE;
-	private static final long DAY = Simulation.DAY_TICKS;
+	private static final long DAY = Time.DAY;
 	private final ResearchScene scene = new ResearchScene();
 	private final CivWorldState state = scene.state;
 

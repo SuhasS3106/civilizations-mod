@@ -1,8 +1,0 @@
-citizen/CitizenSchedule
-sim/Simulation
-sim/kingdom/Members
-sim/kingdom/war/TownHallClock
-sim/military/Fatigue
-sim/military/craft/CraftCare
-sim/show/PartMove
-sim/show/WorkHours

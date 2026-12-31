@@ -67,10 +67,10 @@ class ProfessionsTest {
 		JobAssigner.assign(village);
 		holder(village, ARMORER).orElseThrow().dead = true;
 
-		simulation.advance(state, 2 * Simulation.DAY_TICKS);
+		simulation.advance(state, 2 * Time.DAY);
 		assertTrue(holder(village, ARMORER).isEmpty());
 
-		simulation.advance(state, 3 * Simulation.DAY_TICKS);
+		simulation.advance(state, 3 * Time.DAY);
 		Citizen learner = holder(village, ARMORER).orElseThrow();
 		assertEquals(11, learner.id);
 		assertEquals(Job.TRADER, learner.job);

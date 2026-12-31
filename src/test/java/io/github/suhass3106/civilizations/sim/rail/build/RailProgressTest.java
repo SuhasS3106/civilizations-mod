@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -129,7 +130,7 @@ class RailProgressTest {
 	void theSimulationGivesABuilderToAPaidLine() {
 		edge.ownerVillageId = village.id;
 		village.citizens.forEach(c -> c.jobOverride = Job.BUILDER);
-		new Simulation(SimConfig.defaults()).advance(state, 2 * Simulation.DAY_TICKS);
+		new Simulation(SimConfig.defaults()).advance(state, 2 * Time.DAY);
 		assertTrue(edge.builtDistance > 0);
 	}
 }

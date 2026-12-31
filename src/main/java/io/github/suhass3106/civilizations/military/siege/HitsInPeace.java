@@ -5,7 +5,7 @@ import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
@@ -67,7 +67,7 @@ public final class HitsInPeace {
 			return;
 		}
 		Standing before = Standing.of(owner.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
-		Reputation.apply(owner, ref, -points(broken.blocks()), state.lastTick / Simulation.DAY_TICKS);
+		Reputation.apply(owner, ref, -points(broken.blocks()), Time.day(state.lastTick));
 		int now = owner.reputation.get(ref);
 		if (broken.isAShot()) {
 			attacker.ifPresent(kingdomId -> Relations.event(owner, kingdomId, SHELLING, RELATION));

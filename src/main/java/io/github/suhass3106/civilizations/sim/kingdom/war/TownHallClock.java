@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -28,7 +29,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 public final class TownHallClock {
-	public static final long HOLD_TICKS = 24_000;
+	public static final long HOLD_TICKS = Time.DAY;
 	public static final double RADIUS = 24;
 	public static final long OFFLINE_GRACE_TICKS = 6_000;
 	public static final double BATTLE_GRACE_RADIUS = 128;

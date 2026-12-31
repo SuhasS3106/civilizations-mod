@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.PlacedTemplate;
@@ -170,7 +171,7 @@ class FoundingTest {
 		Simulation simulation = new Simulation(CONFIG);
 
 		for (int day = 1; day <= 30; day++) {
-			simulation.advance(state, day * Simulation.DAY_TICKS);
+			simulation.advance(state, day * Time.DAY);
 			for (Village village : state.villages) {
 				assertTrue(village.food > 0, village.name + " has no food on day " + day);
 				assertTrue(village.approval.value() >= 50, village.name + " is angry on day " + day);

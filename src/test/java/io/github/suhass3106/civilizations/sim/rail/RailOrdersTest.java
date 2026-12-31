@@ -9,7 +9,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
@@ -170,7 +170,7 @@ class RailOrdersTest {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
 		assertEquals(new RailOrders.NotQuoted(),
-			RailOrders.confirm(state, id, SETTINGS, NOW + Simulation.DAY_TICKS));
+			RailOrders.confirm(state, id, SETTINGS, NOW + Time.DAY));
 		assertEquals(EdgeStatus.QUOTED, state.rail.edge(id).orElseThrow().status);
 		assertEquals(1000, village(1).treasury.balance());
 	}
@@ -180,7 +180,7 @@ class RailOrdersTest {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 30, 10), SETTINGS, NOW);
 		assertEquals(new RailOrders.Confirmed(270),
-			RailOrders.confirm(state, id, SETTINGS, NOW + Simulation.DAY_TICKS - 1));
+			RailOrders.confirm(state, id, SETTINGS, NOW + Time.DAY - 1));
 	}
 
 	@Test
@@ -202,8 +202,8 @@ class RailOrdersTest {
 	void quoteExpiresAfterOneDay() {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
-		assertTrue(RailOrders.expireQuotes(state, NOW + Simulation.DAY_TICKS - 1).isEmpty());
-		assertEquals(1, RailOrders.expireQuotes(state, NOW + Simulation.DAY_TICKS).size());
+		assertTrue(RailOrders.expireQuotes(state, NOW + Time.DAY - 1).isEmpty());
+		assertEquals(1, RailOrders.expireQuotes(state, NOW + Time.DAY).size());
 		assertTrue(state.rail.edge(id).isEmpty());
 		assertTrue(village(1).chronicle.getLast().contains("expired"));
 	}
@@ -213,7 +213,7 @@ class RailOrdersTest {
 		int id = order();
 		RailOrders.planned(state, id, fit(100, 0, 0), SETTINGS, NOW);
 		RailOrders.confirm(state, id, SETTINGS, NOW);
-		assertTrue(RailOrders.expireQuotes(state, NOW + 10 * Simulation.DAY_TICKS).isEmpty());
+		assertTrue(RailOrders.expireQuotes(state, NOW + 10 * Time.DAY).isEmpty());
 	}
 
 	@Test

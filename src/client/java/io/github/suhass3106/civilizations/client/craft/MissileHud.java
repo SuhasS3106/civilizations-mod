@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.military.craft.MissileProjectile;
+import io.github.suhass3106.civilizations.sim.Time;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -21,7 +22,6 @@ final class MissileHud {
 	private static final int AMBER = 0xFFFFAA00;
 	private static final int RED = 0xFFFF5544;
 	private static final int DARK = 0x90000000;
-	private static final int TICKS_PER_SECOND = 20;
 	private static final int MARGIN = 10;
 	private static final int ROW = 12;
 	private static final int BAR_WIDTH = 80;
@@ -68,7 +68,7 @@ final class MissileHud {
 		int aimX = Math.clamp(centre + Math.round(dy * PIXELS_PER_DEGREE), MARGIN, width - MARGIN);
 		int aimY = Math.clamp(middle + Math.round(dp * PIXELS_PER_DEGREE), MARGIN, height - MARGIN);
 		drawCircle(graphics, aimX, aimY, AMBER);
-		long speedBps = Math.round(MissileSeat.speed() * TICKS_PER_SECOND);
+		long speedBps = Math.round(MissileSeat.speed() * Time.SECOND);
 		int groundY = client.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
 			Mth.floor(missile.getX()), Mth.floor(missile.getZ()));
 		long altitude = Math.max(0, Math.round(missile.getY() - groundY));

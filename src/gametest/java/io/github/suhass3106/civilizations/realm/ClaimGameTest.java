@@ -14,6 +14,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.RealmDelta;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
@@ -71,7 +72,7 @@ public final class ClaimGameTest {
 		CivWorldState later = site.civ.state().copy();
 		later.villages.removeIf(v -> !site.kingdom.villageIds.contains(v.id));
 		later.kingdoms.removeIf(k -> k.id != site.kingdom.id);
-		new Simulation(site.civ.config()).advance(later, later.lastTick + 4 * Simulation.DAY_TICKS);
+		new Simulation(site.civ.config()).advance(later, later.lastTick + 4 * Time.DAY);
 		Village home = later.villages.stream().filter(v -> v.id == site.parent.id).findFirst().orElseThrow();
 		long mostWithoutOutpost = good.equals(Goods.WOOD) ? home.stockpile.capacity() / 2 : 0;
 		context.assertTrue(home.stockpile.count(good) > mostWithoutOutpost,

@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
@@ -182,7 +183,7 @@ public final class ArmyLifeGameTest {
 	@GameTest(setupTicks = 0)
 	public void tiredPlayerIsSlowAndHealsSlowly(GameTestHelper context) {
 		ServerPlayer player = GuardGameTest.playerAt(context, 2, 2);
-		player.getStats().setValue(player, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), (int) (4 * Fatigue.DAY));
+		player.getStats().setValue(player, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), (int) (4 * Time.DAY));
 		context.assertValueEqual(SleepRules.stage(player), Fatigue.SLOW, "stage");
 		SleepRules.apply(player, SleepRules.stage(player), 0);
 		context.assertTrue(player.hasEffect(MobEffects.SLOWNESS), "slowness");

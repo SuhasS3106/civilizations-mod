@@ -5,7 +5,7 @@ import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Treasury;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
@@ -42,7 +42,7 @@ public final class Fine {
 		takeCrowns(inventory, needed - treasury.withdrawUpTo(needed));
 		Standing before = Standing.of(rep, civ.kingdomSettings());
 		kingdom.reputation.put(ref, 0);
-		kingdom.lastContact.put(ref, civ.state().lastTick / Simulation.DAY_TICKS);
+		kingdom.lastContact.put(ref, Time.day(civ.state().lastTick));
 		Standing after = Standing.of(0, civ.kingdomSettings());
 		ReputationListeners.notifyStanding(player, kingdom, before, after);
 		clearAggro(civ, kingdom, player);

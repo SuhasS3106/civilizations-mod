@@ -8,7 +8,7 @@ import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.economy.Link;
 import io.github.suhass3106.civilizations.sim.economy.LinkKind;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 
 class SupplyTest {
 	private static final MilitaryCatalog CATALOG = TestCatalogs.real();
-	private static final long DAY = Simulation.DAY_TICKS;
+	private static final long DAY = Time.DAY;
 	private static final double FAR = 50_000;
 
 	private final ArmyScene scene = new ArmyScene();

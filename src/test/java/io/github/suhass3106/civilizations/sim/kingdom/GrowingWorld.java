@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.VillageKind;
@@ -117,7 +118,7 @@ final class GrowingWorld {
 	}
 
 	void day() {
-		simulation.advance(state, state.lastTick + Simulation.DAY_TICKS);
+		simulation.advance(state, state.lastTick + Time.DAY);
 		List.copyOf(state.villages).stream()
 			.filter(town -> plans.containsKey(town.siteKey) && !notLoaded.contains(town.id)).forEach(this::grow);
 		state.kingdoms.forEach(this::claimDeposits);
@@ -133,7 +134,7 @@ final class GrowingWorld {
 			Pos place = new Pos(capital.centre.x() + DEPOSIT_DISTANCE, Y, capital.centre.z() + kind.ordinal() * 200);
 			Claims.ClaimResult result = Claims.start(state,
 				new Territory.District("d:" + kingdom.id + ":" + kind.ordinal() + ":0", DepositLand.resource(kind)),
-				Optional.empty(), capital, place, state.lastTick / Simulation.DAY_TICKS);
+				Optional.empty(), capital, place, Time.day(state.lastTick));
 			if (result instanceof Claims.Started started) {
 				queueOutpostBuilding(Villages.byId(state, started.villageId()).orElseThrow(), OutpostNeeds.OUTPOST);
 			} else {
@@ -190,7 +191,7 @@ final class GrowingWorld {
 	}
 
 	private void noPlace(Village town, String building) {
-		FullTowns.noPlace(town, building, state.lastTick / Simulation.DAY_TICKS);
+		FullTowns.noPlace(town, building, Time.day(state.lastTick));
 	}
 
 	private void upgrade(Village town, Building building) {

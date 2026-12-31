@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.client.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.craft.DroneLink;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -18,7 +19,6 @@ final class DroneHud {
 	private static final int RED = 0xFFFF5544;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int DARK = 0x90000000;
-	private static final int TICKS_PER_SECOND = 20;
 	private static final int KEYS_DURATION_TICKS = 100;
 	private static final int FLASH_PERIOD = 10;
 	private static final int MARGIN = 10;
@@ -71,7 +71,7 @@ final class DroneHud {
 			graphics.fill(left, top, left + Math.round(RING_WIDTH * hold), top + RING_HEIGHT, RED);
 		}
 		long altitude = Math.max(0, Math.round(body.getY() - body.ground().height(body.getX(), body.getZ())));
-		long speed = Math.round(body.motion().speed() * TICKS_PER_SECOND);
+		long speed = Math.round(body.motion().speed() * Time.SECOND);
 		Component leftTop = Component.translatable("civilizations.drone.height", altitude);
 		Component leftBottom = Component.translatable("civilizations.drone.speed", speed);
 		graphics.text(client.font, leftTop, Math.max(MARGIN, centre - SIDE_OFFSET - client.font.width(leftTop)),

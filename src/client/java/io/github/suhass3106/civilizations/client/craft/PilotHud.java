@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.client.craft;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.client.craft.PilotSeat.Instruments;
 import io.github.suhass3106.civilizations.client.input.CivKeys;
+import io.github.suhass3106.civilizations.sim.Time;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -20,7 +21,6 @@ final class PilotHud {
 	private static final int RED = 0xFFFF5544;
 	private static final int DARK = 0x90000000;
 	private static final double MARKER_BLOCKS = 200;
-	private static final int TICKS_PER_SECOND = 20;
 	private static final int BESIDE_THE_MIDDLE = 90;
 	private static final int MARGIN = 10;
 	private static final int ROW = 22;
@@ -48,7 +48,7 @@ final class PilotHud {
 			PilotSeat.aheadOfTheNose(MARKER_BLOCKS, tracker.getGameTimeDeltaPartialTick(true))));
 		int centre = graphics.guiWidth() / 2;
 		int middle = graphics.guiHeight() / 2;
-		Component speed = Component.translatable("civilizations.pilot.speed", Math.round(shown.speed() * TICKS_PER_SECOND));
+		Component speed = Component.translatable("civilizations.pilot.speed", Math.round(shown.speed() * Time.SECOND));
 		graphics.text(client.font, speed, centre - BESIDE_THE_MIDDLE - client.font.width(speed), middle,
 			shown.boosts() ? AMBER : GREEN);
 		graphics.text(client.font, Component.translatable("civilizations.pilot.height", Math.round(shown.height())),

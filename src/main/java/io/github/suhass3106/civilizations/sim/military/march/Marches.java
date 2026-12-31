@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.march;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
@@ -118,7 +118,7 @@ public final class Marches {
 			}
 			if (blocked) {
 				army.netherWaitTicks += ticks;
-				if (!inTheNether(army) && army.netherWaitTicks >= Simulation.DAY_TICKS && army.march != null) {
+				if (!inTheNether(army) && army.netherWaitTicks >= Time.DAY && army.march != null) {
 					army.netherWaitTicks = 0;
 					army.march = March.straight(army.march.overworldPlace(), army.march.end(), 1);
 					army.squads.forEach(squad -> lead(squad, army.march, squad.order.giver(), squad.order.tick()));

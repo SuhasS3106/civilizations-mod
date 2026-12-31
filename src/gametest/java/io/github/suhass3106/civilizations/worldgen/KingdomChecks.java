@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -60,10 +61,10 @@ final class KingdomChecks {
 	private static void yearInOneJump(CheckContext context) {
 		CivWorldState jumped = founded(context);
 		CivWorldState daily = jumped.copy();
-		simulation().advance(jumped, DAYS * Simulation.DAY_TICKS);
+		simulation().advance(jumped, DAYS * Time.DAY);
 		Simulation simulation = simulation();
 		for (long day = 1; day <= DAYS; day++) {
-			simulation.advance(daily, day * Simulation.DAY_TICKS);
+			simulation.advance(daily, day * Time.DAY);
 		}
 		if (!jumped.equals(daily)) {
 			context.fail("one jump of " + DAYS + " days is different from " + DAYS + " days");
@@ -77,7 +78,7 @@ final class KingdomChecks {
 		Map<String, String> firstFailures = new TreeMap<>();
 		state.villages.forEach(village -> context.note(line(village, 0, config)));
 		for (int day = 1; day <= DAYS; day++) {
-			simulation.advance(state, day * Simulation.DAY_TICKS);
+			simulation.advance(state, day * Time.DAY);
 			for (Village village : state.villages) {
 				noteFirst(firstFailures, village, day);
 				if (day % REPORT_DAYS == 0 || day == DAYS) {

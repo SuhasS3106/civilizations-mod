@@ -1,13 +1,13 @@
 package io.github.suhass3106.civilizations.sim.military.battle;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Prisoners;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.SavedReport;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
-import io.github.suhass3106.civilizations.sim.military.Fatigue;
 import io.github.suhass3106.civilizations.sim.military.Order;
 import io.github.suhass3106.civilizations.sim.military.OrderTarget;
 import io.github.suhass3106.civilizations.sim.military.Armies;
@@ -281,7 +281,7 @@ public final class Battles {
 		}
 		if (report.reason().equals(BattleReport.STALEMATE)) {
 			long tick = Math.max(state.lastTick, battle.doneStep * FarBattle.STEP_TICKS);
-			long until = tick + Fatigue.DAY;
+			long until = tick + Time.DAY;
 			for (int a : battle.sides.get(0).armyIds()) {
 				for (int b : battle.sides.get(1).armyIds()) {
 					state.military.records.stalemates.removeIf(st -> st.matches(a, b));

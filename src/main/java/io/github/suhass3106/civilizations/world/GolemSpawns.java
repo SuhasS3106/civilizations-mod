@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.citizen.SpawnSpots;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -55,7 +55,7 @@ public final class GolemSpawns {
 		}
 		CivServer civ = CivServer.get(server);
 		ServerLevel level = server.overworld();
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		for (Village village : civ.state().villages) {
 			if (playerNear(level, village) && loaded(level, village)) {
 				maintain(civ, level, village, day);
@@ -145,7 +145,7 @@ public final class GolemSpawns {
 		}
 		CivServer civ = CivServer.get(server);
 		Villages.byId(civ.state(), villageId.get()).ifPresent(village -> {
-			long day = civ.state().lastTick / Simulation.DAY_TICKS;
+			long day = Time.day(civ.state().lastTick);
 			village.golemDeathDays.add(day);
 			village.golems.remove(golem.getUUID());
 			civ.markDirty();

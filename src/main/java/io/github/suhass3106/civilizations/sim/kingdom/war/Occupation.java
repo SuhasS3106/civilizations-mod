@@ -3,7 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom.war;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -33,7 +33,6 @@ public final class Occupation {
 	public static final int REBELLION_DAYS = 5;
 	public static final int SLOW_DAYS = 5;
 	public static final double SLOW_SHARE = 0.25;
-	private static final long DAY = Simulation.DAY_TICKS;
 	private static final int CITIZENS_FOR_A_SOLDIER = 15;
 	private static final double GARRISON_MARGIN = 32;
 
@@ -74,7 +73,7 @@ public final class Occupation {
 		village.approval.set(Math.min(village.approval.value(), APPROVAL));
 		moveTo(state, winner, loser, village);
 		state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
-		state.military.records.captureDays.put(village.id, tick / DAY);
+		state.military.records.captureDays.put(village.id, Time.day(tick));
 		if (towns(state, loser).isEmpty()) {
 			conquer(state, winner, loser, tick);
 		}

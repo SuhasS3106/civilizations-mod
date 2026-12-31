@@ -17,6 +17,7 @@ import com.mojang.datafixers.util.Either;
 import io.github.suhass3106.civilizations.military.LevelGround;
 import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.realm.BuildActions;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.news.KnownVillages;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -46,7 +47,6 @@ import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.military.Roles;
 import io.github.suhass3106.civilizations.sim.research.Research;
-import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.debug.DebugActions;
@@ -60,7 +60,6 @@ import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TimeDriver;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -74,7 +73,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 
 public final class CivCommands {
 	private static final long MAX_ADVANCE_DAYS = 365;
-	private static final long MAX_ADVANCE_TICKS = MAX_ADVANCE_DAYS * Simulation.DAY_TICKS;
+	private static final long MAX_ADVANCE_TICKS = MAX_ADVANCE_DAYS * Time.DAY;
 	private static final double MAX_LABOUR_MULTIPLIER = 100;
 	private static final long TICKS_IN_A_MINUTE = 1200;
 
@@ -375,7 +374,7 @@ public final class CivCommands {
 				Component.translatable("civilizations.command.settlement_no_kingdom", village.name)));
 		PlayerRef player = new PlayerRef(context.getSource().getPlayerOrException().getUUID());
 		int value = IntegerArgumentType.getInteger(context, "value");
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		if (replace) {
 			DebugActions.setReputation(kingdom, player, value, day);
 		} else {
@@ -436,7 +435,7 @@ public final class CivCommands {
 	private static LiteralArgumentBuilder<CommandSourceStack> sim() {
 		return Commands.literal("sim")
 			.then(Commands.literal("advance").then(Commands.argument("amount", IntegerArgumentType.integer(1))
-				.then(Commands.literal("days").executes(context -> advance(context, Simulation.DAY_TICKS)))
+				.then(Commands.literal("days").executes(context -> advance(context, Time.DAY)))
 				.then(Commands.literal("ticks").executes(context -> advance(context, 1)))))
 			.then(Commands.literal("pause").executes(context -> pause(context, true)))
 			.then(Commands.literal("resume").executes(context -> pause(context, false)));

@@ -1,8 +1,10 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
+import io.github.suhass3106.civilizations.sim.Time;
+
 public record CraftCare(double condition, boolean inReserve, int reserveDays, long ticksToReady) {
 	public static final CraftCare NEW = new CraftCare(1, false, 0, 0);
-	public static final long WAKE_TICKS = 24_000;
+	public static final long WAKE_TICKS = Time.DAY;
 
 	public boolean isReady() {
 		return !inReserve && ticksToReady <= 0;

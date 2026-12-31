@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.sim.economy;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.economy.Link.Shipment;
@@ -26,7 +26,7 @@ public final class LinkStep {
 		for (Link link : state.links) {
 			deliver(state, link, toTick);
 		}
-		for (long day = (fromTick / Simulation.DAY_TICKS + 1) * Simulation.DAY_TICKS; day <= toTick; day += Simulation.DAY_TICKS) {
+		for (long day = (Time.day(fromTick) + 1) * Time.DAY; day <= toTick; day += Time.DAY) {
 			for (Link link : state.links) {
 				send(state, link, day);
 			}

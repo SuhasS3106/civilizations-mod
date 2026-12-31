@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.Appointment;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -16,7 +17,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 public final class Members {
-	public static final long INVITATION_TICKS = 24_000L;
+	public static final long INVITATION_TICKS = Time.DAY;
 	public static final String COUNCIL = "council";
 	public static final String MONARCHY = "monarchy";
 

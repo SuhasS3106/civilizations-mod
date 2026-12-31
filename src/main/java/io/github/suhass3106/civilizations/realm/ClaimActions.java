@@ -5,7 +5,7 @@ import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -80,7 +80,7 @@ public final class ClaimActions {
 			return refused(ClaimRefusal.NO_FLAT_GROUND);
 		}
 		return switch (Claims.start(civ.state(), district, holder, parent, ground.get().centre(),
-				civ.state().lastTick / Simulation.DAY_TICKS)) {
+				Time.day(civ.state().lastTick))) {
 			case Claims.Refused refused -> refused(refused.reason());
 			case Claims.Started started -> {
 				Village outpost = Villages.byId(civ.state(), started.villageId()).orElseThrow();

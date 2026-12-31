@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.air.DeckGear;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
@@ -22,7 +23,6 @@ public final class PilotMovement {
 	private static final int CHUNKS_AHEAD = 4;
 	private static final int CHUNKS_TO_TURN = 2;
 	private static final double SLOW_DOWN = 0.09;
-	private static final double TICKS_PER_SECOND = 20;
 	private static final double FULL_THROTTLE = 0.99;
 	private static final double CABLE_THROTTLE = 0.5;
 
@@ -161,7 +161,7 @@ public final class PilotMovement {
 		if (grounded) {
 			return driven;
 		}
-		double loss = limits.acceleration() * TURN_LOSS * Math.min(1, turned * TICKS_PER_SECOND / limits.pitchRate());
+		double loss = limits.acceleration() * TURN_LOSS * Math.min(1, turned * Time.SECOND / limits.pitchRate());
 		double pulled = driven - GRAVITY * next.nose().y() - loss;
 		double most = Math.max(boosts ? limits.boostSpeed() : limits.diveSpeed(), driven);
 		return Math.clamp(pulled, 0, most);

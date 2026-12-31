@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
+import io.github.suhass3106.civilizations.sim.Time;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -8,7 +9,6 @@ public enum Weight {
 	MEDIUM(3, 1.5, 4),
 	HEAVY(4, 2, 5);
 
-	private static final int TICKS_PER_SECOND = 20;
 	private static final double TURN_SHARE = 0.25;
 
 	private final double secondsToFullSpeed;
@@ -30,15 +30,15 @@ public enum Weight {
 	}
 
 	public double acceleration(double fullSpeed) {
-		return fullSpeed / (secondsToFullSpeed * TICKS_PER_SECOND);
+		return fullSpeed / (secondsToFullSpeed * Time.SECOND);
 	}
 
 	public double braking(double fullSpeed) {
-		return fullSpeed / (secondsToStop * TICKS_PER_SECOND);
+		return fullSpeed / (secondsToStop * Time.SECOND);
 	}
 
 	public int ticksToFullTurn() {
-		return (int) Math.round(secondsToFullSpeed * TURN_SHARE * TICKS_PER_SECOND);
+		return (int) Math.round(secondsToFullSpeed * TURN_SHARE * Time.SECOND);
 	}
 
 	public double lean() {

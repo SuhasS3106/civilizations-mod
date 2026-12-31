@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.military.bench.BenchScript;
 import io.github.suhass3106.civilizations.military.bench.BenchScript.Scene;
 import io.github.suhass3106.civilizations.military.bench.TickSections;
 import io.github.suhass3106.civilizations.military.bench.TickSections.Section;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.world.SettlementSite;
 import java.io.IOException;
 import java.lang.management.CompilationMXBean;
@@ -39,7 +40,6 @@ final class BattleBenchCheck {
 	private static final int SETTLE_TICKS = 200;
 	private static final int WARMUP_TICKS = 200;
 	private static final int MEASURE_TICKS = Integer.getInteger("civilizations.battleBench.ticks", 12_000);
-	private static final int TICKS_PER_SECOND = 20;
 	private static final double SOLDIERS_P95_MS = 13.0;
 	private static final double BLASTS_P95_MS = 2.0;
 	private static final double TOTAL_P95_MS = 30.0;
@@ -263,7 +263,7 @@ final class BattleBenchCheck {
 
 	private void report() {
 		long[] measured = Arrays.copyOfRange(totals, WARMUP_TICKS, totals.length);
-		double bytesPerSecond = (sent.total() - bytesBefore) / ((double) MEASURE_TICKS / TICKS_PER_SECOND);
+		double bytesPerSecond = (sent.total() - bytesBefore) / ((double) MEASURE_TICKS / Time.SECOND);
 		limit("soldiers p95 ms", sections.percentile(SOLDIERS, 95), SOLDIERS_P95_MS);
 		limit("blasts p95 ms", sections.percentile(EnumSet.of(Section.BLASTS), 95), BLASTS_P95_MS);
 		limit("total p95 ms", TickSections.percentile(measured, 95), TOTAL_P95_MS);

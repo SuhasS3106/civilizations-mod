@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -80,7 +80,7 @@ public final class HeroWatcher {
 		Kingdom target = kingdom.get();
 		PlayerRef ref = new PlayerRef(player.getUUID());
 		Standing before = Standing.of(target.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		if (Crowning.grantHero(civ.state(), target, ref, civ.kingdomSettings(), day)) {
 			Standing after = Standing.of(target.reputation.getOrDefault(ref, 0), civ.kingdomSettings());
 			ReputationListeners.notifyStanding(player, target, before, after);

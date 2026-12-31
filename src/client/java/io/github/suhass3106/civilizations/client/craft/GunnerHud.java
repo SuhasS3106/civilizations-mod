@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.client.craft;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.network.CraftPayloads.Load;
+import io.github.suhass3106.civilizations.sim.Time;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -24,7 +25,6 @@ final class GunnerHud {
 	private static final int ABOVE_THE_HOTBAR = 60;
 	private static final int MARK = 4;
 	private static final int TEXT_BESIDE = 8;
-	private static final double TICKS_PER_SECOND = 20;
 
 	private GunnerHud() {
 	}
@@ -52,9 +52,9 @@ final class GunnerHud {
 		if (load.shots() <= 0) {
 			return Component.translatable("civilizations.gunner.empty", name);
 		}
-		return load.ticksLeft() > TICKS_PER_SECOND
+		return load.ticksLeft() > Time.SECOND
 			? Component.translatable("civilizations.gunner.loading", name,
-				(int) Math.ceil(load.ticksLeft() / TICKS_PER_SECOND))
+				(int) Math.ceil(load.ticksLeft() / (double) Time.SECOND))
 			: Component.translatable("civilizations.gunner.ready", name, load.shots());
 	}
 

@@ -4,7 +4,7 @@ import io.github.suhass3106.civilizations.military.siege.DamageSurvey.Row;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
@@ -59,7 +59,7 @@ public final class RepairWork {
 	}
 
 	static void kings(ServerLevel level, CivServer civ) {
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		if (day != lastKingDay) {
 			lastKingDay = day;
 			List.copyOf(civ.state().villages).forEach(village -> kingRepairs(level, civ, village));

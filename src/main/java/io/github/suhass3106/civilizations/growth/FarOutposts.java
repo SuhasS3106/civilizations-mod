@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 final class FarOutposts {
 	private static final int SPACING = 16;
@@ -32,7 +31,7 @@ final class FarOutposts {
 			return false;
 		}
 		Optional<Territory.Holder> holder = civ.territory().holder(civ, level, district.key());
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		if (!(Claims.start(civ.state(), district, holder, capital, centre, day) instanceof Claims.Started started)) {
 			return false;
 		}

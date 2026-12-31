@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionJob;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
@@ -30,7 +31,7 @@ class OutpostEconomyTest {
 	private final Simulation simulation = new Simulation(SimConfig.defaults());
 
 	private void days(int count) {
-		simulation.advance(scene.state, scene.state.lastTick + count * Simulation.DAY_TICKS);
+		simulation.advance(scene.state, scene.state.lastTick + count * Time.DAY);
 	}
 
 	private static Building building(int id, String definition, int beds, int slots) {

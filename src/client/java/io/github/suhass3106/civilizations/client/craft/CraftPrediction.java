@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.network.CraftPayloads.CraftCorrect;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftFire;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftMove;
 import io.github.suhass3106.civilizations.network.CraftPayloads.CraftSight;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftControl;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
@@ -26,7 +27,6 @@ import net.minecraft.network.chat.Component;
 public final class CraftPrediction {
 	private static final int NO_CRAFT = -1;
 	private static final double DECK_RESET_DISTANCE = 1;
-	private static final int TICKS_PER_SECOND = 20;
 	private static final int HOLD_INTERVAL = 2;
 
 	private static int craft = NO_CRAFT;
@@ -148,7 +148,7 @@ public final class CraftPrediction {
 	}
 
 	private static Component message(CraftKind kind, MotionGround ground) {
-		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * TICKS_PER_SECOND);
+		String speed = String.format(Locale.ROOT, "%.0f", Math.abs(motion.speed()) * Time.SECOND);
 		return switch (kind) {
 			case TRACK, RAIL -> Component.translatable("civilizations.craft.tank", speed);
 			case HULL -> Component.translatable("civilizations.craft.ship",

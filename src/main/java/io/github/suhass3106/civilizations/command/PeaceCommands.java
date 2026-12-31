@@ -10,7 +10,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -38,7 +38,6 @@ import net.minecraft.network.chat.MutableComponent;
 
 final class PeaceCommands {
 	private static final String TEXT = "civilizations.command.peace.";
-	private static final long DAY = Simulation.DAY_TICKS;
 	private static final long MINUTE = 1200;
 	private static final int MOST = 100_000;
 	private static final int MOST_DAYS = 100;
@@ -104,7 +103,7 @@ final class PeaceCommands {
 					&& !own.rulerDecidesAlone) {
 				return openPeaceVote(context, civ, offer);
 			}
-			return answer(context, Peace.offer(civ.state(), offer, civ.state().lastTick / DAY));
+			return answer(context, Peace.offer(civ.state(), offer, Time.day(civ.state().lastTick)));
 		});
 	}
 
@@ -137,7 +136,7 @@ final class PeaceCommands {
 					return openPeaceVote(context, civ,
 						new PeaceOffer(offer.warId(), own.id, offer.from(), offer.giver(), offer.terms()));
 				}
-				return answer(context, Peace.accept(state, offer, state.lastTick / DAY));
+				return answer(context, Peace.accept(state, offer, Time.day(state.lastTick)));
 			})
 			.orElseGet(() -> fail(context, TEXT + "no_offer"));
 		});
@@ -183,11 +182,11 @@ final class PeaceCommands {
 			if (demand.isEmpty()) {
 				return fail(context, TEXT + "no_demand");
 			}
-			if (pays && !Raids.pay(state, demand.get(), state.lastTick / DAY)) {
+			if (pays && !Raids.pay(state, demand.get(), Time.day(state.lastTick))) {
 				return fail(context, TEXT + "cannot_pay");
 			}
 			if (!pays) {
-				Raids.refuse(state, demand.get(), state.lastTick / DAY);
+				Raids.refuse(state, demand.get(), Time.day(state.lastTick));
 			}
 			civ(context).markDirty();
 			return succeed(context, Component.translatable(TEXT + (pays ? "paid" : "defied")));
@@ -209,7 +208,7 @@ final class PeaceCommands {
 				if (demand.to() == own.id) {
 					shown += succeed(context, Component.translatable(TEXT + "demand", name(state, demand.from()),
 						demand.from(), demand.amount(), demand.good(),
-						Math.max(0, demand.lastDay() - state.lastTick / DAY)));
+						Math.max(0, demand.lastDay() - Time.day(state.lastTick))));
 				}
 			}
 			state.military.records.offers.stream().filter(offer -> offer.to() == own.id)

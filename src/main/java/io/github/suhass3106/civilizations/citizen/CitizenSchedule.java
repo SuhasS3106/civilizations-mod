@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.citizen;
 
 import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.Time;
 
 public final class CitizenSchedule {
 	public enum Activity {
@@ -9,7 +10,6 @@ public final class CitizenSchedule {
 		IDLE
 	}
 
-	private static final long DAY = 24000;
 	private static final long NIGHT_START = 12000;
 	private static final long WORK_START = 2000;
 	private static final long WORK_END = 9000;
@@ -31,7 +31,7 @@ public final class CitizenSchedule {
 		if (hasTask || alarm && job == Job.GUARD && !striking) {
 			return Activity.WORK;
 		}
-		long t = Math.floorMod(dayTime, DAY);
+		long t = Math.floorMod(dayTime, Time.DAY);
 		if (job == Job.GUARD) {
 			if (striking) {
 				return Activity.IDLE;

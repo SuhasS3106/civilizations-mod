@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.military.BodySides;
 import io.github.suhass3106.civilizations.military.body.SoldierBody;
 import io.github.suhass3106.civilizations.military.craft.CraftBody;
 import io.github.suhass3106.civilizations.military.craft.CraftPart;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.military.mind.Suppression;
 import io.github.suhass3106.civilizations.sim.military.gun.Ballistics;
 import io.github.suhass3106.civilizations.sim.military.gun.Bullet;
@@ -58,7 +59,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 public final class Bullets {
 	static final int RAYS_PER_TICK = 20;
 	private static final int DUST = 16;
-	private static final int TICKS_PER_SECOND = 20;
 	private static final int SLOW_STRENGTH = 1;
 	private static final double OFF_THE_WALL = 0.01;
 	private static final int NOBODY = -1;
@@ -247,7 +247,7 @@ public final class Bullets {
 		}
 		double slow = flight.powers().of(GunPower.SLOW_SECONDS);
 		if (slow > 0 && target instanceof LivingEntity living) {
-			living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, (int) (slow * TICKS_PER_SECOND), SLOW_STRENGTH),
+			living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, (int) (slow * Time.SECOND), SLOW_STRENGTH),
 				shooter);
 		}
 	}

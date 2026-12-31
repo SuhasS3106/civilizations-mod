@@ -13,7 +13,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.ReputationView;
 import io.github.suhass3106.civilizations.network.RealmPayloads.TerrainTiles;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
@@ -309,7 +309,7 @@ public final class ViewSync {
 			civ.bodies().body(village.id, c.id).ifPresent(body ->
 				citizens.add(new ViewPart.Marker(body.getBlockX(), body.getBlockZ(), c.job))));
 		ViewPart.MapPart map = civ.mapTiles().capture(overworld, village);
-		long day = civ.state().lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(civ.state().lastTick);
 		PlayerRef ref = new PlayerRef(player.getUUID());
 		TerritoryMap.Snapshot territory = viewer.territoryMap.update(civ, overworld, ref, viewer.window);
 		Set<Integer> knownKingdoms = territory.kingdomIds();

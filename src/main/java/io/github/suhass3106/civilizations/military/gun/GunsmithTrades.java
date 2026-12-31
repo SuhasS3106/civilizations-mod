@@ -2,7 +2,7 @@ package io.github.suhass3106.civilizations.military.gun;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.gun.GunBuild;
@@ -50,7 +50,7 @@ public final class GunsmithTrades {
 		CivWorldState state = civ.state();
 		GunsmithShop shop = CivilizationsMod.GUNS.shop();
 		SoldierId id = new SoldierId(village.id, citizenId);
-		long day = state.lastTick / Simulation.DAY_TICKS;
+		long day = Time.day(state.lastTick);
 		if (day != usedDay) {
 			usedDay = day;
 			usedToday.clear();

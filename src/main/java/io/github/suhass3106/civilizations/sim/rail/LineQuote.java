@@ -1,6 +1,6 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 
 public record LineQuote(long track, long earthwork, long bridges, long cantilevers, long quotedAt) {
 	public long total() {
@@ -8,6 +8,6 @@ public record LineQuote(long track, long earthwork, long bridges, long cantileve
 	}
 
 	public long expiresAt() {
-		return quotedAt + Simulation.DAY_TICKS;
+		return quotedAt + Time.DAY;
 	}
 }

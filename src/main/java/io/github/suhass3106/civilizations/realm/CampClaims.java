@@ -5,7 +5,7 @@ import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
@@ -98,7 +98,7 @@ public final class CampClaims {
 			BuildingDefinition camp, int level, PlacedTemplate site, Pos origin, int rotation) {
 		Claims.ClaimResult result = Claims.start(civ.state(), plan.district(),
 			civ.territory().holder(civ, overworld, plan.district().key()), plan.parent(), plan.ground().centre(),
-			civ.state().lastTick / Simulation.DAY_TICKS);
+			Time.day(civ.state().lastTick));
 		return switch (result) {
 			case Claims.Refused refused -> Either.left(refused.reason());
 			case Claims.Started started -> {

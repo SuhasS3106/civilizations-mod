@@ -7,7 +7,7 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.Simulation;
+import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.village.Fine;
@@ -169,7 +169,7 @@ public final class GuardGameTest {
 	}
 
 	private static void keepGolemsAway(GameTestHelper context, Village village) {
-		long today = CivServer.get(context.getLevel().getServer()).state().lastTick / Simulation.DAY_TICKS;
+		long today = CivServer.get(context.getLevel().getServer()).state().lastTick / Time.DAY;
 		village.golemDeathDays.addAll(List.of(today, today));
 	}
 
