@@ -905,6 +905,8 @@ A rule that only a document contains is forgotten. Each rule here fails the buil
 | **Kept between worlds** **[New]** | A static map or list with data of a world or a player. Such data belongs to an object that ends with the server. |
 | **Background work** **[New]** | A task with no answer for a failure |
 
+**These checks exist now** (`src/test/java/.../rules`, ADR 0123): the comments, the import of Minecraft in the core, a first list of forbidden calls (chunks, distances, threads, the clock of the computer), copied methods, `24000`, and static collections. The frozen lists are in `config/architecture/`. The copy check compares the form of full methods, not blocks of 60 tokens, because the copies are short. The other checks of the table do not exist.
+
 ### 15.2 Forbidden calls **[New]**
 
 The copy detector does not find the real problem of this project, because the copies are three lines long. A list of forbidden calls finds them. Each call is permitted only in its owner.
@@ -1251,6 +1253,10 @@ Size: 1,042 files with 96,200 lines in `main`, 223 files with 28,900 lines in `c
 
 Each one was found by reading. None was reproduced in the game.
 
+**All eight are repaired** by the plan `docs/superpowers/plans/2026-12-31-code-health.md`, and each one has a test. The table shows the state before the repair. Error 8 was larger than the table says: the save also did not have the value.
+
+The work on the payments found two more errors, and they are repaired also. A king got all the metal that he ordered, but paid only what he had. A king who could not pay for a flag planted it, and the new settlement was free.
+
 | # | Error | Place | Result |
 |---|---|---|---|
 | 1 | **The first report of a cut-off settlement is made when somebody looks.** Only an open screen or a command updates the reports. | `sim/military/news/KnownVillages:41-45`, called by `realm/ViewSync` | If no messenger came before, a player who opens the screen on day 3 of a siege gets the truth of day 3 as "the last news". Also, a view changes the saved state. |
@@ -1287,6 +1293,8 @@ A scan compared all methods with a body of 60 or more characters. It ignores the
 - 47 groups of equal methods in different files. 69 methods can be deleted.
 - With a limit of 25 characters, it is 106 groups and 178 methods.
 - The largest groups: `typeOf` in 8 packet files; the middle of an army in 5 methods and in 9 more places without a method; `columns` in 4 files; `yaw` between two points in 4; the length of a path in 3; the draw code of the gun scope and the binoculars in 2.
+
+**After the plan of 2026-12-31**, the check of the build finds 21 groups. It found 67 when it started. The 21 have an equal form, but most of them have no common meaning (`get`, `total`, `id`). `config/architecture/copied-methods.txt` contains them.
 
 This confirms the first idea of this document: **the copies are small.** No large class exists two times. A copy detector with a limit of 60 tokens finds only a few of them. The forbidden calls of 15.2 find more.
 

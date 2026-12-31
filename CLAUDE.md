@@ -17,6 +17,20 @@ If you think that a comment is necessary, it is one of these four types. Do the 
 
 Until the project has a GitHub repository, file issues in `docs/issues.md`.
 
+## Shared helpers: one owner
+
+Each question has one owner. `docs/owners.md` is the list.
+
+1. **Before you write a private helper, search.** Look in `docs/owners.md`. Then search the code for the calls that your helper makes, not for its name.
+2. **An owner exists: call it.** If it does not do all that you need, extend it. Do not write a second one.
+3. **No owner exists, and one class needs the helper:** keep it private.
+4. **A second class needs it:** make it an owner, move the first user, and add it to `docs/owners.md`. Do all this in the same change.
+5. **Delete the old way in the same change.** Do not leave a method that only calls the owner.
+6. **Equal code is not always an equal rule.** Two numbers that are 32 today can have different reasons. Keep them separate, and give them names that show the reason.
+7. **No flag for a caller.** If a shared method needs `isRail`, it does two tasks. Divide it.
+
+`./gradlew check` fails on a new copy, on a basic call outside its owner, on a new `24000` and on a new static collection. The lists in `config/architecture/` contain the old cases. Delete lines from them. **Never add a line to make a build pass.** If a new line is really correct, ask the user, and write the reason in an ADR. To make the lists shorter, use the `/remove-copies` skill.
+
 ## When the Gradle project is set up
 
 Do these steps as part of the first code setup:

@@ -385,6 +385,7 @@ test {
 	inputs.dir 'src/main/java'
 	inputs.dir 'src/client/java'
 	inputs.dir 'config/architecture'
+	inputs.file 'docs/owners.md'
 	if (System.getenv('CI')) {
 		systemProperty 'archunit.freeze.store.default.allowStoreUpdate', 'false'
 	}
