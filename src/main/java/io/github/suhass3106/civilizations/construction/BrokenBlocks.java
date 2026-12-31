@@ -16,10 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.reputation.ReputationEvent;
 import io.github.suhass3106.civilizations.village.ReputationListeners;
 import io.github.suhass3106.civilizations.world.CivServer;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
@@ -32,13 +29,6 @@ import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class BrokenBlocks {
-	public static final int MAX_DAILY_LOSS = 5;
-
-	private record DailyKey(UUID player, int villageId, long day) {
-	}
-
-	private static final Map<DailyKey, Integer> DAILY_LOSS = new HashMap<>();
-
 	private BrokenBlocks() {
 	}
 
@@ -84,17 +74,10 @@ public final class BrokenBlocks {
 			}
 		}
 		long day = state.lastTick / Simulation.DAY_TICKS;
-		DAILY_LOSS.keySet().removeIf(k -> k.day() < day);
-		DailyKey key = new DailyKey(player.getUUID(), village.id, day);
 		int lossAmount = Math.abs(CivilizationsMod.CONFIG.reputation.brokenBlock());
-		if (lossAmount == 0) {
+		if (lossAmount == 0 || !civ.dailyLosses().record(player.getUUID(), village.id, day, lossAmount)) {
 			return;
 		}
-		int soFar = DAILY_LOSS.getOrDefault(key, 0);
-		if (soFar >= MAX_DAILY_LOSS) {
-			return;
-		}
-		DAILY_LOSS.put(key, soFar + lossAmount);
 		ReputationListeners.record(level, player, pos, ReputationEvent.BROKEN_BLOCK, Optional.of(village));
 	}
 

@@ -155,7 +155,7 @@ public final class BrokenBlocksGameTest {
 	@GameTest(environment = "civilizations:reputation", setupTicks = 0)
 	public void dailyLimitStopsTheLoss(GameTestHelper context) {
 		int id = BASE_VILLAGE_ID + 4;
-		BlockPos[] blocks = new BlockPos[BrokenBlocks.MAX_DAILY_LOSS + 2];
+		BlockPos[] blocks = new BlockPos[DailyLosses.MOST_EACH_DAY + 2];
 		for (int i = 0; i < blocks.length; i++) {
 			blocks[i] = TARGET.offset(0, i, 0);
 		}
@@ -166,7 +166,7 @@ public final class BrokenBlocksGameTest {
 				context.setBlock(block, Blocks.STONE);
 				player.gameMode.destroyBlock(context.absolutePos(block));
 			}
-			assertReputation(context, id, player, -BrokenBlocks.MAX_DAILY_LOSS);
+			assertReputation(context, id, player, -DailyLosses.MOST_EACH_DAY);
 			context.succeed();
 		} finally {
 			TestKingdoms.remove(state(context), village);

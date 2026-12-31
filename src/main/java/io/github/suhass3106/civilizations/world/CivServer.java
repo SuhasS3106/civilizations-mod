@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.world;
 
 import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.citizen.CitizenBodies;
+import io.github.suhass3106.civilizations.construction.DailyLosses;
 import io.github.suhass3106.civilizations.sim.construction.NearWork;
 import io.github.suhass3106.civilizations.sim.construction.SiteClaims;
 import io.github.suhass3106.civilizations.config.CivConfig;
@@ -101,6 +102,7 @@ public final class CivServer {
 	private final Set<Integer> rushedSites = ConcurrentHashMap.newKeySet();
 	private final RailWorkQueue railWorkQueue = new RailWorkQueue();
 	private final DockSearches dockSearches = new DockSearches();
+	private final DailyLosses dailyLosses = new DailyLosses();
 	private final TrainBodies trainBodies = new TrainBodies();
 	private final Map<Integer, NearWork> railNearWork = new ConcurrentHashMap<>();
 	private final Map<Integer, EdgeView> railSent = new HashMap<>();
@@ -319,6 +321,10 @@ public final class CivServer {
 
 	public TrainBodies trainBodies() {
 		return trainBodies;
+	}
+
+	public DailyLosses dailyLosses() {
+		return dailyLosses;
 	}
 
 	public DockSearches dockSearches() {
