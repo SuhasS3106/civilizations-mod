@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.world.ForcedChunks;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.TestCleanup;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -92,8 +93,8 @@ public final class RammingGameTest {
 		}
 
 		void whenReady(Runnable check) {
-			h.startSequence().thenWaitUntil(() -> h.assertTrue(
-				h.getLevel().isPositionEntityTicking(BlockPos.containing(middle)), "the chunk is not active"))
+			h.startSequence().thenWaitUntil(() -> h.assertTrue(Stream.of(middle, middle.add(0, 0, -GAP))
+				.map(BlockPos::containing).allMatch(h.getLevel()::isPositionEntityTicking), "the chunks are not active"))
 				.thenExecute(check).thenSucceed();
 		}
 	}
