@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.rail.StationPorts;
 import io.github.suhass3106.civilizations.rail.StationRail;
 import io.github.suhass3106.civilizations.realm.CampClaims;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -123,7 +122,7 @@ public final class PlacementService {
 		}
 		List<Pos> trackBoxes = List.of();
 		List<Blocker> trackBlockers = List.of();
-		if (StationPorts.STATION.equals(definitionId)) {
+		if (definition.get().isStation()) {
 			List<Set<Pos>> strips = stationThroatStrips(civ, definition.get(), rotation, origin);
 			Set<Pos> throat = new HashSet<>();
 			strips.forEach(throat::addAll);

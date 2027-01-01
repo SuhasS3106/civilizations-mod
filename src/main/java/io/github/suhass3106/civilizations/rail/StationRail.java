@@ -49,7 +49,7 @@ public final class StationRail {
 			.toList();
 		for (Village village : ruled) {
 			List<Building> stations = village.buildings.stream()
-				.filter(b -> StationPorts.STATION.equals(b.definitionId()))
+				.filter(b -> StationPorts.isStation(civ, b))
 				.sorted(Comparator.comparingInt(Building::id))
 				.toList();
 			for (Building station : stations) {
@@ -164,7 +164,7 @@ public final class StationRail {
 		return civ.state().villages.stream()
 			.filter(v -> v.id == node.villageId())
 			.flatMap(v -> v.buildings.stream())
-			.anyMatch(b -> b.id() == node.stationBuildingId() && StationPorts.STATION.equals(b.definitionId()));
+			.anyMatch(b -> b.id() == node.stationBuildingId() && StationPorts.isStation(civ, b));
 	}
 
 	private static void retire(RailNetwork network, List<RailEdge> edges) {
