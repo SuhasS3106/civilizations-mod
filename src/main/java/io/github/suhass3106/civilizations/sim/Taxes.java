@@ -11,6 +11,9 @@ public final class Taxes {
 	}
 
 	public static long daily(Village village, SimConfig config) {
+		if (!village.kind.has(VillageKind.Trait.PAYS_TAXES)) {
+			return 0;
+		}
 		double total = 0;
 		for (Citizen c : village.citizens) {
 			if (!c.livingAdult()) {

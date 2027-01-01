@@ -153,25 +153,37 @@ public final class Claims {
 	}
 
 	public static Optional<Village> payer(CivWorldState state, Village village) {
-		if (village.kind == VillageKind.SETTLEMENT) {
-			return Optional.of(village);
-		}
+		return village.kind.has(VillageKind.Trait.PAYS_FOR_ITSELF) ? Optional.of(village) : parent(state, village);
+	}
+
+	private static Optional<Village> parent(CivWorldState state, Village village) {
 		return village.parentId == null ? Optional.empty() : Villages.byId(state, village.parentId);
 	}
 
 	public static void followParents(CivWorldState state) {
-		for (Village outpost : state.villages) {
-			if (outpost.kind != VillageKind.OUTPOST) {
+		for (Village village : state.villages) {
+			if (village.kind.has(VillageKind.Trait.PAYS_FOR_ITSELF)) {
 				continue;
 			}
-			Optional<Village> parent = outpost.parentId == null ? Optional.empty() : Villages.byId(state, outpost.parentId);
-			if (parent.isEmpty()) {
-				parent = nearestSettlement(state, outpost);
-				parent.ifPresent(p -> outpost.parentId = p.id);
+			if (village.kind.canBeCaptured()) {
+				findAParentInTheKingdom(state, village);
+			} else {
+				followTheParent(state, village);
 			}
-			parent.flatMap(p -> Kingdoms.of(state, p.id))
-				.ifPresent(kingdom -> Kingdoms.addVillage(state, kingdom, outpost));
 		}
+	}
+
+	private static void findAParentInTheKingdom(CivWorldState state, Village village) {
+		village.parentId = parent(state, village)
+			.filter(parent -> Objects.equals(kingdomIdOf(state, parent), kingdomIdOf(state, village)))
+			.or(() -> nearestSettlement(state, village)).map(parent -> parent.id).orElse(null);
+	}
+
+	private static void followTheParent(CivWorldState state, Village outpost) {
+		Optional<Village> parent = parent(state, outpost).or(() -> nearestSettlement(state, outpost));
+		parent.ifPresent(p -> outpost.parentId = p.id);
+		parent.flatMap(p -> Kingdoms.of(state, p.id))
+			.ifPresent(kingdom -> Kingdoms.addVillage(state, kingdom, outpost));
 	}
 
 	private static boolean hasOutpostOn(CivWorldState state, String key, int kingdomId) {
@@ -181,7 +193,7 @@ public final class Claims {
 	}
 
 	private static void cancel(CivWorldState state, Village outpost, Kingdom kingdom) {
-		Optional<Village> parent = outpost.parentId == null ? Optional.empty() : Villages.byId(state, outpost.parentId);
+		Optional<Village> parent = parent(state, outpost);
 		parent.ifPresent(p -> refund(p, outpost));
 		parent.ifPresent(p -> List.copyOf(outpost.citizens).forEach(c -> Citizens.move(c, outpost, p)));
 		kingdom.villageIds.remove(Integer.valueOf(outpost.id));
@@ -199,7 +211,7 @@ public final class Claims {
 			.flatMap(k -> k.villageIds.stream())
 			.map(id -> Villages.byId(state, id))
 			.flatMap(Optional::stream)
-			.filter(v -> v.kind == VillageKind.SETTLEMENT)
+			.filter(v -> v.kind.has(VillageKind.Trait.PAYS_FOR_ITSELF))
 			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(outpost.centre)));
 	}
 }

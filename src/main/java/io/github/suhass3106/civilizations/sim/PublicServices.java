@@ -30,7 +30,7 @@ public final class PublicServices {
 
 	public static List<Service> expected(Village village, boolean playerRuled, long daysSinceCrown) {
 		List<Service> list = new ArrayList<>();
-		if (village.kind != VillageKind.SETTLEMENT) {
+		if (!village.kind.has(VillageKind.Trait.HAS_CIVILIANS)) {
 			return list;
 		}
 		long citizens = village.livingCitizens();

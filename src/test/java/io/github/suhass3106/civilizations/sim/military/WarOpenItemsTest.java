@@ -129,7 +129,7 @@ final class WarOpenItemsTest {
 	}
 
 	@Test
-	void telegraphPolesAndMilitaryComplexWork() {
+	void telegraphPolesAndMilitaryDistrictWork() {
 		ArmyScene scene = new ArmyScene();
 		Kingdom arden = scene.kingdom("Arden", 10);
 		Village a = scene.capital(arden);
@@ -141,7 +141,7 @@ final class WarOpenItemsTest {
 		a.buildings.add(new Building(10, "civilizations:army_camp", 1, a.centre, 0, Set.of(), 0, 0));
 		a.buildings.add(new Building(11, "civilizations:hospital", 1, a.centre, 0, Set.of(), 0, 0));
 		a.buildings.add(new Building(12, "civilizations:supply_depot", 1, a.centre, 0, Set.of(), 0, 0));
-		assertTrue(MilitaryComplex.isComplex(a));
-		assertTrue(MilitaryComplex.trainingBonus(a) > 1.0);
+		assertTrue(MilitaryDistrict.isDistrict(a));
+		assertTrue(MilitaryDistrict.trainingBonus(a) > 1.0);
 	}
 }

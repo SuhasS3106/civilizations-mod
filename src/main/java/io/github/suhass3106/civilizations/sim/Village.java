@@ -91,7 +91,7 @@ public final class Village {
 		if (siteKey != null) {
 			return Optional.of(siteKey);
 		}
-		return kind == VillageKind.SETTLEMENT ? Optional.of(DistrictKey.planted(id)) : Optional.empty();
+		return kind.has(VillageKind.Trait.SPREADS_LAND) ? Optional.of(DistrictKey.planted(id)) : Optional.empty();
 	}
 
 	public double distanceTo(Vec3d place) {

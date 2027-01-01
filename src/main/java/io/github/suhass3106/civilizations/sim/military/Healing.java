@@ -34,7 +34,7 @@ public final class Healing {
 			.flatMap(kingdom -> state.villages.stream().filter(village -> kingdom.villageIds.contains(village.id)))
 			.filter(village -> isInside(village, place))
 			.mapToDouble(village -> village.buildingEffects.values().stream()
-				.mapToInt(Effects::healsPerDay).max().orElse(0) * MilitaryComplex.healingBonus(village) / PERCENT)
+				.mapToInt(Effects::healsPerDay).max().orElse(0) * MilitaryDistrict.healingBonus(village) / PERCENT)
 			.max().orElse(0);
 	}
 

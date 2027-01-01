@@ -53,7 +53,7 @@ public final class TownHallClock {
 		Map<Long, List<Fighter>> fighters = indexFighters(state);
 		for (Village village : List.copyOf(state.villages)) {
 			Optional<Kingdom> owner = Kingdoms.of(state, village.id);
-			if (village.kind == VillageKind.OUTPOST || owner.isEmpty()
+			if (!village.kind.canBeCaptured() || owner.isEmpty()
 					|| state.military.wars.stream().noneMatch(w -> isIn(w.attackers, w.defenders, owner.get().id))) {
 				state.military.records.clocks.remove(village.id);
 				continue;
@@ -146,7 +146,7 @@ public final class TownHallClock {
 	}
 
 	public static long needed(Village village) {
-		return hall(village).isPresent() ? HOLD_TICKS : 0;
+		return village.kind.centre() == VillageKind.Centre.FLAG || hall(village).isPresent() ? HOLD_TICKS : 0;
 	}
 
 	private static Optional<Building> hall(Village village) {

@@ -30,8 +30,8 @@
 
 **Files:** VillageKind and each class that tests a kind. Rename the bonus class to MilitaryDistrict.
 
-- [ ] Test the properties of the three kinds, the daily step, the claims and the clock.
-- [ ] Commit: `refactor(villages): each difference between the kinds is a property`
+- [x] Test the properties of the three kinds, the daily step, the claims and the clock.
+- [x] Commit: `refactor(villages): each difference between the kinds is a property`
 
 ### Task 2: The military flag
 

@@ -4,7 +4,6 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
@@ -261,7 +260,7 @@ public final class KingWar {
 			return;
 		}
 		for (int villageId : king.villageIds) {
-			Villages.byId(state, villageId).filter(v -> v.kind != VillageKind.OUTPOST).ifPresent(town -> {
+			Villages.byId(state, villageId).filter(v -> v.kind.canBeCaptured()).ifPresent(town -> {
 				Vec3d spot = place(town).add(new Vec3d(town.buildRadius + MINE_OFFSET, 0, 0));
 				boolean alreadyMined = state.military.records.minefields.stream()
 					.anyMatch(field -> field.kingdomId() == king.id
@@ -357,7 +356,7 @@ public final class KingWar {
 
 	private static Optional<Village> nearestTown(CivWorldState state, Kingdom kingdom, Vec3d from) {
 		return kingdom.villageIds.stream().flatMap(id -> Villages.byId(state, id).stream())
-			.filter(village -> village.kind != VillageKind.OUTPOST && place(village).horizontalDistance(from) <= LONGEST_MARCH)
+			.filter(village -> village.kind.canBeCaptured() && place(village).horizontalDistance(from) <= LONGEST_MARCH)
 			.min(Comparator.comparingDouble(village -> place(village).horizontalDistance(from)));
 	}
 

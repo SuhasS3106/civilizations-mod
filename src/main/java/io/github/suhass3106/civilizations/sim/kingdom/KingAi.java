@@ -40,7 +40,7 @@ public final class KingAi {
 		}
 		int firstBuilders = wantsAnOutpost(state, kingdom, view) ? Claims.OUTPOST_BUILDERS : KingWork.FIRST_BUILDERS;
 		for (int id : kingdom.villageIds) {
-			Villages.byId(state, id).filter(v -> v.kind != VillageKind.OUTPOST)
+			Villages.byId(state, id).filter(v -> v.kind.has(VillageKind.Trait.HAS_CIVILIANS))
 				.flatMap(v -> newTargets(v, view.config(), v.id == capital.get().id, campPlaces(state, v), firstBuilders))
 				.ifPresent(orders::add);
 		}

@@ -39,7 +39,7 @@ public final class Revolt {
 		double weighted = 0;
 		long weight = 0;
 		for (Village v : kingdom.villageIds.stream().flatMap(id -> Villages.byId(state, id).stream()).toList()) {
-			if (v.kind == VillageKind.OUTPOST) {
+			if (!v.kind.has(VillageKind.Trait.HAS_CIVILIANS)) {
 				continue;
 			}
 			long citizens = v.citizens.stream().filter(c -> !c.dead).count();

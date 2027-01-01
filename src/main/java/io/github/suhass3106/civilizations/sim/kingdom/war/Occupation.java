@@ -58,7 +58,7 @@ public final class Occupation {
 	public static List<Village> towns(CivWorldState state, Kingdom kingdom) {
 		return kingdom.villageIds.stream()
 			.flatMap(id -> Villages.byId(state, id).stream())
-			.filter(village -> village.kind != VillageKind.OUTPOST)
+			.filter(village -> village.kind.has(VillageKind.Trait.HAS_CIVILIANS))
 			.toList();
 	}
 
@@ -73,8 +73,10 @@ public final class Occupation {
 		Members.tell(state, loser, tick, LOST, List.of(village.name));
 		village.approval.set(Math.min(village.approval.value(), APPROVAL));
 		moveTo(state, winner, loser, village);
-		state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
-		state.military.records.captureDays.put(village.id, Time.day(tick));
+		if (village.kind.has(VillageKind.Trait.HAS_CIVILIANS)) {
+			state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
+			state.military.records.captureDays.put(village.id, Time.day(tick));
+		}
 		if (towns(state, loser).isEmpty()) {
 			conquer(state, winner, loser, tick);
 		}
@@ -86,8 +88,9 @@ public final class Occupation {
 		state.military.alarms.remove(village.id);
 		Kingdoms.addVillage(state, receiver, village);
 		state.villages.stream()
-			.filter(v -> v.kind == VillageKind.OUTPOST && Objects.equals(v.parentId, village.id))
+			.filter(v -> !v.kind.canBeCaptured() && Objects.equals(v.parentId, village.id))
 			.forEach(outpost -> Claims.handOver(state, outpost, receiver, giver));
+		Claims.followParents(state);
 		List<Village> left = towns(state, giver);
 		if (!left.isEmpty() && left.stream().noneMatch(v -> v.id == giver.capitalId)) {
 			giver.capitalId = left.getFirst().id;
@@ -109,6 +112,7 @@ public final class Occupation {
 		Members.players(state, loser).forEach(reader ->
 			winner.pendingNotices.add(new NewsNotice(reader, tick, EXILED, List.of(loser.name)).text()));
 		Kingdoms.remove(state, loser);
+		Claims.followParents(state);
 	}
 
 	public static void daily(CivWorldState state) {

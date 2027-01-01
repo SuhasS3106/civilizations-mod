@@ -42,10 +42,11 @@ public final class DailyStep {
 		FactoryStep.run(village, config.refineryWoodReserve(), energySources);
 		RecipeStep.run(village, energySources);
 
-		if (village.kind == VillageKind.OUTPOST) {
-			village.approval.set(funds.approval.value());
-		} else {
+		boolean civilians = village.kind.has(VillageKind.Trait.HAS_CIVILIANS);
+		if (civilians) {
 			settlementRules(village, config, names, production > consumption);
+		} else {
+			village.approval.set(funds.approval.value());
 		}
 		growChildren(village);
 		village.approval.decayEvents();
@@ -54,7 +55,7 @@ public final class DailyStep {
 		if (village.growthJobId != null && village.constructionQueue.stream().noneMatch(j -> j.id == village.growthJobId)) {
 			village.growthJobId = null;
 		}
-		village.need = village.kind == VillageKind.OUTPOST ? null : need(village, config, servicesMissing);
+		village.need = civilians ? need(village, config, servicesMissing) : null;
 	}
 
 	private static Need need(Village village, SimConfig config, boolean servicesMissing) {

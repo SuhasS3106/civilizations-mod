@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
@@ -41,7 +40,7 @@ public final class Sieges {
 
 	public static void daily(CivWorldState state, TopicTree topics, SimConfig config, long tick) {
 		for (Village village : List.copyOf(state.villages)) {
-			Optional<Kingdom> owner = Kingdoms.of(state, village.id).filter(k -> village.kind != VillageKind.OUTPOST);
+			Optional<Kingdom> owner = Kingdoms.of(state, village.id).filter(k -> village.kind.canBeCaptured());
 			Siege siege = state.military.records.sieges.remove(village.id);
 			Optional<Kingdom> besieger = owner.flatMap(k -> besieger(state, k, village));
 			if (besieger.isEmpty()) {

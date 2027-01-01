@@ -4,7 +4,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Village;
 import java.util.Set;
 
-public final class MilitaryComplex {
+public final class MilitaryDistrict {
 	public static final Set<String> PARTS = Set.of(
 		"civilizations:army_camp",
 		"civilizations:field_camp",
@@ -16,7 +16,7 @@ public final class MilitaryComplex {
 	);
 	private static final int MINIMUM_PARTS = 3;
 
-	private MilitaryComplex() {
+	private MilitaryDistrict() {
 	}
 
 	public static int distinctParts(Village village) {
@@ -27,7 +27,7 @@ public final class MilitaryComplex {
 			.count();
 	}
 
-	public static boolean isComplex(Village village) {
+	public static boolean isDistrict(Village village) {
 		return distinctParts(village) >= MINIMUM_PARTS;
 	}
 
@@ -37,6 +37,6 @@ public final class MilitaryComplex {
 	}
 
 	public static double healingBonus(Village village) {
-		return isComplex(village) ? 1.25 : 1.0;
+		return isDistrict(village) ? 1.25 : 1.0;
 	}
 }
