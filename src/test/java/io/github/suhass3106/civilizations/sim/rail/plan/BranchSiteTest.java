@@ -117,7 +117,7 @@ class BranchSiteTest {
 		assertTrue(branch.isABranch());
 		assertEquals(1, scene.network.crossingsOn(branch.id).size());
 		assertTrue(branch.lengthToBuild() < branch.length() - 100);
-		assertFalse(RailOrders.canGrow(branch));
+		assertFalse(RailOrders.canGrow(scene.network, branch));
 	}
 
 	@Test

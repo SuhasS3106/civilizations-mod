@@ -43,8 +43,9 @@ public final class RailTraffic {
 	}
 
 	private static Optional<RailPaths.Path> way(RailNetwork network, TrainState train, int village) {
+		Predicate<RailEdge> isPassable = train.homeBy == TrainState.NOT_EXPELLED ? RailEdge::open : RailEdge::isSound;
 		return track(network, train).flatMap(near -> network.node(near.fromNode))
-			.flatMap(node -> RailPaths.from(network, node, village));
+			.flatMap(node -> RailPaths.from(network, node, village, isPassable));
 	}
 
 	static boolean canComeTo(RailNetwork network, TrainState train, int village) {

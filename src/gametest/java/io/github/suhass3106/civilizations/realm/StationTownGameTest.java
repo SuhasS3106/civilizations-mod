@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.realm;
 
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.growth.FlagTownService;
+import io.github.suhass3106.civilizations.growth.GrowthService;
 import io.github.suhass3106.civilizations.growth.OutpostService;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -13,6 +14,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.world.Land;
@@ -41,9 +43,7 @@ public final class StationTownGameTest {
 		outpost.growthPoints = StationTowns.HOUSE_POINTS;
 	}
 
-	@GameTest(setupTicks = 0)
-	public void aHamletBuildsAHouseAndThenATownHall(GameTestHelper context) {
-		ClaimSite site = new ClaimSite(context, PLACE, Land.FOREST, NEAR);
+	private static Village camp(GameTestHelper context, ClaimSite site) {
 		context.assertTrue(site.claim().filter(result -> result.ok()).isPresent(), "the claim is accepted");
 		Village outpost = site.outposts().getFirst();
 		site.finishFirstJob(outpost);
@@ -53,6 +53,34 @@ public final class StationTownGameTest {
 			site.finishFirstJob(outpost);
 		}
 		site.parent.stockpile.add(Goods.WOOD, 200);
+		return outpost;
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void aStationOrderOfTheKingUsesTheParentTown(GameTestHelper context) {
+		ClaimSite site = new ClaimSite(context, PLACE + 1, Land.FOREST, NEAR);
+		Village outpost = camp(context, site);
+		site.parent.buildings.add(new Building(site.parent.newId(), Building.TOWN_HALL, 1, site.parent.centre,
+			0, Set.of(), 0, 0));
+		site.parent.treasury.deposit(10000);
+		long before = site.parent.treasury.balance();
+		site.kingdom.rulers.clear();
+		outpost.need = Need.WANTED_BUILDING;
+		outpost.wantedBuilding = Building.TRAIN_STATION;
+		context.succeedWhen(() -> {
+			String answer = GrowthService.runNow(site.level, outpost);
+			context.assertTrue(!outpost.constructionQueue.isEmpty(), answer);
+			context.assertValueEqual(outpost.constructionQueue.getFirst().target.definitionId(),
+				Building.TRAIN_STATION, "station");
+			context.assertTrue(site.parent.treasury.balance() < before, "the parent pays");
+			context.assertValueEqual(outpost.buildRadius, site.civ.config().outpostStationRadius(), "radius");
+		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aHamletBuildsAHouseAndThenATownHall(GameTestHelper context) {
+		ClaimSite site = new ClaimSite(context, PLACE, Land.FOREST, NEAR);
+		Village outpost = camp(context, site);
 		long before = site.parent.treasury.balance();
 		makeHamlet(outpost);
 		context.assertTrue(OutpostService.runNow(site.level, outpost), "the house is ordered: " + outpost.chronicle);

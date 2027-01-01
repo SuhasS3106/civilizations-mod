@@ -41,6 +41,13 @@ public final class RailOrders {
 	}
 
 	public static OrderResult order(CivWorldState state, int villageId, int fromNode, int toNode) {
+		if (Villages.byId(state, villageId).filter(v -> Kingdoms.playerRules(state, v)).isEmpty()) {
+			return new Refused("The village is not ruled");
+		}
+		return plan(state, villageId, fromNode, toNode);
+	}
+
+	private static OrderResult plan(CivWorldState state, int villageId, int fromNode, int toNode) {
 		RailNetwork network = state.rail;
 		Optional<RailNode> from = network.node(fromNode);
 		Optional<RailNode> to = network.node(toNode);
@@ -53,13 +60,14 @@ public final class RailOrders {
 		if (from.get().stationBuildingId() == RailNode.NO_STATION || to.get().stationBuildingId() == RailNode.NO_STATION) {
 			return new Refused("A line can connect only nodes with a station");
 		}
-		Optional<Village> owner = Villages.byId(state, villageId);
-		if (owner.isEmpty() || !Kingdoms.playerRules(state, owner.get())) {
-			return new Refused("The village is not ruled");
-		}
 		if (!sameKingdom(state, villageId, from.get().villageId(), to.get().villageId())) {
 			return new Refused("A line can connect only stations of one kingdom");
 		}
+		return lay(state, villageId, fromNode, toNode);
+	}
+
+	static OrderResult lay(CivWorldState state, int villageId, int fromNode, int toNode) {
+		RailNetwork network = state.rail;
 		List<RailEdge> existing = network.edges.stream()
 			.filter(e -> e.kind == EdgeKind.MAIN && connects(e, fromNode, toNode)).toList();
 		if (existing.stream().anyMatch(e -> !e.status.isDead())) {
@@ -87,29 +95,30 @@ public final class RailOrders {
 		if (hasDirectLine(state, fromVillageId, toVillageId)) {
 			return new Refused("These villages already have a line");
 		}
-		List<RailNode> from = stationNodes(state, fromVillageId);
-		List<RailNode> to = stationNodes(state, toVillageId);
-		if (from.isEmpty() || to.isEmpty()) {
+		Optional<NodePair> best = closestNodes(state, fromVillageId, toVillageId);
+		if (best.isEmpty()) {
 			return new Refused("Both villages need a train station");
 		}
+		return plan(state, ownerVillageId, best.get().from(), best.get().to());
+	}
+
+	static Optional<NodePair> closestNodes(CivWorldState state, int fromVillageId, int toVillageId) {
 		Set<Integer> busy = busyNodes(state);
 		List<NodePair> pairs = new ArrayList<>();
-		for (RailNode a : from) {
-			for (RailNode b : to) {
+		for (RailNode a : stationNodes(state, fromVillageId)) {
+			for (RailNode b : stationNodes(state, toVillageId)) {
 				int used = (busy.contains(a.id()) ? 1 : 0) + (busy.contains(b.id()) ? 1 : 0);
 				pairs.add(new NodePair(a.id(), b.id(), used, a.position().subtract(b.position()).length()));
 			}
 		}
-		NodePair best = pairs.stream()
-			.min(Comparator.comparingInt(NodePair::busy).thenComparingDouble(NodePair::distance))
-			.orElseThrow();
-		return order(state, ownerVillageId, best.from(), best.to());
+		return pairs.stream()
+			.min(Comparator.comparingInt(NodePair::busy).thenComparingDouble(NodePair::distance));
 	}
 
-	private record NodePair(int from, int to, int busy, double distance) {
+	record NodePair(int from, int to, int busy, double distance) {
 	}
 
-	private static boolean hasDirectLine(CivWorldState state, int villageA, int villageB) {
+	public static boolean hasDirectLine(CivWorldState state, int villageA, int villageB) {
 		return state.rail.edges.stream()
 			.filter(e -> e.kind == EdgeKind.MAIN && !e.status.isDead())
 			.anyMatch(e -> {
@@ -167,7 +176,8 @@ public final class RailOrders {
 		edge.status = EdgeStatus.QUOTED;
 		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line " + lineName(state, edge) + " planned: "
 			+ quote.total() + " crowns. " + (edge.isABranch() ? "It joins a line that is already there. " : "")
-			+ "Open the Rail panel to build it."));
+			+ (state.rail.dealOn(edge.id).isPresent() ? "The partners must agree."
+				: "Open the Rail panel to build it.")));
 	}
 
 	private static Optional<LineQuote> widerBridge(CivWorldState state, RailEdge edge, FitResult fit, TrackWork single,
@@ -194,7 +204,6 @@ public final class RailOrders {
 			.orElseThrow();
 		return Math.max(edge.tracks, Math.min(atTheStations, Gate.tracksWithRoom(state.rail, edge)));
 	}
-
 	private static int tracksOfStation(CivWorldState state, int nodeId) {
 		return Gate.tracksAtLevel(levelOfStation(state, nodeId));
 	}
@@ -208,7 +217,7 @@ public final class RailOrders {
 
 	public static int levelForOneMoreTrack(CivWorldState state, RailEdge edge) {
 		int smaller = Math.min(levelOfStation(state, edge.fromNode), levelOfStation(state, edge.toNode));
-		boolean hasRoom = canGrow(edge) && Gate.tracksWithRoom(state.rail, edge) > edge.tracks;
+		boolean hasRoom = canGrow(state.rail, edge) &&Gate.tracksWithRoom(state.rail, edge) > edge.tracks;
 		return !hasRoom || Gate.tracksAtLevel(smaller) > edge.tracks ? NO_LEVEL
 			: IntStream.iterate(smaller + 1, level -> level + 1).filter(level -> Gate.tracksAtLevel(level) > edge.tracks)
 				.findFirst().getAsInt();
@@ -216,7 +225,7 @@ public final class RailOrders {
 
 	public static boolean offerTracks(CivWorldState state, int edgeId, TracksBeside beside, RailSettings settings,
 			long now) {
-		Optional<RailEdge> found = state.rail.edge(edgeId).filter(RailOrders::canGrow);
+		Optional<RailEdge> found = state.rail.edge(edgeId).filter(edge -> canGrow(state.rail, edge));
 		found.ifPresent(edge -> edge.quotes = Stream.of(new Joined(Joints.NONE, beside.work()), beside.overOldBridges())
 			.flatMap(way -> quotes(besideTheWiderBridge(edge, way.work()), edge.tracks, mostTracks(state, edge), way.joints(),
 				settings, now))
@@ -229,9 +238,9 @@ public final class RailOrders {
 			.mapToObj(track -> track < edge.bridgeTracks ? work.get(track).withoutBridges() : work.get(track)).toList();
 	}
 
-	public static boolean canGrow(RailEdge edge) {
+	public static boolean canGrow(RailNetwork network, RailEdge edge) {
 		return edge.kind == EdgeKind.MAIN && edge.status == EdgeStatus.ACTIVE && edge.laying == 0
-			&& edge.ordered.isEmpty() && !edge.isABranch() && !edge.isASiding();
+			&& edge.ordered.isEmpty() && !edge.isABranch() && !edge.isASiding() && network.dealOn(edge.id).isEmpty();
 	}
 
 	public static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, RailSettings settings, long now) {
@@ -240,7 +249,8 @@ public final class RailOrders {
 
 	public static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, BridgeOffer bridge,
 			RailSettings settings, long now) {
-		Optional<RailEdge> found = state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.QUOTED || canGrow(e))
+		Optional<RailEdge> found = state.rail.edge(edgeId).filter(e -> state.rail.dealOn(e.id).isEmpty())
+			.filter(e -> e.status == EdgeStatus.QUOTED || canGrow(state.rail, e))
 			.filter(e -> tracks <= mostTracks(state, e));
 		Optional<LineQuote> quote = found.flatMap(e -> e.quote(tracks, bridge, now));
 		Optional<Village> owner = found.flatMap(e -> Villages.byId(state, e.ownerVillageId));
@@ -254,12 +264,16 @@ public final class RailOrders {
 			return new CannotPay(price, owner.get().treasury.balance());
 		}
 		payment.pay(owner.get());
-		edge.cost = price;
-		edge.quotes = List.of();
-		edge.ordered = quote;
 		owner.get().log("Line " + lineName(state, edge) + " paid: " + price + " crowns");
-		startOrders(state, settings);
+		begin(state, edge, quote.get(), settings);
 		return new Confirmed(price);
+	}
+
+	static void begin(CivWorldState state, RailEdge edge, LineQuote quote, RailSettings settings) {
+		edge.cost = quote.total();
+		edge.quotes = List.of();
+		edge.ordered = Optional.of(quote);
+		startOrders(state, settings);
 	}
 
 	public static void startOrders(CivWorldState state, RailSettings settings) {
@@ -359,6 +373,7 @@ public final class RailOrders {
 	public static void failed(CivWorldState state, int edgeId, String reason) {
 		planningEdge(state, edgeId).ifPresent(edge -> {
 			edge.status = EdgeStatus.FAILED;
+			state.rail.deals.removeIf(deal -> deal.edgeId == edge.id);
 			Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line failed: " + reason));
 		});
 	}
@@ -396,6 +411,9 @@ public final class RailOrders {
 			return 0;
 		}
 		RailEdge edge = found.get();
+		if (state.rail.dealOn(edgeId).isPresent()) {
+			return RailDeals.cancel(state, edge);
+		}
 		if (edge.laying > 0 || edge.status == EdgeStatus.ACTIVE) {
 			return keepTheOldTracks(state, edge);
 		}

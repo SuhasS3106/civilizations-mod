@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -116,6 +117,40 @@ public final class RailRoutePlannerGameTest {
 		h.assertTrue(y > h.getLevel().getMinY() && y < h.getLevel().getMaxY(), "height in range");
 		h.assertTrue(h.getLevel().getChunkSource().getChunkNow(chunk, chunk) == null, "chunk not loaded after");
 		h.succeed();
+	}
+
+	@GameTest(environment = "civilizations:rail_plan", setupTicks = 0)
+	public void aKingSurveysThenPaysForHisLine(GameTestHelper h) {
+		CivServer server = civ(h);
+		CivWorldState state = server.state();
+		Village a = village(h, 9341, 8000);
+		Village b = village(h, 9342, 8200);
+		Kingdom king = new Kingdom(a.id);
+		king.capitalId = a.id;
+		king.villageIds.addAll(List.of(a.id, b.id));
+		state.kingdoms.add(king);
+		node(h, a.id, a.centre.x(), CardinalDir.EAST);
+		node(h, b.id, b.centre.x(), CardinalDir.WEST);
+		KingOrders.daily(state, 1, server.config(), server.kingdomSettings());
+		Line line = new Line(a.id, b.id, state.rail.surveys.getLast());
+		Executor old = server.planningExecutor();
+		server.setPlanningExecutor(Runnable::run);
+		try {
+			RailRoutePlanner.expireQuotes(h.getLevel().getServer());
+		} finally {
+			server.setPlanningExecutor(old);
+		}
+		h.runAfterDelay(5, () -> {
+			try {
+				assertQuoted(h, line.edgeId, "the survey of the king");
+				KingOrders.daily(state, 2, server.config(), server.kingdomSettings());
+				h.assertValueEqual(edge(h, line).status, EdgeStatus.BUILDING, "the king paid");
+				h.assertValueEqual(king.lastLineDay, 2L, "the date of payment");
+				h.succeed();
+			} finally {
+				cleanUp(h, line);
+			}
+		});
 	}
 
 	@GameTest(environment = "civilizations:rail_plan", setupTicks = 0)

@@ -2,6 +2,13 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Rail network, step 8, computer kings (`rail-step-8`, 2027-01-01)
+
+- [ ] Give a computer king two towns, a camp and enough money and wood. Check that the parent pays for the station of the outpost. The first line goes to the parent. At least ten days later the king can pay for the line to the capital. Check that 1,000 coins remain after payment. (`5a0e3b6d`)
+- [ ] Check the first goods train. Leave goods for three days with a free platform. A second train must start. At stations of level 3 or higher, delay trains for more than a quarter of their time. Check the order for one more track. (`e6dfacd7`)
+- [ ] Compare a weak king and a strong aggressive king near foreign land. Only the second king can put a base there. Check the flag, street, bunkhouse, army camp and warehouse. Leave the area and come back to check progress. (`d48a944d`)
+- [ ] Give each partner a relation of 30 and give one town surplus goods that the other needs. Check the proposal. Ask for a share above the budget of the king. Check the new share and the reserve. Make the relation hostile and check that the king refuses. (`41595707`)
+
 ## Rail network, step 6: military complex (branch `rail-step-6`, 2027-01-01)
 
 - [ ] Craft a military flag and plant it on free land, far from each settlement. Expected: the flag stands, the land has the colour of your kingdom, and the place is in the realm screen. (`c91f0099`)

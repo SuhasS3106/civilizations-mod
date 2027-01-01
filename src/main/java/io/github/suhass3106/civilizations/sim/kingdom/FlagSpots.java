@@ -7,10 +7,13 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.world.Land;
 import io.github.suhass3106.civilizations.sim.world.WorldSampler;
 import java.util.IntSummaryStatistics;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public record FlagSpots(Territory land, int villageId, List<Pos> places) {
 	private static final List<Integer> DISTANCES = List.of(Flags.MIN_DISTANCE + 1, 500, 600, 700, 800);
@@ -27,13 +30,27 @@ public record FlagSpots(Territory land, int villageId, List<Pos> places) {
 
 	public Optional<Pos> best(int kingdomId, Pos capital) {
 		Realm realm = Realm.of(kingdomId);
-		return DISTANCES.stream()
-			.flatMap(distance -> capital.circle(distance, DIRECTIONS))
-			.map(this::onGround)
-			.filter(pos -> !Flags.tooClose(places, pos) && isGoodGround(pos) && isFreeFor(realm, pos))
+		return sites(capital).filter(pos -> isFreeFor(realm, pos))
 			.flatMap(pos -> candidate(realm, pos).stream())
 			.reduce(Candidate::better)
 			.map(Candidate::pos);
+	}
+
+	Map<Integer, Pos> foreign(int kingdomId, Pos capital) {
+		Map<Integer, Pos> sites = new HashMap<>();
+		sites(capital).forEach(pos -> {
+			ChunkKey chunk = ChunkKey.ofBlock(pos.x(), pos.z());
+			land.holderAt(chunk.x(), chunk.z()).map(Territory.Holder::kingdomId)
+				.filter(id -> id != kingdomId).ifPresent(id -> sites.putIfAbsent(id, pos));
+		});
+		return Map.copyOf(sites);
+	}
+
+	private Stream<Pos> sites(Pos capital) {
+		return DISTANCES.stream()
+			.flatMap(distance -> capital.circle(distance, DIRECTIONS))
+			.map(this::onGround)
+			.filter(pos -> !Flags.tooClose(places, pos) && isGoodGround(pos));
 	}
 
 	private Pos onGround(Pos place) {

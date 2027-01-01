@@ -37,6 +37,7 @@ public final class Trains {
 		List<TrainState> trains = state.rail.trains.stream().sorted(Comparator.comparingInt(t -> t.id)).toList();
 		for (long tick = fromTick + 1; tick <= toTick; tick++) {
 			for (TrainState train : trains) {
+				BorderWatch.watch(state, train, settings, tick);
 				step(state, train, config, settings, live);
 			}
 			depart(state, trains, settings, live);
@@ -61,6 +62,13 @@ public final class Trains {
 	private static void step(CivWorldState state, TrainState train, SimConfig config, RailSettings settings,
 			boolean live) {
 		RailNetwork network = state.rail;
+		if (train.troops.isEmpty() && !waitsForItsDriver(train, live)) {
+			train.serviceTicks++;
+			if (train.phase == TrainPhase.DOCKED && train.phaseTicks >= settings.dwellTicks()
+					|| train.phase == TrainPhase.BRAKING && train.velocity == 0) {
+				train.waitingTicks++;
+			}
+		}
 		switch (train.phase) {
 			case DOCKED -> {
 				if (!waitsForItsDriver(train, live) || train.phaseTicks < settings.dwellTicks() - 1) {
@@ -78,7 +86,7 @@ public final class Trains {
 					train.phase = TrainPhase.ACCELERATING;
 				}
 			}
-			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
+			case ACCELERATING, CRUISING, BRAKING -> move(state, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
 					int moved = train.troops.isPresent() ? 0 : moveGoods(state, train, config, settings);
@@ -95,7 +103,7 @@ public final class Trains {
 		if (SidingTrips.endsOnTheSiding(train)) {
 			return SidingTrips.load(state, train, config, settings);
 		}
-		return train.siding == TrainState.NONE ? unload(state, train, config) : 0;
+		return train.siding == TrainState.NONE ? unload(state, train, config, settings) : 0;
 	}
 
 	private static void leaveTheEnd(RailNetwork network, TrainState train) {
@@ -107,7 +115,8 @@ public final class Trains {
 			() -> TrainRecovery.recover(network, train));
 	}
 
-	private static void move(RailNetwork network, TrainState train, RailSettings settings, boolean live) {
+	private static void move(CivWorldState state, TrainState train, RailSettings settings, boolean live) {
+		RailNetwork network = state.rail;
 		Optional<RouteChain> known = TrainDispatch.chain(network, train.route);
 		if (known.isEmpty()) {
 			TrainRecovery.recover(network, train);
@@ -120,7 +129,7 @@ public final class Trains {
 		double reach = TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN;
 		TrainSections.take(network, train, chain, reach);
 		double limit = Math.min(TrainSections.signal(network, train, chain),
-			Lookahead.gap(network, train.route, chain, train.distance));
+			Math.min(Lookahead.gap(network, train.route, chain, train.distance), BorderWatch.limit(state, train, chain)));
 		TrainMotion.tick(train, new Way(TrainDispatch.stopDistance(network, train, chain),
 			limit, PassingSpeed.slowParts(network, train, chain)), settings, live);
 		TrainSections.release(network, train, chain, reach);
@@ -170,16 +179,16 @@ public final class Trains {
 		if (origin.isEmpty() || destination.isEmpty()) {
 			return 0;
 		}
-		int boarded = TrainPassengers.board(origin.get(), destination.get(), train, settings);
+		int boarded = TrainPassengers.boardAt(state, origin.get(), destination.get(), train, settings);
 		return TrainCargo.load(state, origin.get(), train, config, settings) + boarded;
 	}
 
-	private static int unload(CivWorldState state, TrainState train, SimConfig config) {
+	private static int unload(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {
 		Optional<Village> destination = stationVillage(state, train.route.get(train.route.size() - 1).edgeId());
 		if (destination.isPresent()) {
 			return train.service.isAt(destination.get().id)
 				? TrainCargo.unload(state, destination.get(), train, config)
-					+ TrainPassengers.alight(destination.get(), train) : 0;
+					+ TrainPassengers.arrive(state, destination.get(), train, settings) : 0;
 		}
 		Optional<Village> trainHome = Villages.byId(state, train.villageId);
 		int unloaded = trainHome.map(home -> TrainCargo.unloadEverything(home, train)).orElse(0);

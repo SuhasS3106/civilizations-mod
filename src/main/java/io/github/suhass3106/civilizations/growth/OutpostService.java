@@ -1,6 +1,15 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
+import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.construction.DockPaths;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
+import io.github.suhass3106.civilizations.sim.placement.PathPlan;
+import io.github.suhass3106.civilizations.village.FlagPlanting;
+import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import java.util.HashSet;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -91,20 +100,76 @@ public final class OutpostService {
 		return Cost.canPayAll(definition.levels().getFirst().cost(), payer);
 	}
 
+	static boolean kingBuilding(ServerLevel level, CivServer civ, Village place) {
+		if (!place.constructionQueue.isEmpty() || place.hasBuilding(place.wantedBuilding)) {
+			return false;
+		}
+		if (Complexes.isComplex(place)) {
+			if (WorldRoads.loadScanArea(level, place)) {
+				return false;
+			}
+			if (place.paths.isEmpty()) {
+				FlagPlanting.prepare(level, place);
+				civ.markDirty();
+			}
+			if (!place.backlog.isEmpty()) {
+				return false;
+			}
+		} else if (Stations.isBuiltOrOrdered(place)) {
+			return false;
+		}
+		return civ.definitionFor(place, place.wantedBuilding)
+			.filter(definition -> definition.canStandIn(place.kind) && hasTemplate(civ, definition))
+			.flatMap(definition -> Claims.payer(civ.state(), place).map(payer -> {
+				KingSupply.payForTheWishOfTheKing(civ.state(), place, definition.levels().getFirst().cost(), civ.config());
+				return canPay(payer, definition) && order(level, civ, place, payer, definition);
+			})).orElse(false);
+	}
+
 	private static boolean order(ServerLevel level, CivServer civ, Village outpost, Village payer,
 			BuildingDefinition definition) {
 		LevelDefinition first = definition.levels().getFirst();
-		Set<Pos> network = civ.roads().network(level, outpost);
-		Optional<SiteSearch.Site> found = SiteSearch.find(outpost, payer, first, definition.buffer(),
+		Village search = outpost;
+		if (definition.isStation()) {
+			search = outpost.copy();
+			search.buildRadius = definition.reach(outpost, civ.config());
+			if (WorldRoads.loadScanArea(level, search)) {
+				return false;
+			}
+		}
+		Set<Pos> network = civ.roads().network(level, search);
+		WorldTerrain terrain = new WorldTerrain(level);
+		Optional<SiteSearch.Site> found = SiteSearch.find(search, payer, first, definition.buffer(),
 			GrowthService.rotations(civ, first), network, civ.config().growthSiteTries(), civ.state().villages,
-			civ.state().rail);
+			civ.state().rail, Set.of(), (site, template) -> {
+				if (Complexes.isComplex(outpost) && PlacementValidator.isTooSteep(site.placed().footprint(), terrain,
+						civ.config().complex().maxHeightDifference())) {
+					return Optional.empty();
+				}
+				if (definition.isStation()) {
+					Set<Pos> throat = new HashSet<>();
+					PlacementService.stationThroatStrips(civ, definition, site.rotation(), site.origin()).forEach(throat::addAll);
+					if (!PlacementValidator.validateThroat(outpost, civ.state().villages, civ.state().rail, throat).isEmpty()) {
+						return Optional.empty();
+					}
+				}
+				return Optional.of(site);
+			});
 		if (found.isEmpty()) {
 			return false;
 		}
 		SiteSearch.Site site = found.get();
+		PathPlan path = PathPlan.NONE;
+		if (Complexes.isComplex(outpost)) {
+			DockPaths.Answer answer = DockPaths.plan(level, civ, outpost, site.placed(), network);
+			if (answer.problem().isPresent() || answer.surveying()) {
+				return false;
+			}
+			path = answer.path();
+		}
 		ConstructionOrders.Result result = ConstructionOrders.build(outpost, payer, definition, 1, site.placed(),
 			site.origin(), site.rotation(), network, false,
-			building -> BuildingModels.blocks(level, building), new WorldTerrain(level), civ.config());
+			building -> BuildingModels.blocks(level, building), terrain, civ.config(), civ.state().rail, path);
 		civ.markDirty();
 		return result instanceof ConstructionOrders.Ordered;
 	}

@@ -30,6 +30,7 @@ import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.Passenger;
 import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic;
 import io.github.suhass3106.civilizations.sim.rail.train.Service;
+import io.github.suhass3106.civilizations.sim.rail.train.Visitor;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainPhase;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.ArrayList;
@@ -145,9 +146,11 @@ public final class RailCodecs {
 		Codec.DOUBLE.listOf().optionalFieldOf("gaps", List.of()).forGetter(e -> e.gaps),
 		Codec.BOOL.optionalFieldOf("divided", false).forGetter(e -> e.divided),
 		Codec.INT.listOf().optionalFieldOf("landOwners", List.of()).forGetter(e -> e.landOwners),
-		Codec.DOUBLE.listOf().optionalFieldOf("changedBeds", List.of()).forGetter(e -> e.changedBeds)
-	).apply(i, (edge, gaps, divided, owners, beds) -> {
+		Codec.DOUBLE.listOf().optionalFieldOf("changedBeds", List.of()).forGetter(e -> e.changedBeds),
+		Codec.BOOL.optionalFieldOf("closed", false).forGetter(e -> e.closed)
+	).apply(i, (edge, gaps, divided, owners, beds, closed) -> {
 		edge.gaps.addAll(gaps);
+		edge.closed = closed;
 		edge.divided = divided;
 		edge.landOwners.addAll(owners);
 		edge.changedBeds.addAll(beds);
@@ -214,8 +217,14 @@ public final class RailCodecs {
 
 	public static final Codec<Passenger> PASSENGER = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("origin").forGetter(Passenger::originVillageId),
-		StateCodecs.CITIZEN.fieldOf("citizen").forGetter(Passenger::citizen)
+		StateCodecs.CITIZEN.fieldOf("citizen").forGetter(Passenger::citizen),
+		Codec.BOOL.optionalFieldOf("visitor", false).forGetter(Passenger::visitor)
 	).apply(i, Passenger::new));
+
+	private static final Codec<Visitor> VISITOR = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("host").forGetter(Visitor::hostVillageId),
+		PASSENGER.fieldOf("passenger").forGetter(Visitor::passenger)
+	).apply(i, Visitor::new));
 
 	private static final Codec<Map<String, Long>> AMOUNTS = Codec.unboundedMap(Codec.STRING, Codec.LONG)
 		.xmap(TreeMap::new, map -> map);
@@ -272,8 +281,18 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn),
 		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace),
 		Codec.INT.optionalFieldOf("siding", TrainState.NONE).forGetter(t -> t.siding),
-		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops)
-	).apply(i, (t, turn, exitPlace, siding, troops) -> {
+		Codec.LONG.optionalFieldOf("serviceTicks", 0L).forGetter(t -> t.serviceTicks),
+		Codec.LONG.optionalFieldOf("waitingTicks", 0L).forGetter(t -> t.waitingTicks),
+		Codec.INT.optionalFieldOf("goodsAt", TrainState.NONE).forGetter(t -> t.goodsAt),
+		Codec.LONG.optionalFieldOf("goodsSince", 0L).forGetter(t -> t.goodsSince),
+		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops),
+		Codec.LONG.optionalFieldOf("homeBy", TrainState.NOT_EXPELLED).forGetter(t -> t.homeBy)
+	).apply(i, (t, turn, exitPlace, siding, serviceTicks, waitingTicks, goodsAt, goodsSince, troops, homeBy) -> {
+		t.serviceTicks = serviceTicks;
+		t.waitingTicks = waitingTicks;
+		t.goodsAt = goodsAt;
+		t.goodsSince = goodsSince;
+		t.homeBy = homeBy;
 		t.siding = siding;
 		t.troops = troops;
 		t.exitPlace = exitPlace;
@@ -352,9 +371,15 @@ public final class RailCodecs {
 		HOLDERS.optionalFieldOf("holders", List.of()).forGetter(Hold::of),
 		CROSSING.listOf().optionalFieldOf("crossings", List.of()).forGetter(n -> n.crossings),
 		SIDING.listOf().optionalFieldOf("sidings", List.of()).forGetter(n -> n.sidings),
-		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId)
-	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId) -> {
+		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId),
+		Codec.INT.listOf().optionalFieldOf("surveys", List.of()).forGetter(n -> n.surveys),
+		RailDealCodecs.DEAL.listOf().optionalFieldOf("deals", List.of()).forGetter(n -> n.deals),
+		VISITOR.listOf().optionalFieldOf("visitors", List.of()).forGetter(n -> n.visitors)
+	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId, surveys, deals, visitors) -> {
 		RailNetwork n = new RailNetwork();
+		n.surveys.addAll(surveys);
+		n.deals.addAll(deals);
+		n.visitors.addAll(visitors);
 		n.nodes.addAll(nodes);
 		n.edges.addAll(edges);
 		n.reservedByNode.putAll(reserved);

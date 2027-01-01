@@ -57,7 +57,7 @@ public final class SiteSearch {
 		return find(village, funds, level, buffer, rotations, network, maxTries, villages, rail, wallColumns, Ground.ANY);
 	}
 
-	private static Optional<Site> find(Village village, Village funds, LevelDefinition level, int buffer,
+	public static Optional<Site> find(Village village, Village funds, LevelDefinition level, int buffer,
 			List<Template> rotations, Set<Pos> network, int maxTries, Collection<Village> villages, RailNetwork rail,
 			Set<Pos> wallColumns, Ground ground) {
 		Set<Pos> occupied = occupiedColumns(village, network);

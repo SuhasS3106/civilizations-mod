@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.ComplexSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.rail.DealSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
 
@@ -81,13 +82,16 @@ public final class ConfigMapping {
 			c.coinsPerBridgeBlock(), c.labourPerBlock(), c.buildersPerEdge(), c.maxPierHeight(), c.maxSpeed(),
 			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
 			c.wagonFood(), c.coachSeats(), c.cantileverMinLength(), c.coinsPerCantileverBlock(),
-			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars());
+			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars(),
+			new DealSettings(c.deals.proposalDays(), c.deals.hostileDays(), c.deals.homeDays(), c.deals.visitorFare(),
+				c.deals.visitorsPerStop(), c.deals.crossingFee()));
 	}
 
 	public static KingdomSettings kingdomSettings(CivConfig c) {
 		return new KingdomSettings(c.activationDistance(), c.bodyLimit(), c.lostProfessionDays(),
 			c.friendlyThreshold(), c.warnedThreshold(), c.hostileThreshold(), c.finePerPoint(),
-			c.raidReputation(), c.flagPerSlotKing(), c.flagPerSlotKingless());
+			c.raidReputation(), c.flagPerSlotKing(), c.flagPerSlotKingless(), c.lineGapDays(), c.goodsWaitDays(),
+			c.trackWaitShare(), c.proposalRelation(), c.trainLocomotivePrice(), c.trainCarPrice());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {

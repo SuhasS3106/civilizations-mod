@@ -126,7 +126,7 @@ public final class PlacementService {
 		List<Pos> trackBoxes = List.of();
 		List<Blocker> trackBlockers = List.of();
 		if (definition.get().isStation()) {
-			List<Set<Pos>> strips = stationThroatStrips(civ, definition.get(), rotation, origin);
+			List<Set<Pos>> strips = stationThroatStrips(civ, definition.get(), rotation, Positions.toPos(origin));
 			Set<Pos> throat = new HashSet<>();
 			strips.forEach(throat::addAll);
 			for (Invalid problem : PlacementValidator.validateThroat(village, civ.state().villages, civ.state().rail,
@@ -213,9 +213,9 @@ public final class PlacementService {
 			new Pos(columns.stream().mapToInt(Pos::x).max().orElse(0), 0, columns.stream().mapToInt(Pos::z).max().orElse(0)));
 	}
 
-	private static List<Set<Pos>> stationThroatStrips(CivServer civ, BuildingDefinition definition, int rotation,
-			BlockPos origin) {
-		var ports = StationPorts.gate(civ, definition, rotation, Positions.toPos(origin));
+	public static List<Set<Pos>> stationThroatStrips(CivServer civ, BuildingDefinition definition, int rotation,
+			Pos origin) {
+		var ports = StationPorts.gate(civ, definition, rotation, origin);
 		return StationGeometry.junctions(ports).stream()
 			.map(junction -> StationGeometry.reservedColumns(ports, junction))
 			.filter(strip -> !strip.isEmpty()).toList();

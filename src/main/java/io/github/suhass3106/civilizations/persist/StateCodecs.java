@@ -422,7 +422,7 @@ public final class StateCodecs {
 	}));
 
 	private record Diplomacy(Personality personality, Map<Integer, Integer> relations,
-		Map<Integer, Map<String, Integer>> events, long lastFlagDay, Set<String> heldCells,
+		Map<Integer, Map<String, Integer>> events, long lastFlagDay, long lastLineDay, Set<String> heldCells,
 		int unrestDays, List<String> pendingNotices) {
 	}
 
@@ -433,6 +433,7 @@ public final class StateCodecs {
 		entries(Codec.INT, Codec.unboundedMap(Codec.STRING, Codec.INT)).optionalFieldOf("relation_events", Map.of())
 			.forGetter(d -> d.events),
 		Codec.LONG.optionalFieldOf("last_flag_day", Long.MIN_VALUE / 2).forGetter(d -> d.lastFlagDay),
+		Codec.LONG.optionalFieldOf("last_line_day", Long.MIN_VALUE / 2).forGetter(d -> d.lastLineDay),
 		setOf(Codec.STRING, Comparator.naturalOrder()).optionalFieldOf("held_cells", Set.of()).forGetter(d -> d.heldCells),
 		Codec.INT.optionalFieldOf("unrest_days", 0).forGetter(d -> d.unrestDays),
 		Codec.STRING.listOf().optionalFieldOf("pending_notices", List.of()).forGetter(d -> d.pendingNotices)
@@ -480,6 +481,7 @@ public final class StateCodecs {
 			k.relations.putAll(d.relations());
 			d.events().forEach((id, events) -> k.relationEvents.put(id, new HashMap<>(events)));
 			k.lastFlagDay = d.lastFlagDay();
+			k.lastLineDay = d.lastLineDay();
 			k.heldCells.addAll(d.heldCells());
 			k.unrestDays = d.unrestDays();
 			k.pendingNotices.addAll(d.pendingNotices());
@@ -494,7 +496,7 @@ public final class StateCodecs {
 			Map<Role, List<Right>> rr = new EnumMap<>(Role.class);
 			k.roleRights.forEach((role, set) -> rr.put(role, List.copyOf(set)));
 			return Pair.of(Pair.of(k, new Diplomacy(k.personality, k.relations, k.relationEvents, k.lastFlagDay,
-				k.heldCells, k.unrestDays, k.pendingNotices)),
+				k.lastLineDay, k.heldCells, k.unrestDays, k.pendingNotices)),
 				new Membership(rr, k.memberLastSeen, k.invitations, k.rulerDecidesAlone, k.offlineGraceUntil));
 		});
 

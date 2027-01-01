@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
@@ -96,7 +97,7 @@ public final class RailRequests {
 	}
 
 	private static ActionResult askForTracks(MinecraftServer server, CivServer civ, RailEdge edge) {
-		if (!RailOrders.canGrow(edge) || RailOrders.mostTracks(civ.state(), edge) <= edge.tracks) {
+		if (!RailOrders.canGrow(civ.state().rail, edge) || RailOrders.mostTracks(civ.state(), edge) <= edge.tracks) {
 			return BuildActions.fail("civilizations.message.line_cannot_grow");
 		}
 		RailRoutePlanner.surveyTracks(server, civ, edge);
@@ -142,7 +143,7 @@ public final class RailRequests {
 			if (request.cars().size() > MAX_CARS) {
 				return BuildActions.fail("civilizations.message.train_too_many_cars", String.valueOf(MAX_CARS));
 			}
-			return switch (TrainDispatch.buy(civ.state(), edge.get().ownerVillageId, edge.get().id, request.cars(), CivilizationsMod.CONFIG.trainLocomotivePrice(), CivilizationsMod.CONFIG.trainCarPrice())) {
+			return switch (TrainDispatch.buy(civ.state(), buyer(civ.state(), village, edge.get()), edge.get().id,request.cars(), CivilizationsMod.CONFIG.trainLocomotivePrice(), CivilizationsMod.CONFIG.trainCarPrice())) {
 				case TrainDispatch.Refused refused -> refused(refused.reason());
 				case TrainDispatch.Bought bought ->
 					new ActionResult(true, "civilizations.message.train_bought", List.of(String.valueOf(bought.trainId())));
@@ -154,7 +155,8 @@ public final class RailRequests {
 		return RealmRequests.withVillage(player, Right.TRAINS, village -> {
 			CivWorldState state = CivServer.get(player.level().getServer()).state();
 			Optional<TrainState> train = ownTrain(state, village, request.trainId());
-			if (train.isEmpty() || !request.stops().stream().allMatch(stop -> inRealm(state, village, stop))) {
+			if (train.isEmpty() || !request.stops().stream()
+					.allMatch(stop -> RailDeals.mayStop(state, train.get().villageId, stop))) {
 				return BuildActions.fail("civilizations.message.rail_not_yours");
 			}
 			return TrainDispatch.setStops(state, train.get(), request.stops()).map(RailRequests::refused)
@@ -187,7 +189,16 @@ public final class RailRequests {
 
 	private static Optional<RailEdge> ownLine(CivWorldState state, Village village, int edgeId) {
 		return state.rail.edge(edgeId)
-			.filter(e -> e.kind == EdgeKind.MAIN && inRealm(state, village, e.ownerVillageId));
+			.filter(e -> e.kind == EdgeKind.MAIN
+				&& (inRealm(state, village, e.ownerVillageId) || RailDeals.isPartnerLine(state, e, village.id)));
+	}
+
+	private static int buyer(CivWorldState state, Village village, RailEdge line) {
+		int far = state.rail.villageOf(line.toNode);
+		if (inRealm(state, village, line.ownerVillageId)) {
+			return line.ownerVillageId;
+		}
+		return inRealm(state, village, far) ? far : state.rail.villageOf(line.fromNode);
 	}
 
 	private static boolean inRealm(CivWorldState state, Village village, int villageId) {

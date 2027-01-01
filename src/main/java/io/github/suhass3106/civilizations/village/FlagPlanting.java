@@ -138,6 +138,15 @@ public final class FlagPlanting {
 		level.setBlockAndUpdate(spot, block);
 		level.playSound(null, spot, block.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
 		flag.consume(1, player);
+		prepare(level, village);
+		civ.markDirty();
+		civ.viewSync().sync(level.getServer());
+		player.sendOverlayMessage(Component.translatable(
+			"civilizations.flag.planted." + village.kind.name().toLowerCase(Locale.ROOT), village.name,
+			village.citizens.size()));
+	}
+
+	public static void prepare(ServerLevel level, Village village) {
 		JobAssigner.assign(village);
 		if (village.kind.centre() == VillageKind.Centre.FLAG) {
 			TerrainView terrain = new WorldTerrain(level);
@@ -145,11 +154,6 @@ public final class FlagPlanting {
 			village.backlog.addAll(street.trackWork(terrain));
 			village.paths.addAll(street.track());
 		}
-		civ.markDirty();
-		civ.viewSync().sync(level.getServer());
-		player.sendOverlayMessage(Component.translatable(
-			"civilizations.flag.planted." + village.kind.name().toLowerCase(Locale.ROOT), village.name,
-			village.citizens.size()));
 	}
 
 	private static void restore(MinecraftServer server) {

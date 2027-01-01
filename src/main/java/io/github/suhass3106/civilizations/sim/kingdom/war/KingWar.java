@@ -155,13 +155,27 @@ public final class KingWar {
 			.filter(enemy -> nearestTown(state, enemy, home).isPresent())
 			.sorted(Comparator.comparingInt(enemy -> enemy.id))
 			.forEach(enemy -> {
-				double chance = nearestTown(state, enemy, home)
-					.map(town -> VictoryChance.of(own, VictoryChance.defence(state, catalog, town))).orElse(0.0);
+				double chance = chance(state, catalog, enemy, home, own);
 				if (chance >= needed(state, catalog, king, enemy) && !isAtWar(state, king)) {
 					WarReason.of(state, king, enemy, chance)
 						.ifPresent(reason -> act(state, king, enemy, reason, chance, day));
 				}
 			});
+	}
+
+	private static double chance(CivWorldState state, MilitaryCatalog catalog, Kingdom enemy, Vec3d home, double own) {
+		return nearestTown(state, enemy, home)
+			.map(town -> VictoryChance.of(own, VictoryChance.defence(state, catalog, town))).orElse(0.0);
+	}
+
+	public static boolean canEstablishBase(CivWorldState state, MilitaryCatalog catalog, PlayerPlaces players,
+			Kingdom king, Kingdom enemy, long day) {
+		return king.personality == Personality.AGGRESSIVE && king.id != enemy.id
+			&& mayBeAttacked(state, players, king, enemy, day)
+			&& VictoryChance.readySoldiers(state, king.id) >= SMALLEST_ARMY
+			&& Villages.byId(state, king.capitalId).filter(capital ->
+				chance(state, catalog, enemy, place(capital), VictoryChance.fieldStrength(state, catalog, king.id))
+					>= needed(state, catalog, king, enemy)).isPresent();
 	}
 
 	private static void act(CivWorldState state, Kingdom king, Kingdom enemy, WarReason reason, double chance,

@@ -139,6 +139,6 @@ class SidingOrdersTest {
 		assertInstanceOf(TrainDispatch.Refused.class, TrainDispatch.buy(scene.state, place.id, siding,
 			List.of(CarKind.LOCOMOTIVE, CarKind.WAGON)));
 		assertFalse(RailTraffic.hasRoom(scene.network, edge()));
-		assertFalse(RailOrders.canGrow(edge()));
+		assertFalse(RailOrders.canGrow(scene.network, edge()));
 	}
 }

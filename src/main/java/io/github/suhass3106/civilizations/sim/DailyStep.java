@@ -55,13 +55,10 @@ public final class DailyStep {
 		if (village.growthJobId != null && village.constructionQueue.stream().noneMatch(j -> j.id == village.growthJobId)) {
 			village.growthJobId = null;
 		}
-		village.need = civilians ? need(village, config, servicesMissing) : null;
-	}
-
-	private static Need need(Village village, SimConfig config, boolean servicesMissing) {
-		Need own = GrowthNeeds.need(village, config, servicesMissing).orElse(null);
-		boolean kingFirst = village.need != null && village.need.fromTheKing && own != Need.FOOD;
-		return kingFirst ? village.need : own;
+		Need own = civilians ? GrowthNeeds.need(village, config, servicesMissing).orElse(null) : null;
+		if (village.need == null || !village.need.fromTheKing || own == Need.FOOD) {
+			village.need = own;
+		}
 	}
 
 	private static void settlementRules(Village village, SimConfig config, NameGenerator names, boolean foodSurplus) {

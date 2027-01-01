@@ -51,6 +51,7 @@ import io.github.suhass3106.civilizations.sim.military.type.EraType;
 import io.github.suhass3106.civilizations.sim.military.gun.Gunsmith;
 import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Stations;
@@ -203,7 +204,8 @@ public final class Simulation {
 				PortalLinks.daily(state, netherRoadSize.get());
 				Sieges.daily(state, topics.get(), config, tick);
 				SiegeSupply.daily(state, config, tick);
-				KingOrders.daily(state, day, config, kingdomSettings, topics.get(), landNews.get());
+				KingOrders.daily(state, day, config, kingdomSettings, topics.get(), landNews.get(), railSettings,
+					battleRules.get().catalog(), playerPlaces);
 				for (Kingdom k : sortedKingdoms) {
 					Revolt.daily(state, k);
 				}
@@ -211,6 +213,7 @@ public final class Simulation {
 					.sorted(Comparator.comparingInt(v -> v.id))
 					.toList();
 			}
+			RailDeals.step(state, railSettings, tick);
 			Trains.advance(state, trainTick, tick, config, railSettings, live);
 			trainTick = tick;
 			RailOrders.startOrders(state, railSettings);

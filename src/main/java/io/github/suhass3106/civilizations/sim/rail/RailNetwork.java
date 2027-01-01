@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
+import io.github.suhass3106.civilizations.sim.rail.train.Visitor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,13 +16,24 @@ import java.util.stream.Stream;
 public final class RailNetwork {
 	public final List<RailNode> nodes = new ArrayList<>();
 	public final List<RailEdge> edges = new ArrayList<>();
+	public final List<Integer> surveys = new ArrayList<>();
 	public final Map<Integer, Set<Pos>> reservedByNode = new TreeMap<>();
 	public final List<RailEdge> retiredThroats = new ArrayList<>();
 	public final List<TrainState> trains = new ArrayList<>();
 	public final Map<Section, Integer> sectionHolder = new TreeMap<>();
 	public final List<FlatCrossing> crossings = new ArrayList<>();
 	public final List<Siding> sidings = new ArrayList<>();
+	public final List<RailDeal> deals = new ArrayList<>();
+	public final List<Visitor> visitors = new ArrayList<>();
 	public int nextId = 1;
+
+	public Optional<RailDeal> dealOn(int edgeId) {
+		return deals.stream().filter(deal -> deal.edgeId == edgeId).findFirst();
+	}
+
+	public Optional<RailDeal> deal(int id) {
+		return deals.stream().filter(deal -> deal.id == id).findFirst();
+	}
 
 	public record Curve(RailEdge edge, int lane) {
 		public RailSpline spline() {
@@ -144,6 +156,7 @@ public final class RailNetwork {
 	public void removeLine(RailEdge line) {
 		edges.remove(line);
 		setCrossings(line.id, List.of());
+		deals.removeIf(deal -> deal.edgeId == line.id);
 		if (line.isASiding()) {
 			forgetSiding(line);
 			nodes.removeIf(node -> node.id() == line.toNode);
@@ -176,6 +189,7 @@ public final class RailNetwork {
 	public RailNetwork copy() {
 		RailNetwork n = new RailNetwork();
 		n.nodes.addAll(nodes);
+		n.surveys.addAll(surveys);
 		edges.forEach(e -> n.edges.add(e.copy()));
 		reservedByNode.forEach((id, cells) -> n.reservedByNode.put(id, Set.copyOf(cells)));
 		retiredThroats.forEach(e -> n.retiredThroats.add(e.copy()));
@@ -183,6 +197,8 @@ public final class RailNetwork {
 		n.sectionHolder.putAll(sectionHolder);
 		n.crossings.addAll(crossings);
 		n.sidings.addAll(sidings);
+		deals.forEach(deal -> n.deals.add(deal.copy()));
+		visitors.forEach(visitor -> n.visitors.add(visitor.copy()));
 		n.nextId = nextId;
 		return n;
 	}
@@ -191,6 +207,7 @@ public final class RailNetwork {
 	public boolean equals(Object o) {
 		return o instanceof RailNetwork n
 			&& nodes.equals(n.nodes)
+			&& surveys.equals(n.surveys)
 			&& edges.equals(n.edges)
 			&& reservedByNode.equals(n.reservedByNode)
 			&& retiredThroats.equals(n.retiredThroats)
@@ -198,12 +215,14 @@ public final class RailNetwork {
 			&& sectionHolder.equals(n.sectionHolder)
 			&& crossings.equals(n.crossings)
 			&& sidings.equals(n.sidings)
+			&& deals.equals(n.deals)
+			&& visitors.equals(n.visitors)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
-			nextId);
+		return Objects.hash(nodes, surveys, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
+			deals, visitors, nextId);
 	}
 }

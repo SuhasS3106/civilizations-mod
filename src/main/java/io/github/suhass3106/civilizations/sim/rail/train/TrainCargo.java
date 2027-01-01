@@ -3,6 +3,9 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyStep;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.kingdom.KingTrade;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -29,8 +32,11 @@ public final class TrainCargo {
 
 	public static int load(CivWorldState state, Village origin, TrainState train, SimConfig config,
 			RailSettings settings) {
+		if (isAbroad(state, train, origin)) {
+			return 0;
+		}
 		long food = Math.max(0, Math.min(Math.min(origin.food - reserve(origin, config),
-			foodNeeded(otherStops(state, origin, train), config) - train.food),
+			foodNeeded(ownStops(state, origin, train), config) - train.food),
 			train.count(CarKind.WAGON) * settings.wagonFood() - train.food));
 		origin.food -= food;
 		train.food += food;
@@ -40,10 +46,22 @@ public final class TrainCargo {
 			train.cargo.merge(goods.getKey(), taken, Long::sum);
 			items += taken;
 		}
+		if (train.goodsAt == origin.id && !waiting(state, origin, train, settings)) {
+			train.goodsAt = TrainState.NONE;
+		}
 		if (origin.kind == VillageKind.OUTPOST) {
 			origin.goodsMovedThisWeek += (int) items;
 		}
 		return (int) Math.min(Integer.MAX_VALUE, items + food);
+	}
+
+	public static boolean waiting(CivWorldState state, Village origin, TrainState train, RailSettings settings) {
+		if (isAbroad(state, train, origin)) {
+			return false;
+		}
+		TrainState empty = new TrainState(train.id, train.villageId, train.service, train.atNode, train.cars);
+		empty.orders.putAll(train.orders);
+		return !goodsToLoad(state, origin, empty, settings).isEmpty();
 	}
 
 	static Map<String, Long> goodsToLoad(CivWorldState state, Village origin, TrainState train,
@@ -57,12 +75,48 @@ public final class TrainCargo {
 		if (origin.kind == VillageKind.OUTPOST) {
 			addWhatTownsNeed(goods, state, origin, train, space);
 		}
+		addWhatForeignTownsBuy(goods, state, origin, train, space);
 		return goods;
+	}
+
+	private static void addWhatForeignTownsBuy(Map<String, Long> goods, CivWorldState state, Village origin,
+			TrainState train, long space) {
+		List<Village> buyers = townsAmong(foreignStops(state, origin, train));
+		List<Village> own = ownStops(state, origin, train);
+		long left = space - goods.values().stream().mapToLong(Long::longValue).sum();
+		for (Map.Entry<String, Long> stored : new TreeMap<>(origin.stockpile.counts()).entrySet()) {
+			String good = stored.getKey();
+			long onBoard = goods.getOrDefault(good, 0L);
+			if (!Goods.WATER.equals(good) && own.stream().noneMatch(stop -> KingSupply.shortfall(stop, good) > 0)) {
+				left -= put(goods, good, Math.min(
+					Math.min(stored.getValue() - KingSupply.enough(origin) - onBoard, left),
+					demand(buyers, good) - onBoard - train.cargo.getOrDefault(good, 0L)));
+			}
+		}
+	}
+
+	private static long demand(List<Village> buyers, String good) {
+		return buyers.stream()
+			.mapToLong(town -> Math.min(town.stockpile.room(), KingSupply.shortfall(town, good))).sum();
+	}
+
+	static boolean isAbroad(CivWorldState state, TrainState train, Village stop) {
+		Optional<Kingdom> own = Kingdoms.of(state, train.villageId);
+		Optional<Kingdom> there = Kingdoms.of(state, stop.id);
+		return own.isPresent() && there.isPresent() && own.get() != there.get();
+	}
+
+	private static List<Village> ownStops(CivWorldState state, Village here, TrainState train) {
+		return otherStops(state, here, train).stream().filter(stop -> !isAbroad(state, train, stop)).toList();
+	}
+
+	private static List<Village> foreignStops(CivWorldState state, Village here, TrainState train) {
+		return otherStops(state, here, train).stream().filter(stop -> isAbroad(state, train, stop)).toList();
 	}
 
 	private static void addWhatTownsNeed(Map<String, Long> goods, CivWorldState state, Village origin,
 			TrainState train, long space) {
-		List<Village> towns = townsAmong(otherStops(state, origin, train));
+		List<Village> towns = townsAmong(ownStops(state, origin, train));
 		long ordered = goods.values().stream().mapToLong(Long::longValue).sum();
 		long room = towns.stream().mapToLong(town -> town.stockpile.room()).sum();
 		long left = Math.min(space, room - carried(train) - ordered);
@@ -104,10 +158,17 @@ public final class TrainCargo {
 	}
 
 	public static int unload(CivWorldState state, Village stop, TrainState train, SimConfig config) {
-		List<Village> later = otherStops(state, stop, train);
+		if (isAbroad(state, train, stop)) {
+			return sell(state, stop, train);
+		}
+		List<Village> later = ownStops(state, stop, train);
+		List<Village> buyers = townsAmong(foreignStops(state, stop, train));
 		long food = foodNeeded(later, config) == 0 ? train.food
 			: Math.min(train.food, foodNeeded(List.of(stop), config));
 		return unload(stop, train, food, good -> {
+			if (demand(buyers, good) > 0) {
+				return KingSupply.shortfall(stop, good);
+			}
 			boolean isForALaterTown = !train.orders.containsKey(good) && townsAmong(later).stream()
 				.anyMatch(town -> KingSupply.wantsFromACamp(state, town, good) > 0);
 			if (!isForALaterTown) {
@@ -115,6 +176,25 @@ public final class TrainCargo {
 			}
 			return stop.kind == VillageKind.SETTLEMENT ? KingSupply.wantsFromACamp(state, stop, good) : 0;
 		});
+	}
+
+	private static int sell(CivWorldState state, Village buyer, TrainState train) {
+		Optional<Village> seller = Villages.byId(state, train.villageId);
+		long sold = 0;
+		for (String good : new ArrayList<>(train.cargo.keySet())) {
+			long price = KingTrade.marketPrice(good);
+			long wanted = Math.min(Math.min(train.cargo.get(good), KingSupply.shortfall(buyer, good)),
+				Math.min(buyer.stockpile.room(), buyer.treasury.balance() / price));
+			if (wanted <= 0 || seller.isEmpty()) {
+				continue;
+			}
+			long accepted = wanted - buyer.stockpile.add(good, wanted);
+			seller.get().treasury.deposit(buyer.treasury.withdrawUpTo(accepted * price));
+			train.cargo.merge(good, -accepted, Long::sum);
+			train.cargo.remove(good, 0L);
+			sold += accepted;
+		}
+		return (int) Math.min(Integer.MAX_VALUE, sold);
 	}
 
 	static int unloadEverything(Village stop, TrainState train) {

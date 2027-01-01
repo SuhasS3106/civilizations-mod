@@ -1,6 +1,10 @@
 package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -30,6 +34,10 @@ public final class KingAi {
 	}
 
 	public static List<KingOrder> decide(CivWorldState state, Kingdom kingdom, KingView view, long day) {
+		return decide(state, kingdom, view, day, KingdomSettings.defaults());
+	}
+
+	static List<KingOrder> decide(CivWorldState state, Kingdom kingdom, KingView view, long day, KingdomSettings settings) {
 		Optional<Village> capital = Villages.byId(state, kingdom.capitalId);
 		if (capital.isEmpty()) {
 			return List.of();
@@ -45,11 +53,29 @@ public final class KingAi {
 				.ifPresent(orders::add);
 		}
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
+		KingRail.order(state, kingdom, capital.get(), day, settings, view.rail())
+			.filter(order -> !(order instanceof KingOrder.AskFor station)
+				|| Villages.byId(state, station.villageId()).filter(place -> place.kind == VillageKind.OUTPOST
+					|| GrowthNeeds.need(place, view.config()).isEmpty()).isPresent()
+				&& orders.stream().noneMatch(wish -> wish instanceof KingOrder.AskFor other
+					&& other.villageId() == station.villageId()))
+			.ifPresent(orders::add);
+		orders.addAll(KingRail.purchases(state, kingdom, day, settings));
 		KingTrade.order(capital.get(), KingResearch.metalOfTheGoal(state, kingdom, view.topics())).ifPresent(orders::add);
 		orders.addAll(KingTrade.goodOrders(capital.get()));
 		KingResearch.order(state, kingdom, view.topics()).ifPresent(orders::add);
-		if (canPlantFlag(kingdom, capital.get(), day) && view.flagSpot().isPresent()) {
-			orders.add(new KingOrder.PlantFlag(capital.get().id, view.flagSpot().get()));
+		for (int id : kingdom.villageIds) {
+			Villages.byId(state, id).filter(Complexes::isComplex).filter(base -> base.constructionQueue.isEmpty())
+				.ifPresent(base -> Stream.of(OutpostNeeds.BUNKHOUSE, Building.ARMY_CAMP, Building.WAREHOUSE)
+					.filter(building -> !base.hasBuilding(building)).findFirst()
+					.ifPresent(building -> orders.add(new KingOrder.AskFor(id, Need.WANTED_BUILDING, building))));
+		}
+		if (canPlantFlag(kingdom, capital.get(), day)) {
+			if (kingdom.personality == Personality.AGGRESSIVE && view.baseSpot().isPresent()) {
+				orders.add(new KingOrder.PlantFlag(capital.get().id, view.baseSpot().get(), VillageKind.COMPLEX));
+			} else {
+				view.flagSpot().ifPresent(pos -> orders.add(new KingOrder.PlantFlag(capital.get().id, pos)));
+			}
 		}
 		return orders;
 	}

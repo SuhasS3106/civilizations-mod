@@ -59,6 +59,15 @@ public final class KingTrade {
 		return orders;
 	}
 
+	public static long marketPrice(String good) {
+		return Goods.METAL.equals(good) ? PRICE_OF_METAL : PRICE_OF_GOOD;
+	}
+
+	static boolean canSupply(Village from, Village to) {
+		return from.stockpile.counts().keySet().stream().anyMatch(good -> !Goods.WATER.equals(good)
+			&& from.stockpile.count(good) > KingSupply.enough(from) && KingSupply.shortfall(to, good) > 0);
+	}
+
 	static void buy(Village village, int amount) {
 		long payable = payable(village, amount, PRICE_OF_METAL);
 		long withoutRoom = village.stockpile.add(Goods.METAL, payable);
