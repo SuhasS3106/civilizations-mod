@@ -159,7 +159,7 @@ public final class RailConstructionService {
 			ChunkSpan span = edge.chunkIndex.get(entry);
 			Range range = new Range(span.sMin(), span.sMax()).grown(RailMaintenance.GAP_RADIUS);
 			boolean changed = edge.changedBeds.stream().anyMatch(range::contains);
-			if (!loadedNow.contains(span.chunk()) && !changed || !loaded(level, span.chunk())) {
+			if (!loadedNow.contains(span.chunk()) && !(changed && loaded(level, span.chunk()))) {
 				continue;
 			}
 			if (civ.railWorkQueue().has(edge.id, entry)) {
@@ -184,9 +184,7 @@ public final class RailConstructionService {
 				items.addAll(RailVoxelizer.repair(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain,
 					civ.railSettings(), kept));
 			}
-			if (!items.isEmpty()) {
-				civ.railWorkQueue().add(new Bucket(edge.id, entry, span.sMax(), span.chunk(), items, true));
-			}
+			civ.railWorkQueue().add(new Bucket(edge.id, entry, span.sMax(), span.chunk(), items, true));
 		}
 		edge.changedBeds.clear();
 	}
