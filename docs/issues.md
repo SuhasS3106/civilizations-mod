@@ -120,6 +120,7 @@
 ## Rail network, step 4 (2027-01-01)
 
 - **A mine that became a town gives no automatic goods.** Only an outpost gives them ([ADR 0129](adr/0129-goods-trains-replace-the-road-of-an-outpost.md)). The player must order the goods. Next step: give towns a limit for the goods that they want, and then let them give goods too.
+- **One game test expects the rule from before step 3.** `routeCrossingMiddleOfExistingLineFails` expects a refusal, but a line can cross an old line since [ADR 0127](adr/0127-places-to-pass-branches-and-crossings.md). It gets `QUOTED`. It also fails on the last commit of step 3. Next step: let the test expect a quote with a crossing.
 - **Other systems now see rail links.** `NewsRoute`, `WaterSupply.deliverByRail`, `Supply.depots` and `Telegraph` read links of the kind `RAIL`, and such links did not exist before. Step 5 decides the rules for news, water and troops.
 - **A train uses one siding at each stop.** All camps of an outpost use one store, so the train takes all goods at the first free siding. A second siding helps only when the first one is not free.
 - **A later level of a station can touch a siding.** The survey examines the land of today. Next step: keep the land of the largest station free.

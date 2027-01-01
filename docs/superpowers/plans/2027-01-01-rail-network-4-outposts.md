@@ -170,5 +170,5 @@
 
 - [x] ADR 0128 (a siding is a line, and the train keeps its station track) and ADR 0129 (automatic goods, and when the road stops).
 - [x] `docs/owners.md`, `docs/to-be-tested.md`, `docs/issues.md`.
-- [ ] `./gradlew check`, and all game tests.
+- [x] `./gradlew check`, and all game tests, on `a77d9567`. Result: 1 of 3,304 unit tests failed (`ArenaTest`, a speed test that passes alone). 4 game tests failed. All four are old failures, and `docs/issues.md` lists them.
 - [x] Commit: `docs(rail): decision records, owners and the test list of step 4`
