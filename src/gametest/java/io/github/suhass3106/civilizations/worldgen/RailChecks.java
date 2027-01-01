@@ -10,7 +10,6 @@ import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineBrief;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.sim.rail.plan.LineSurvey;
-import io.github.suhass3106.civilizations.sim.rail.plan.RouteSearch;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchLimits;
 import io.github.suhass3106.civilizations.sim.rail.plan.TerrainProbe;
 import java.util.Map;
@@ -59,7 +58,7 @@ final class RailChecks {
 			switch (outcome) {
 				case FitOutcome.Fitted fitted -> results.merge(fitted.fit().work().size() + " tracks", 1, Integer::sum);
 				case FitOutcome.Unfit unfit -> {
-					refused += unfit.reason().equals(RouteSearch.NO_ROUTE) ? 0 : 1;
+					refused += unfit.isForcedByTheLand() ? 0 : 1;
 					results.merge(unfit.reason().split(":")[0], 1, Integer::sum);
 				}
 			}

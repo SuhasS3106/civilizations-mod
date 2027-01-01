@@ -236,5 +236,5 @@
 ### Task 12: Records
 
 - [x] ADR 0126 (lanes, tracks and gates; replaces the single node of ADR 0027), ADR 0127 (passing places, junctions and crossings), `docs/owners.md`, `docs/to-be-tested.md`.
-- [ ] Run `check`, all game tests and the world checks.
-- [ ] Commit: `docs(rail): decision records, owners and the test list of step 3`
+- [x] Run `check`, all game tests and the world check `railLinesFitTheLand`. Two old reputation game tests still fail (`docs/issues.md`).
+- [x] Commit: `docs(rail): decision records, owners and the test list of step 3`

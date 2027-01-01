@@ -299,6 +299,7 @@ Status on 2026-12-17, branch `rail-arch-detours`.
 Status on 2026-12-31, branch `rail-network`.
 
 - **2027-01-01: lines from mountains.** The planner now has a second search that keeps the height of the track (ADR 0127). Some lines on the recorded land of `RecordedLandTest` are still refused. Lines 27 and 51 start on a mountain. Line 29 crosses a wide and shallow river. Lines from a station at a cliff are also refused, and the news on the Realm page gives that reason.
+- **2027-01-01: some plans are slow.** In the world check `railLinesFitTheLand`, the slowest plan took 54 seconds with 2 tracks and 116 seconds with 5 tracks. Before the second search it was 55 and 99 seconds. The game does not stop, because the planner works in the background, but the player waits for the offer. Cause: `LineSurvey.widest` does the full survey again for each smaller number of tracks. Next step: measure how much time the land samples take, and use the work of one survey for the next one.
 - **On 200 random test lands, 38 lines are refused.** The most frequent reason is "no place for a straight and level bridge", for lines with 2 to 5 tracks. The test lands have more rivers than the real world. The world check `railLinesFitTheLand` measures the real world.
 
 ## Tight curves in the middle of a route

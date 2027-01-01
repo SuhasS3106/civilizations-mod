@@ -20,4 +20,4 @@ A single line let only one direction go at a time. A new line could not meet an 
 
 - Two trains never stand nose to nose on a single line.
 - A refused line needs more time, because the planner tries both searches.
-- `RecordedLandTest` plans 60 lines on recorded land. It does not count two groups as errors: no way over land, and a station at a cliff. In front of such a station the ground is more than 16 blocks below the lowest possible track. At most 10 % of the other lines can be refused, and at least 48 of the 60 lines must be possible.
+- `RecordedLandTest` plans 60 lines on recorded land, and the world check `railLinesFitTheLand` plans 40 lines on generated land. They do not count two groups as errors: no way over land, and a station at a cliff. In front of such a station the ground is more than 16 blocks below the lowest possible track. `FitOutcome.Unfit.isForcedByTheLand` is the one owner of this rule. Of the other lines, at most 10 % can be refused. At least 48 of the 60 recorded lines must be possible.

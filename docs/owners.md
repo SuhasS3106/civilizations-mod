@@ -38,6 +38,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How high is the track on its way, and does it need a bridge there? | `sim/rail/plan/TrackClimb` | A grade limit in a search for a route |
 | How far can a track climb from a level place? | `sim/rail/plan/TrackHeights` `steepestClimbFromLevel` | A formula with the grade and its change |
 | Is a cliff in front of a station? | `sim/rail/plan/Cliffs` `areInFrontOfAStation` | A look at the ground in front of a node |
+| Is a line refused because of the land, and not because of the planner? | `sim/rail/plan/FitOutcome` `isForcedByTheLand` | A comparison with a reason |
 | How wide is a bridge? | `sim/rail/RailEdge` `bridgeAcross` | A count of tracks on a span |
 | Where can trains pass each other on a single line? | `sim/rail/plan/PassingPlaces` `of`, `wanted` | A search for level land |
 | Where does a new line meet an old line? Is each crossing safe? Which blocks belong to the old line? | `sim/rail/plan/LineCrossings` `of`, `areCrossedSafely`, `flat`, `toKeep` | A comparison of two curves with a distance |

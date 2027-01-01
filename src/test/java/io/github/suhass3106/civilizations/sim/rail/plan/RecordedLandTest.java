@@ -18,18 +18,20 @@ class RecordedLandTest {
 		RecordedLand land = RecordedLand.read();
 		Random random = new Random(1);
 		Map<String, Integer> results = new TreeMap<>();
+		int possible = LINES;
+		int refused = 0;
 		for (int line = 0; line < LINES; line++) {
 			LineBrief brief = land.brief(random, 2);
-			String result = switch (LineSurvey.widest(brief, LIMITS, FitResult::length)) {
-				case FitOutcome.Fitted fitted -> fitted.fit().work().size() + " tracks";
-				case FitOutcome.Unfit unfit -> unfit.reason().split(":")[0];
-			};
-			results.merge(result, 1, Integer::sum);
+			switch (LineSurvey.widest(brief, LIMITS, FitResult::length)) {
+				case FitOutcome.Fitted fitted -> results.merge(fitted.fit().work().size() + " tracks", 1, Integer::sum);
+				case FitOutcome.Unfit unfit -> {
+					possible -= unfit.isForcedByTheLand() ? 1 : 0;
+					refused += unfit.isForcedByTheLand() ? 0 : 1;
+					results.merge(unfit.reason().split(":")[0], 1, Integer::sum);
+				}
+			}
 		}
-		int fitted = results.getOrDefault("2 tracks", 0) + results.getOrDefault("1 tracks", 0);
-		int possible = LINES - results.getOrDefault(RouteSearch.NO_ROUTE, 0)
-			- results.getOrDefault(Cliffs.IN_FRONT_OF_A_STATION, 0);
-		assertTrue(fitted >= possible * (1 - MOST_REFUSED), results.toString());
+		assertTrue(refused <= possible * MOST_REFUSED, results.toString());
 		assertTrue(possible >= LINES * (1 - 2 * MOST_REFUSED), results.toString());
 	}
 }

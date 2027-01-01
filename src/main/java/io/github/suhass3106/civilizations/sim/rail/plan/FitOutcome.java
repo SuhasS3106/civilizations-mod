@@ -15,6 +15,10 @@ public sealed interface FitOutcome permits FitOutcome.Fitted, FitOutcome.Unfit {
 			this(kind, reason, tried, List.of());
 		}
 
+		public boolean isForcedByTheLand() {
+			return reason.equals(RouteSearch.NO_ROUTE) || reason.equals(Cliffs.IN_FRONT_OF_A_STATION);
+		}
+
 		Unfit because(String newReason) {
 			return new Unfit(kind, newReason, tried, withoutABridge);
 		}

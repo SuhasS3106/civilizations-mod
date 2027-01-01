@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.plan.LineCrossings;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import java.util.List;
@@ -265,7 +266,7 @@ public final class RailRoutePlannerGameTest {
 	}
 
 	@GameTest(environment = "civilizations:rail_cross", setupTicks = 0)
-	public void routeCrossingMiddleOfExistingLineFails(GameTestHelper h) {
+	public void aRouteCrossesTheMiddleOfAnExistingLineSafely(GameTestHelper h) {
 		Executor old = civ(h).planningExecutor();
 		civ(h).setPlanningExecutor(Runnable::run);
 		RailNetwork rail = civ(h).state().rail;
@@ -294,7 +295,10 @@ public final class RailRoutePlannerGameTest {
 		RailRoutePlanner.submit(h.getLevel().getServer(), civ(h), crossing);
 		h.runAfterDelay(5, () -> {
 			try {
-				h.assertValueEqual(rail.edge(crossing).orElseThrow().status, EdgeStatus.FAILED, "crossing status");
+				RailEdge line = rail.edge(crossing).orElseThrow();
+				h.assertValueEqual(line.status, EdgeStatus.QUOTED, "crossing status");
+				h.assertTrue(LineCrossings.of(rail, crossing).areCrossedSafely(line.spline(), List.of(0.0)),
+					"the new line goes through the old line");
 				h.succeed();
 			} finally {
 				civ(h).setPlanningExecutor(old);
