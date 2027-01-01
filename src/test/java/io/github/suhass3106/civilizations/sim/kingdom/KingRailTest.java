@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.DailyStep;
+import io.github.suhass3106.civilizations.sim.NameGenerator;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -63,6 +65,10 @@ class KingRailTest {
 		assertEquals(new KingOrder.Survey(1, 2), order(1).orElseThrow());
 		town.buildings.add(new Building(1, Building.TOWN_HALL, 1, town.centre, 0, Set.of(), 0, 4));
 		assertEquals(new KingOrder.AskFor(3, Need.WANTED_BUILDING, Building.TRAIN_STATION), order(1).orElseThrow());
+		KingOrders.daily(state, 1, SimConfig.defaults(), KingdomSettings.defaults());
+		DailyStep.run(post, town, SimConfig.defaults(), new NameGenerator(post.seed), 1);
+		assertEquals(Need.WANTED_BUILDING, post.need);
+		assertEquals(Building.TRAIN_STATION, post.wantedBuilding);
 	}
 
 	@Test
@@ -132,6 +138,10 @@ class KingRailTest {
 		post.kind = VillageKind.COMPLEX;
 		assertTrue(KingAi.decide(state, king, view, 51).contains(
 			new KingOrder.AskFor(post.id, Need.WANTED_BUILDING, "civilizations:bunkhouse")));
+		KingOrders.daily(state, 51, SimConfig.defaults(), KingdomSettings.defaults());
+		DailyStep.run(post, town, SimConfig.defaults(), new NameGenerator(post.seed), 51);
+		assertEquals(Need.WANTED_BUILDING, post.need);
+		assertEquals("civilizations:bunkhouse", post.wantedBuilding);
 	}
 
 	@Test
