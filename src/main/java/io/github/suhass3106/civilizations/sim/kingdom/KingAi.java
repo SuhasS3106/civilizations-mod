@@ -52,7 +52,7 @@ public final class KingAi {
 				.ifPresent(orders::add);
 		}
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
-		KingRail.order(state, kingdom, capital.get(), day, settings)
+		KingRail.order(state, kingdom, capital.get(), day, settings, view.rail())
 			.filter(order -> !(order instanceof KingOrder.AskFor station)
 				|| orders.stream().noneMatch(wish -> wish instanceof KingOrder.AskFor other
 					&& other.villageId() == station.villageId()))

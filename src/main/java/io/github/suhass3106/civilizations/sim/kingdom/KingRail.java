@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths;
 import io.github.suhass3106.civilizations.sim.rail.Stations;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.plan.TrackWork;
 import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainCargo;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -66,7 +67,7 @@ final class KingRail {
 	}
 
 	static Optional<KingOrder> order(CivWorldState state, Kingdom king, Village capital, long day,
-			KingdomSettings settings) {
+			KingdomSettings settings, RailSettings rail) {
 		long available = capital.treasury.balance() - KingTrade.RESERVE;
 		if (available <= 0 || day - king.lastLineDay < settings.lineGapDays()) {
 			return Optional.empty();
@@ -112,18 +113,19 @@ final class KingRail {
 		for (Village post : state.villages) {
 			if (post.kind == VillageKind.OUTPOST && king.villageIds.contains(post.id)) {
 				Optional<KingOrder> order = Claims.payer(state, post).filter(parent -> king.villageIds.contains(parent.id))
-					.flatMap(parent -> connect(state, parent, post, day));
+					.flatMap(parent -> connect(state, parent, post, day, available, rail));
 				if (order.isPresent()) {
 					return order;
 				}
 			}
 		}
 		return Occupation.towns(state, king).stream().filter(town -> town.id != capital.id)
-			.flatMap(town -> connect(state, capital, town, day).stream()).findFirst()
+			.flatMap(town -> connect(state, capital, town, day, available, rail).stream()).findFirst()
 			.or(() -> KingDeals.propose(state, king, settings));
 	}
 
-	private static Optional<KingOrder> connect(CivWorldState state, Village from, Village to, long day) {
+	private static Optional<KingOrder> connect(CivWorldState state, Village from, Village to, long day,
+			long available, RailSettings rail) {
 		boolean start = !RailOrders.stationNodes(state, from.id).isEmpty();
 		boolean end = !RailOrders.stationNodes(state, to.id).isEmpty();
 		if (start && end) {
@@ -131,7 +133,8 @@ final class KingRail {
 				? Optional.empty()
 				: Optional.of(new KingOrder.Survey(from.id, to.id));
 		}
-		if (!start && !canBuild(from, from, day)
+		TrackWork estimate = new TrackWork(from.distanceTo(to.centre), 0, 0, 0);
+		if (RailOrders.cost(estimate, rail) > available || !start && !canBuild(from, from, day)
 				|| !end && !canBuild(to, to.kind == VillageKind.OUTPOST ? from : to, day)) {
 			return Optional.empty();
 		}

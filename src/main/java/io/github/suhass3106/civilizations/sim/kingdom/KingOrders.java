@@ -55,7 +55,7 @@ public final class KingOrders {
 				Optional<Pos> base = sites.keySet().stream().sorted().flatMap(id -> Kingdoms.byId(state, id).stream())
 					.filter(enemy -> KingWar.canEstablishBase(state, catalog, players, k, enemy, day))
 					.map(enemy -> sites.get(enemy.id)).findFirst();
-				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics, base), day, settings)
+				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics, base, rail), day, settings)
 					.forEach(order -> apply(state, k, order, day, settings, topics, rail, config));
 			});
 	}

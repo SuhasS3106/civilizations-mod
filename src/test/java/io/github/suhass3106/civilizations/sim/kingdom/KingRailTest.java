@@ -61,7 +61,7 @@ class KingRailTest {
 	}
 
 	private Optional<KingOrder> order(long day) {
-		return KingRail.order(state, king, capital, day, KingdomSettings.defaults());
+		return KingRail.order(state, king, capital, day, KingdomSettings.defaults(), RailSettings.defaults());
 	}
 
 	@Test
@@ -69,6 +69,8 @@ class KingRailTest {
 		state.rail.nodes.removeLast();
 		assertEquals(new KingOrder.Survey(1, 2), order(1).orElseThrow());
 		town.buildings.add(new Building(1, Building.TOWN_HALL, 1, town.centre, 0, Set.of(), 0, 4));
+		assertEquals(new KingOrder.Survey(1, 2), order(1).orElseThrow());
+		capital.treasury.deposit(1000);
 		assertEquals(new KingOrder.AskFor(3, Need.WANTED_BUILDING, Building.TRAIN_STATION), order(1).orElseThrow());
 		KingOrders.daily(state, 1, SimConfig.defaults(), KingdomSettings.defaults());
 		DailyStep.run(post, town, SimConfig.defaults(), new NameGenerator(post.seed), 1);
@@ -149,7 +151,7 @@ class KingRailTest {
 	void theKingOrdersAFlagThenBuildingsForTheBase() {
 		king.personality = Personality.AGGRESSIVE;
 		KingView view = new KingView(Optional.empty(), SimConfig.defaults(),
-			io.github.suhass3106.civilizations.sim.research.TopicTree.EMPTY, Optional.of(post.centre));
+			io.github.suhass3106.civilizations.sim.research.TopicTree.EMPTY, Optional.of(post.centre), RailSettings.defaults());
 		assertTrue(KingAi.decide(state, king, view, 50).contains(
 			new KingOrder.PlantFlag(1, post.centre, VillageKind.COMPLEX)));
 		post.kind = VillageKind.COMPLEX;

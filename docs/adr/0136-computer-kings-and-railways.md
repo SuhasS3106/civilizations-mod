@@ -8,7 +8,7 @@ The king decides once a day. The survey needs the terrain and runs on a worker. 
 
 Use the same survey, quote, payment, construction and train purchase as a player. Give the first survey to an outpost and its parent. Then connect towns to the capital. Skip a pair if a direct line exists or trains can already travel between the two places. A closed direct line still occupies its gates.
 
-The capital pays for the line. Keep the trade reserve of 1,000 coins. Count the ten days from payment. A survey costs nothing. The parent pays for an outpost station. Use the same search area and the same checks for the tracks of a station near and far from players.
+The capital pays for the line. Keep the trade reserve of 1,000 coins. Before the stations exist, estimate the cost of straight track between the two centres. This keeps a king from spending the money for growth on a station when the line costs too much. Give a previous building order in the same town priority. When both stations exist, use the survey price. Count the ten days from payment. A survey costs nothing. The parent pays for an outpost station. Use the same search area and the same checks for the tracks of a station near and far from players.
 
 Start a goods service with a locomotive and one wagon. Try again if the platform is full. Check each day what an empty train can load. Start the three days again if the goods are gone or the station changes. Count the time after the normal stop and the time at a red signal. Add one track if this time exceeds a quarter of service time. Start the count again after payment.
 
