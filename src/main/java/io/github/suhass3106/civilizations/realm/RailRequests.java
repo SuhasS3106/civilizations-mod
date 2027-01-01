@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.rail.RailRoutePlanner;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
+import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -81,13 +82,17 @@ public final class RailRequests {
 			return switch (request.verb()) {
 				case CANCEL -> cancel(civ, edge.get());
 				case RESUME -> resume(civ, edge.get());
-				case BUILD -> answer(edge.get(), RailOrders.confirm(civ.state(), request.edgeId(), request.tracks(),
-					civ.railSettings(), civ.state().lastTick));
-				case KEEP_THE_BRIDGE -> answer(edge.get(), RailOrders.confirmWithTheOldBridge(civ.state(),
-					request.edgeId(), request.tracks(), civ.railSettings(), civ.state().lastTick));
+				case BUILD -> confirm(civ, edge.get(), request.tracks(), BridgeOffer.AS_WIDE_AS_THE_TRACKS);
+				case KEEP_THE_BRIDGE -> confirm(civ, edge.get(), request.tracks(), BridgeOffer.OLD_BRIDGE);
+				case BUILD_A_WIDER_BRIDGE -> confirm(civ, edge.get(), request.tracks(), BridgeOffer.ROOM_FOR_ONE_MORE);
 				case ASK_FOR_TRACKS -> askForTracks(player.level().getServer(), civ, edge.get());
 			};
 		});
+	}
+
+	private static ActionResult confirm(CivServer civ, RailEdge edge, int tracks, BridgeOffer bridge) {
+		return answer(edge, RailOrders.confirm(civ.state(), edge.id, tracks, bridge, civ.railSettings(),
+			civ.state().lastTick));
 	}
 
 	private static ActionResult askForTracks(MinecraftServer server, CivServer civ, RailEdge edge) {

@@ -154,9 +154,11 @@ public final class RailOrders {
 			return;
 		}
 		RailEdge edge = fit.branch().map(branch -> branchInsteadOf(state, found.get(), branch)).orElseGet(found::get);
-		List<TrackWork> single = List.of(fit.work().getFirst().plus(TrackWork.sum(fit.toPass().work())));
-		edge.quotes = Stream.concat(quotes(single, 0, 1, fit.toPass().joints(), settings, now),
-			quotes(fit.work(), 0, mostTracks(state, edge), Joints.NONE, settings, now).skip(1)).toList();
+		TrackWork single = fit.work().getFirst().plus(TrackWork.sum(fit.toPass().work()));
+		edge.quotes = Stream.of(quotes(List.of(single), 0, 1, fit.toPass().joints(), settings, now),
+			widerBridge(state, edge, fit, single, settings, now).stream(),
+			quotes(fit.work(), 0, mostTracks(state, edge), Joints.NONE, settings, now).skip(1))
+			.flatMap(offers -> offers).toList();
 		LineQuote quote = edge.quotes.getFirst();
 		edge.cost = quote.total();
 		edge.setSegments(fit.segments());
@@ -166,6 +168,14 @@ public final class RailOrders {
 		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line " + lineName(state, edge) + " planned: "
 			+ quote.total() + " crowns. " + (edge.isABranch() ? "It joins a line that is already there. " : "")
 			+ "Open the Rail panel to build it."));
+	}
+
+	private static Optional<LineQuote> widerBridge(CivWorldState state, RailEdge edge, FitResult fit, TrackWork single,
+			RailSettings settings, long now) {
+		boolean canGrowLater = !edge.isABranch() && fit.work().size() > 1 && Gate.tracksWithRoom(state.rail, edge) > 1;
+		return canGrowLater && !fit.bridges().isEmpty()
+			? Optional.of(quote(1, single.plus(fit.work().get(1).onlyBridges()), fit.toPass().joints(), 2, settings, now))
+			: Optional.empty();
 	}
 
 	private static RailEdge branchInsteadOf(CivWorldState state, RailEdge order, Branch branch) {
@@ -208,8 +218,15 @@ public final class RailOrders {
 			long now) {
 		Optional<RailEdge> found = state.rail.edge(edgeId).filter(RailOrders::canGrow);
 		found.ifPresent(edge -> edge.quotes = Stream.of(new Joined(Joints.NONE, beside.work()), beside.overOldBridges())
-			.flatMap(way -> quotes(way.work(), edge.tracks, mostTracks(state, edge), way.joints(), settings, now)).toList());
+			.flatMap(way -> quotes(besideTheWiderBridge(edge, way.work()), edge.tracks, mostTracks(state, edge), way.joints(),
+				settings, now))
+			.filter(offer -> offer.bridge() != BridgeOffer.OLD_BRIDGE || offer.tracks() > edge.bridgeTracks).toList());
 		return found.filter(edge -> !edge.quotes.isEmpty()).isPresent();
+	}
+
+	private static List<TrackWork> besideTheWiderBridge(RailEdge edge, List<TrackWork> work) {
+		return IntStream.range(0, work.size())
+			.mapToObj(track -> track < edge.bridgeTracks ? work.get(track).withoutBridges() : work.get(track)).toList();
 	}
 
 	public static boolean canGrow(RailEdge edge) {
@@ -218,19 +235,14 @@ public final class RailOrders {
 	}
 
 	public static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, RailSettings settings, long now) {
-		return confirm(state, edgeId, tracks, false, settings, now);
+		return confirm(state, edgeId, tracks, BridgeOffer.AS_WIDE_AS_THE_TRACKS, settings, now);
 	}
 
-	public static ConfirmResult confirmWithTheOldBridge(CivWorldState state, int edgeId, int tracks,
-			RailSettings settings, long now) {
-		return confirm(state, edgeId, tracks, true, settings, now);
-	}
-
-	private static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, boolean keepsTheBridge,
+	public static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, BridgeOffer bridge,
 			RailSettings settings, long now) {
 		Optional<RailEdge> found = state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.QUOTED || canGrow(e))
 			.filter(e -> tracks <= mostTracks(state, e));
-		Optional<LineQuote> quote = found.flatMap(e -> e.quote(tracks, keepsTheBridge, now));
+		Optional<LineQuote> quote = found.flatMap(e -> e.quote(tracks, bridge, now));
 		Optional<Village> owner = found.flatMap(e -> Villages.byId(state, e.ownerVillageId));
 		if (quote.isEmpty() || owner.isEmpty()) {
 			return new NotQuoted();
@@ -261,7 +273,7 @@ public final class RailOrders {
 	}
 
 	private static boolean closesTheLine(RailEdge edge, LineQuote order) {
-		return !edge.bridges.isEmpty() && order.joints().isEmpty();
+		return !edge.bridges.isEmpty() && order.joints().isEmpty() && order.tracks() > edge.bridgeTracks;
 	}
 
 	private static boolean needsAnEmptyLine(RailEdge edge, LineQuote order) {
@@ -278,6 +290,7 @@ public final class RailOrders {
 		edge.ordered = Optional.empty();
 		edge.laying = isOpen ? order.tracks() - edge.tracks : 0;
 		edge.tracks = order.tracks();
+		edge.bridgeTracks = Math.max(edge.bridgeTracks, order.bridgeTracks());
 		edge.jointsBefore = edge.joints();
 		edge.setJoints(order.joints());
 		edge.builtDistance = 0;
@@ -313,16 +326,18 @@ public final class RailOrders {
 	private static Stream<LineQuote> quotes(List<TrackWork> work, int built, int most, Joints joints,
 			RailSettings settings, long now) {
 		return IntStream.rangeClosed(built + 1, Math.min(most, work.size()))
-			.mapToObj(tracks -> quote(tracks, TrackWork.sum(work.subList(built, tracks)), joints, settings, now));
+			.mapToObj(tracks -> quote(tracks, TrackWork.sum(work.subList(built, tracks)), joints,
+				RailEdge.NARROWEST_BRIDGE, settings, now));
 	}
 
-	private static LineQuote quote(int tracks, TrackWork work, Joints joints, RailSettings settings, long now) {
+	private static LineQuote quote(int tracks, TrackWork work, Joints joints, int bridgeTracks, RailSettings settings,
+			long now) {
 		long track = rounded(work.length() * settings.coinsPerBlock());
 		long earthwork = rounded(work.earthwork() * settings.coinsPerEarthworkBlock());
 		long bridges = rounded(work.bridgeLength() * settings.coinsPerBridgeBlock());
 		long cantilevers = rounded(work.cantileverLength() * settings.coinsPerCantileverBlock());
 		long drift = cost(work, settings) - (track + earthwork + bridges + cantilevers);
-		return new LineQuote(tracks, track + drift, earthwork, bridges, cantilevers, now, joints);
+		return new LineQuote(tracks, track + drift, earthwork, bridges, cantilevers, now, joints, bridgeTracks);
 	}
 
 	private static long rounded(double coins) {

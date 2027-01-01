@@ -781,12 +781,13 @@ public final class RealmPartCodec {
 		buf.writeVarLong(quote.costs().cantilevers());
 		buf.writeVarLong(quote.costs().quotedAt());
 		RailSyncPayload.writeJoints(buf, quote.costs().joints());
+		buf.writeVarInt(quote.costs().bridgeTracks());
 		buf.writeVarLong(quote.expiresInTicks());
 	}
 
 	private static ViewPart.QuoteRow readQuote(FriendlyByteBuf buf) {
 		LineQuote costs = new LineQuote(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
-			buf.readVarLong(), buf.readVarLong(), RailSyncPayload.readJoints(buf));
+			buf.readVarLong(), buf.readVarLong(), RailSyncPayload.readJoints(buf), buf.readVarInt());
 		return new ViewPart.QuoteRow(costs, buf.readVarLong());
 	}
 

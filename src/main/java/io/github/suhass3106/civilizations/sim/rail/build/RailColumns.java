@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class RailColumns {
 	public static final double HALF_WIDTH = 2.5;
@@ -123,7 +124,8 @@ public final class RailColumns {
 		Vec3d centre = points[best];
 		Vec3d right = edge.spline().right(s);
 		Vec3d at = new Vec3d(cx, centre.y(), cz);
-		Beside nearest = edge.lanes().stream().map(lane -> beside(edge, lane, s, centre, right, at))
+		Beside nearest = Stream.concat(edge.lanes().stream().map(lane -> beside(edge, lane, s, centre, right, at)),
+				edge.bridgeAcross(s).stream().map(across -> Beside.of(centre.add(right.scale(across)), right, at)))
 			.min(Comparator.comparingDouble(Beside::across)).orElseThrow();
 		double outside = nearest.across() - HALF_WIDTH;
 		int centreX = (int) Math.floor(nearest.track().x());

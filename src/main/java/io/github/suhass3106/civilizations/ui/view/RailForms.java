@@ -1,5 +1,6 @@
 package io.github.suhass3106.civilizations.ui.view;
 
+import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.plan.PassingPlaces;
@@ -78,8 +79,9 @@ public final class RailForms {
 		if (line.isABranch()) {
 			return Optional.of("civilizations.rail.note.branch");
 		}
-		if (quote.keepsTheBridge()) {
-			return Optional.of("civilizations.rail.note.keeps_bridge");
+		if (quote.bridge() != BridgeOffer.AS_WIDE_AS_THE_TRACKS) {
+			return Optional.of(quote.bridge() == BridgeOffer.OLD_BRIDGE ? "civilizations.rail.note.keeps_bridge"
+				: "civilizations.rail.note.wider_bridge");
 		}
 		if (quote.tracks() > 1 || PassingPlaces.wanted(line.length()) == 0) {
 			return Optional.empty();

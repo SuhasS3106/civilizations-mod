@@ -135,7 +135,8 @@ public final class RailCodecs {
 		Codec.LONG.fieldOf("bridges").forGetter(LineQuote::bridges),
 		Codec.LONG.fieldOf("cantilevers").forGetter(LineQuote::cantilevers),
 		Codec.LONG.fieldOf("quotedAt").forGetter(LineQuote::quotedAt),
-		JOINTS.optionalFieldOf("joints", Joints.NONE).forGetter(LineQuote::joints)
+		JOINTS.optionalFieldOf("joints", Joints.NONE).forGetter(LineQuote::joints),
+		Codec.INT.optionalFieldOf("bridgeTracks", RailEdge.NARROWEST_BRIDGE).forGetter(LineQuote::bridgeTracks)
 	).apply(i, LineQuote::new));
 
 	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
@@ -153,9 +154,11 @@ public final class RailCodecs {
 		JOINTS.optionalFieldOf("joints", Joints.NONE).forGetter(RailEdge::joints),
 		JOINTS.optionalFieldOf("jointsBefore", Joints.NONE).forGetter(e -> e.jointsBefore),
 		QUOTE.optionalFieldOf("ordered").forGetter(e -> e.ordered),
-		Codec.DOUBLE.optionalFieldOf("sharedFrom", 0.0).forGetter(e -> e.sharedFrom)
+		Codec.DOUBLE.optionalFieldOf("sharedFrom", 0.0).forGetter(e -> e.sharedFrom),
+		Codec.INT.optionalFieldOf("bridgeTracks", RailEdge.NARROWEST_BRIDGE).forGetter(e -> e.bridgeTracks)
 	).apply(i, (e, bridges, oldQuote, quotes, passing, tracks, laying, side, fromPlace, toPlace, places, joints,
-			jointsBefore, ordered, sharedFrom) -> {
+			jointsBefore, ordered, sharedFrom, bridgeTracks) -> {
+		e.bridgeTracks = bridgeTracks;
 		e.sharedFrom = sharedFrom;
 		e.setJoints(joints);
 		e.jointsBefore = jointsBefore;

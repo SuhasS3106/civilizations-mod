@@ -3,7 +3,12 @@ package io.github.suhass3106.civilizations.sim.rail;
 import io.github.suhass3106.civilizations.sim.Time;
 
 public record LineQuote(int tracks, long track, long earthwork, long bridges, long cantilevers, long quotedAt,
-		Joints joints) {
+		Joints joints, int bridgeTracks) {
+	public LineQuote(int tracks, long track, long earthwork, long bridges, long cantilevers, long quotedAt,
+			Joints joints) {
+		this(tracks, track, earthwork, bridges, cantilevers, quotedAt, joints, RailEdge.NARROWEST_BRIDGE);
+	}
+
 	public long total() {
 		return track + earthwork + bridges + cantilevers;
 	}
@@ -12,8 +17,11 @@ public record LineQuote(int tracks, long track, long earthwork, long bridges, lo
 		return quotedAt + Time.DAY;
 	}
 
-	public boolean keepsTheBridge() {
-		return tracks > 1 && !joints.isEmpty();
+	public BridgeOffer bridge() {
+		if (bridgeTracks > tracks) {
+			return BridgeOffer.ROOM_FOR_ONE_MORE;
+		}
+		return tracks > 1 && !joints.isEmpty() ? BridgeOffer.OLD_BRIDGE : BridgeOffer.AS_WIDE_AS_THE_TRACKS;
 	}
 
 	public int placesToPass() {

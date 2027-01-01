@@ -23,10 +23,6 @@ public final class RouteSearch {
 
 	private static final int[] DX = {0, 1, 1, 1, 0, -1, -1, -1};
 	private static final int[] DZ = {-1, -1, 0, 1, 1, 1, 0, -1};
-	private static final double FREE_GRADE = 1.0 / 16;
-	private static final double MAX_GRADE = 0.10;
-	private static final double SLOPE_WEIGHT = 2;
-	private static final double EARTHWORK_WEIGHT = 1.5;
 	private static final double RIVER_COST = 64;
 	private static final double OTHER_LINE_COST = 48;
 	private static final double NO_LEVEL_BRIDGE_COST = 1000;
@@ -43,13 +39,13 @@ public final class RouteSearch {
 	private record Cell(int groundY, boolean ocean, boolean river) {
 	}
 
-	private record State(int cx, int cz, int heading, int straightToGo) {
+	private record State(int cx, int cz, int heading, int straightToGo, int layer) {
 	}
 
 	private record Step(int cx, int cz, int heading) {
 	}
 
-	private record Entry(State state, double cost, double estimate, double length, boolean finished)
+	private record Entry(State state, double height, double cost, double estimate, double length, boolean finished)
 		implements Comparable<Entry> {
 		@Override
 		public int compareTo(Entry other) {
@@ -66,16 +62,17 @@ public final class RouteSearch {
 	}
 
 	public static SearchResult find(LineBrief brief, SearchLimits limits, int runOutCells, NodeBudget budget) {
-		return find(brief, limits, runOutCells, budget, new HardPlaces());
+		return find(brief, limits, runOutCells, budget, new HardPlaces(), TrackClimb.ON_THE_GROUND);
 	}
 
-	static SearchResult find(LineBrief brief, SearchLimits limits, int runOutCells, NodeBudget budget, HardPlaces hard) {
+	static SearchResult find(LineBrief brief, SearchLimits limits, int runOutCells, NodeBudget budget, HardPlaces hard,
+		TrackClimb climb) {
 		RunOut out = new RunOut(brief, runOutCells);
 		if (!out.clear()) {
 			return new NotFound(NO_ROUTE);
 		}
 		Search search = new Search(brief, limits, budget, hard, out.startCell(), out.endCell(), headingFrom(brief),
-			headingTo(brief), 0, false);
+			headingTo(brief), 0, false, climb);
 		SearchResult result = search.run();
 		return result instanceof Found found ? new Found(out.wrap(found.path())) : result;
 	}
@@ -85,7 +82,8 @@ public final class RouteSearch {
 		RunOut out = new RunOut(brief, runOutCells);
 		int[] via = {viaX >> 4, viaZ >> 4};
 		int viaHeading = headingOf(out.endCell()[0] - via[0], out.endCell()[1] - via[1]);
-		Search first = new Search(brief, limits, budget, hard, out.startCell(), via, headingFrom(brief), viaHeading, 0, true);
+		Search first = new Search(brief, limits, budget, hard, out.startCell(), via, headingFrom(brief), viaHeading, 0, true,
+			TrackClimb.ON_THE_GROUND);
 		if (!out.clear() || blocked(brief, via)) {
 			return new NotFound(NO_ROUTE);
 		}
@@ -94,7 +92,7 @@ public final class RouteSearch {
 			return toVia;
 		}
 		Search second = new Search(brief, limits, budget, hard, via, out.endCell(), viaHeading, headingTo(brief),
-			first.arrival.straightToGo(), false);
+			first.arrival.straightToGo(), false, TrackClimb.ON_THE_GROUND);
 		SearchResult fromVia = second.run();
 		if (!(fromVia instanceof Found secondLeg)) {
 			return fromVia;
@@ -209,11 +207,14 @@ public final class RouteSearch {
 		private final int straightAtWater;
 		private final double[] tracksToLookAt;
 		private final boolean exactEnd;
+		private final TrackClimb climb;
 		private boolean truncated;
 		private State arrival;
 
 		Search(LineBrief brief, SearchLimits limits, NodeBudget budget, HardPlaces hard, int[] startCell, int[] endCell,
-			int startHeading, int endHeading, int startStraight, boolean exactEnd) {
+			int startHeading, int endHeading, int startStraight, boolean exactEnd,
+			TrackClimb climb) {
+			this.climb = climb;
 			this.hard = hard;
 			this.startStraight = startStraight;
 			this.exactEnd = exactEnd;
@@ -242,9 +243,10 @@ public final class RouteSearch {
 
 		SearchResult run() {
 			PriorityQueue<Entry> open = new PriorityQueue<>();
-			State first = new State(startCell[0], startCell[1], startHeading, startStraight);
+			double height = climb.startsAt(cell(startCell[0], startCell[1]).groundY);
+			State first = new State(startCell[0], startCell[1], startHeading, startStraight, climb.layer(height));
 			best.put(first, 0.0);
-			open.add(new Entry(first, 0, heuristic(first), 0, false));
+			open.add(new Entry(first, height, 0, leastCost(first, height), 0, false));
 			while (!open.isEmpty()) {
 				Entry entry = open.poll();
 				if (entry.finished) {
@@ -256,11 +258,11 @@ public final class RouteSearch {
 				}
 				if (isEnd(entry.state)) {
 					int turn = turnSteps(entry.state.heading, endHeading);
-					if (turn > (exactEnd ? 0 : allowedTurn(entry.state))) {
+					if (turn > (exactEnd ? 0 : allowedTurn(entry.state)) || !climb.arrives(entry.height)) {
 						continue;
 					}
 					double total = entry.cost + TURN_COST * turn;
-					open.add(new Entry(entry.state, total, total, entry.length, true));
+					open.add(new Entry(entry.state, entry.height, total, total, entry.length, true));
 					continue;
 				}
 				if (best.size() > limits.maxNodes()) {
@@ -287,19 +289,30 @@ public final class RouteSearch {
 				boolean overWater = wetSteps.computeIfAbsent(new Step(from.cx, from.cz, heading),
 					key -> isOverWater(from.cx, from.cz, cx, cz));
 				int straight = step != 0 ? straightAfterTurn : Math.max(0, from.straightToGo - 1);
-				State to = new State(cx, cz, heading, overWater ? Math.max(straight, straightAtWater) : straight);
 				double distance = CELL * Math.sqrt(DX[heading] * DX[heading] + DZ[heading] * DZ[heading]);
-				double length = entry.length + distance;
-				if (length > limits.maxLength()) {
+				if (entry.length + distance > limits.maxLength()) {
 					truncated = true;
 					continue;
 				}
-				double cost = entry.cost + stepCost(from, to, distance, Math.abs(step), overWater);
-				if (cost < best.getOrDefault(to, Double.MAX_VALUE)) {
-					best.put(to, cost);
-					parent.put(to, from);
-					open.add(new Entry(to, cost, cost + heuristic(to), length, false));
+				for (double height : climb.heightsAfter(entry.height, cell(cx, cz).groundY, distance)) {
+					boolean isHigh = climb.needsABridge(height, cell(cx, cz).groundY);
+					boolean isBridge = overWater || isHigh;
+					if (isHigh && (height != entry.height || !isStraightAndLong(from, heading, Math.abs(step)))) {
+						continue;
+					}
+					State to = new State(cx, cz, heading, isBridge ? Math.max(straight, straightAtWater) : straight,
+						climb.layer(height));
+					visit(entry, to, height, distance, stepCost(entry, to, height, distance, Math.abs(step), isBridge), open);
 				}
+			}
+		}
+
+		private void visit(Entry from, State to, double height, double distance, double stepCost, PriorityQueue<Entry> open) {
+			double cost = from.cost + stepCost;
+			if (cost < best.getOrDefault(to, Double.MAX_VALUE)) {
+				best.put(to, cost);
+				parent.put(to, from.state);
+				open.add(new Entry(to, height, cost, cost + leastCost(to, height), from.length + distance, false));
 			}
 		}
 
@@ -325,21 +338,17 @@ public final class RouteSearch {
 				}));
 		}
 
-		private double stepCost(State from, State to, double distance, int turnSteps, boolean overWater) {
-			Cell a = cell(from.cx, from.cz);
-			Cell b = cell(to.cx, to.cz);
-			double rise = Math.abs(b.groundY - a.groundY);
-			double grade = rise / distance;
+		private boolean isStraightAndLong(State from, int heading, int turnSteps) {
+			boolean isTurning = turnSteps > 0 || from.straightToGo > straightAfterTurn + 1 - straightAtWater;
+			return heading % 2 == 0 && !isTurning;
+		}
+
+		private double stepCost(Entry from, State to, double height, double distance, int turnSteps, boolean isBridge) {
 			double cost = distance + TURN_COST * turnSteps
-				+ (lines.areIn(new ChunkKey(to.cx, to.cz)) ? OTHER_LINE_COST : 0);
-			if (grade > MAX_GRADE) {
-				cost += distance * SLOPE_WEIGHT * MAX_GRADE + (rise - MAX_GRADE * distance) * EARTHWORK_WEIGHT;
-			} else if (grade > FREE_GRADE) {
-				cost += distance * SLOPE_WEIGHT * grade;
-			}
-			if (overWater) {
-				boolean isTurning = turnSteps > 0 || from.straightToGo > straightAfterTurn + 1 - straightAtWater;
-				cost += RIVER_COST + (to.heading % 2 == 1 || isTurning ? NO_LEVEL_BRIDGE_COST : 0);
+				+ (lines.areIn(new ChunkKey(to.cx, to.cz)) ? OTHER_LINE_COST : 0)
+				+ climb.extraCost(from.height, height, cell(to.cx, to.cz).groundY, distance);
+			if (isBridge) {
+				cost += RIVER_COST + (isStraightAndLong(from.state, to.heading, turnSteps) ? 0 : NO_LEVEL_BRIDGE_COST);
 			}
 			return cost;
 		}
@@ -364,6 +373,10 @@ public final class RouteSearch {
 
 		private boolean isEnd(State state) {
 			return state.cx == endCell[0] && state.cz == endCell[1];
+		}
+
+		private double leastCost(State state, double height) {
+			return Math.max(heuristic(state), climb.leastTrack(height));
 		}
 
 		private double heuristic(State state) {

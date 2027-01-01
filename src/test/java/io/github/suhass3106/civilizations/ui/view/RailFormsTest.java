@@ -80,6 +80,13 @@ class RailFormsTest {
 	}
 
 	@Test
+	void anOfferTellsAboutTheWiderBridge() {
+		assertEquals(Optional.of("civilizations.rail.note.wider_bridge"),
+			RailForms.quoteNote(line(1, 2, EdgeStatus.QUOTED, 600, false),
+				new LineQuote(1, 0, 0, 0, 0, 1, Joints.NONE, 2)));
+	}
+
+	@Test
 	void quotePartsSkipZeros() {
 		assertEquals(List.of(new RailForms.QuotePart("civilizations.rail.part.track", 1648),
 				new RailForms.QuotePart("civilizations.rail.part.earthwork", 860)),

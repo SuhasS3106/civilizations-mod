@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 public final class RailEdge {
 	public static final int NONE = -1;
 	public static final int FIRST_TRACK = 0;
+	public static final int NARROWEST_BRIDGE = 1;
 	public static final double TRACK_GAP = 4;
 
 	public final int id;
@@ -36,6 +37,7 @@ public final class RailEdge {
 	public List<LineQuote> quotes = List.of();
 	public int tracks = 1;
 	public int laying;
+	public int bridgeTracks = NARROWEST_BRIDGE;
 	public int side = 1;
 	public int fromPlace = Gate.MIDDLE;
 	public int toPlace = Gate.MIDDLE;
@@ -118,8 +120,8 @@ public final class RailEdge {
 		return status == EdgeStatus.BLOCKED || status == EdgeStatus.ACTIVE && blockedAt != null;
 	}
 
-	public Optional<LineQuote> quote(int wantedTracks, boolean keepsTheBridge, long now) {
-		return quotes.stream().filter(offer -> offer.tracks() == wantedTracks && offer.keepsTheBridge() == keepsTheBridge
+	public Optional<LineQuote> quote(int wantedTracks, BridgeOffer bridge, long now) {
+		return quotes.stream().filter(offer -> offer.tracks() == wantedTracks && offer.bridge() == bridge
 			&& now < offer.expiresAt()).findFirst();
 	}
 
@@ -138,7 +140,13 @@ public final class RailEdge {
 	}
 
 	public double reach() {
-		return lanes().stream().mapToDouble(lane -> Math.abs(lane) * TRACK_GAP).max().orElse(0);
+		double ofTheTracks = lanes().stream().mapToDouble(lane -> Math.abs(lane) * TRACK_GAP).max().orElse(0);
+		return Math.max(ofTheTracks, (bridgeTracks - 1) * TRACK_GAP);
+	}
+
+	public List<Double> bridgeAcross(double s) {
+		return bridges.stream().noneMatch(span -> span.contains(s)) ? List.of()
+			: IntStream.range(FIRST_TRACK, bridgeTracks).mapToObj(track -> track * side * TRACK_GAP).toList();
 	}
 
 	private RailSpline throatFrom(RailSpline centre, int place) {
@@ -171,6 +179,7 @@ public final class RailEdge {
 		e.quotes = quotes;
 		e.tracks = tracks;
 		e.laying = laying;
+		e.bridgeTracks = bridgeTracks;
 		e.side = side;
 		e.fromPlace = fromPlace;
 		e.toPlace = toPlace;
@@ -206,6 +215,7 @@ public final class RailEdge {
 			&& cost == e.cost
 			&& tracks == e.tracks
 			&& laying == e.laying
+			&& bridgeTracks == e.bridgeTracks
 			&& side == e.side
 			&& fromPlace == e.fromPlace
 			&& toPlace == e.toPlace
@@ -222,7 +232,7 @@ public final class RailEdge {
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quotes, tracks, laying, side, fromPlace, toPlace, places, joints, jointsBefore,
+			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore,
 			ordered, sharedFrom);
 	}
 

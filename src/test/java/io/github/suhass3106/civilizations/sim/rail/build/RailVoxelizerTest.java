@@ -157,6 +157,16 @@ class RailVoxelizerTest {
 	}
 
 	@Test
+	void aSingleTrackCanHaveTheBridgeOfTwoTracks() {
+		RailEdge wider = wide(70, 1);
+		wider.bridges = cantileverEdge().bridges;
+		wider.bridgeTracks = 2;
+		RailEdge two = wide(70, 2);
+		two.bridges = wider.bridges;
+		assertEquals(after(two, FakeRailTerrain.flat(60)), after(wider, FakeRailTerrain.flat(60)));
+	}
+
+	@Test
 	void eachTrackStandsOnItsOwnGround() {
 		FakeRailTerrain slope = new FakeRailTerrain((x, z) -> z < 13 ? 64 : 58);
 		Map<Pos, String> blocks = after(wide(64, 3), slope);

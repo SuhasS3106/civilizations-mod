@@ -176,7 +176,8 @@ class RailCodecsTest {
 		edge.status = EdgeStatus.QUOTED;
 		Joints joints = new Joints(List.of(new Range(40, 160.5)));
 		edge.quotes = List.of(new LineQuote(1, 200, 30, 40, 5, 5000, Joints.NONE),
-			new LineQuote(2, 400, 60, 63, 9, 5000, joints));
+			new LineQuote(1, 400, 60, 63, 9, 5000, joints, 2));
+		edge.bridgeTracks = 2;
 		edge.ordered = Optional.of(edge.quotes.getLast());
 		edge.jointsBefore = new Joints(List.of(new Range(0, 20)));
 		edge.setJoints(joints);

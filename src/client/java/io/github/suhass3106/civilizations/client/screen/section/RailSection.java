@@ -260,8 +260,11 @@ public final class RailSection {
 		FlowLayout box = Sections.column(1);
 		FlowLayout offer = Sections.fixedRow(INNER - 20, 18, 6);
 		offer.child(Sections.button(Component.translatable("civilizations.rail.build_quote"), 40, 18,
-			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(),
-				quote.costs().keepsTheBridge() ? LineVerb.KEEP_THE_BRIDGE : LineVerb.BUILD, quote.costs().tracks()))));
+			() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), switch (quote.costs().bridge()) {
+				case AS_WIDE_AS_THE_TRACKS -> LineVerb.BUILD;
+				case OLD_BRIDGE -> LineVerb.KEEP_THE_BRIDGE;
+				case ROOM_FOR_ONE_MORE -> LineVerb.BUILD_A_WIDER_BRIDGE;
+			}, quote.costs().tracks()))));
 		offer.child(Sections.text(theme, "ink", "civilizations.rail.quote_detail", quote.costs().tracks(),
 			Math.round(line.length()), quote.costs().total()));
 		box.child(offer);

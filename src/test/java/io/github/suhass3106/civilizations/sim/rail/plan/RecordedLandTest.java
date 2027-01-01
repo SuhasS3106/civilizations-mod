@@ -27,7 +27,8 @@ class RecordedLandTest {
 			results.merge(result, 1, Integer::sum);
 		}
 		int fitted = results.getOrDefault("2 tracks", 0) + results.getOrDefault("1 tracks", 0);
-		int possible = LINES - results.getOrDefault(RouteSearch.NO_ROUTE, 0);
+		int possible = LINES - results.getOrDefault(RouteSearch.NO_ROUTE, 0)
+			- results.getOrDefault(Cliffs.IN_FRONT_OF_A_STATION, 0);
 		assertTrue(fitted >= possible * (1 - MOST_REFUSED), results.toString());
 		assertTrue(possible >= LINES * (1 - 2 * MOST_REFUSED), results.toString());
 	}

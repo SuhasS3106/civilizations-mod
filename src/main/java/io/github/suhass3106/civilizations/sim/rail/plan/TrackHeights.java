@@ -104,7 +104,15 @@ final class TrackHeights {
 		return EPSILON + 2 * mostClimbFromLevel(distance / 2);
 	}
 
+	static double steepestClimbFromLevel(double distance) {
+		return mostClimbFromLevel(distance, RailSplineFitter.MAX_GRADE, RailSplineFitter.MAX_GRADE_CHANGE_PER_BLOCK);
+	}
+
 	private double mostClimbFromLevel(double distance) {
+		return mostClimbFromLevel(distance, grade, change);
+	}
+
+	private static double mostClimbFromLevel(double distance, double grade, double change) {
 		double ramp = grade / change;
 		return distance < ramp ? change * distance * distance / 2 : grade * (distance - ramp / 2);
 	}

@@ -15,13 +15,14 @@ public final class LineSurvey {
 	private static final double[] OFFSET_SCALES = {1.0, 1.25, 1.5};
 	private static final double[] POSITIONS = {1.0 / 2, 1.0 / 3, 2.0 / 3};
 	private static final double[] LONGER_WAYS = {1.0, 1.1, 1.3};
+	private static final double[] CLIMBS = {0.12, 0.14};
 
 	private LineSurvey() {
 	}
 
 	private record Line(LineBrief brief, SearchLimits limits, NodeBudget budget, ToDoubleFunction<FitResult> cost) {
-		FitOutcome attempt(int runOut) {
-			return learning(hard -> RouteSearch.find(brief, limits, runOut, budget, hard));
+		FitOutcome attempt(int runOut, TrackClimb climb) {
+			return learning(hard -> RouteSearch.find(brief, limits, runOut, budget, hard, climb));
 		}
 
 		FitOutcome attemptVia(int[] via, int runOut) {
@@ -67,7 +68,7 @@ public final class LineSurvey {
 		Line line = new Line(brief, limits, new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()), cost);
 		FitOutcome.Unfit failure = null;
 		for (int runOut = RouteSearch.runOut(brief); runOut >= 1; runOut--) {
-			switch (line.attempt(runOut)) {
+			switch (line.attempt(runOut, TrackClimb.ON_THE_GROUND)) {
 				case FitOutcome.Fitted fitted -> {
 					return new Survey(fitted, "straight for " + runOut + " cells at each station");
 				}
@@ -86,7 +87,17 @@ public final class LineSurvey {
 				return new Survey(new FitOutcome.Fitted(detour), "detour, because of: " + failure.kind());
 			}
 		}
-		return new Survey(failure, "no detour fits");
+		Line climbing = new Line(brief, limits, new NodeBudget((long) BUDGET_FACTOR * limits.maxNodes()), cost);
+		for (double grade : CLIMBS) {
+			TrackClimb climb = new TrackClimb.WithGrade(brief.from().position().y(), brief.to().position().y(), grade);
+			for (int runOut = RouteSearch.runOut(brief); runOut >= 1; runOut--) {
+				if (climbing.attempt(runOut, climb) instanceof FitOutcome.Fitted fitted) {
+					return new Survey(fitted, "climb of " + grade + ", because of: " + failure.kind());
+				}
+			}
+		}
+		boolean isAtACliff = failure.kind() == FailureKind.NO_BRIDGE && Cliffs.areInFrontOfAStation(brief);
+		return new Survey(isAtACliff ? failure.because(Cliffs.IN_FRONT_OF_A_STATION) : failure, "no detour fits");
 	}
 
 	private static FitResult bestDetour(Line line, ToDoubleFunction<FitResult> cost, double needed) {

@@ -15,6 +15,10 @@ public sealed interface FitOutcome permits FitOutcome.Fitted, FitOutcome.Unfit {
 			this(kind, reason, tried, List.of());
 		}
 
+		Unfit because(String newReason) {
+			return new Unfit(kind, newReason, tried, withoutABridge);
+		}
+
 		Unfit failingAt(List<Vec3d> places) {
 			return new Unfit(kind, reason, tried, places);
 		}

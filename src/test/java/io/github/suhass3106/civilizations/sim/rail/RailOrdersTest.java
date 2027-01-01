@@ -107,9 +107,10 @@ class RailOrdersTest {
 	@Test
 	void theOldBridgeCanStayAndTheLineStaysOpen() {
 		RailEdge edge = bridgeWithTwoOffers();
-		assertEquals(List.of(false, true), edge.quotes.stream().map(LineQuote::keepsTheBridge).toList());
+		assertEquals(List.of(BridgeOffer.AS_WIDE_AS_THE_TRACKS, BridgeOffer.OLD_BRIDGE),
+			edge.quotes.stream().map(LineQuote::bridge).toList());
 		assertEquals(new RailOrders.Confirmed(100),
-			RailOrders.confirmWithTheOldBridge(state, edge.id, 2, SETTINGS, NOW));
+			RailOrders.confirm(state, edge.id, 2, BridgeOffer.OLD_BRIDGE, SETTINGS, NOW));
 		assertEquals(EdgeStatus.ACTIVE, edge.status);
 		assertEquals(OVER_THE_BRIDGE, edge.joints());
 	}
@@ -143,7 +144,7 @@ class RailOrdersTest {
 	@Test
 	void aStoppedUpgradeGivesTheOldJointsBack() {
 		RailEdge edge = bridgeWithTwoOffers();
-		RailOrders.confirmWithTheOldBridge(state, edge.id, 2, SETTINGS, NOW);
+		RailOrders.confirm(state, edge.id, 2, BridgeOffer.OLD_BRIDGE, SETTINGS, NOW);
 		RailOrders.cancel(state, edge.id);
 		assertEquals(Joints.NONE, edge.joints());
 	}
@@ -205,6 +206,45 @@ class RailOrdersTest {
 		offer(edge, 2);
 		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
 		assertEquals(EdgeStatus.BUILDING, edge.status);
+	}
+
+	private RailEdge lineWithAWiderBridge() {
+		station(1, 10, 3);
+		station(2, 11, 3);
+		int id = order();
+		FitResult line = new FitResult(fit(100, 0, 0).segments(),
+			List.of(new TrackWork(100, 0, 10, 0), new TrackWork(100, 0, 5, 0)), List.of(span(45, 55)));
+		RailOrders.planned(state, id, line, SETTINGS, NOW);
+		return state.rail.edge(id).orElseThrow();
+	}
+
+	@Test
+	void aSingleLineCanHaveAWiderBridgeFromTheStart() {
+		RailEdge edge = lineWithAWiderBridge();
+		assertEquals(List.of(BridgeOffer.AS_WIDE_AS_THE_TRACKS, BridgeOffer.ROOM_FOR_ONE_MORE,
+			BridgeOffer.AS_WIDE_AS_THE_TRACKS), edge.quotes.stream().map(LineQuote::bridge).toList());
+		LineQuote narrow = edge.quotes.getFirst();
+		LineQuote wider = edge.quotes.get(1);
+		assertEquals(narrow.track(), wider.track());
+		assertTrue(wider.bridges() > narrow.bridges());
+		assertEquals(new RailOrders.Confirmed(wider.total()),
+			RailOrders.confirm(state, edge.id, 1, BridgeOffer.ROOM_FOR_ONE_MORE, SETTINGS, NOW));
+		assertEquals(List.of(1, 2), List.of(edge.tracks, edge.bridgeTracks));
+	}
+
+	@Test
+	void theSecondTrackOnAWiderBridgePaysForNoBridgeAndTheLineStaysOpen() {
+		RailEdge edge = lineWithAWiderBridge();
+		RailOrders.confirm(state, edge.id, 1, BridgeOffer.ROOM_FOR_ONE_MORE, SETTINGS, NOW);
+		edge.status = EdgeStatus.ACTIVE;
+		TracksBeside survey = new TracksBeside(Collections.nCopies(2, new TrackWork(100, 0, 5, 0)),
+			new Joined(OVER_THE_BRIDGE, tracks(2)), Optional.empty());
+		assertTrue(RailOrders.offerTracks(state, edge.id, survey, SETTINGS, NOW));
+		assertEquals(List.of(BridgeOffer.AS_WIDE_AS_THE_TRACKS), edge.quotes.stream().map(LineQuote::bridge).toList());
+		assertEquals(0, edge.quotes.getFirst().bridges());
+		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
+		assertEquals(EdgeStatus.ACTIVE, edge.status);
+		assertEquals(1, edge.laying);
 	}
 
 	@Test

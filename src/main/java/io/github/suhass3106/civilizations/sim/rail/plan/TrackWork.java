@@ -24,6 +24,14 @@ public record TrackWork(double length, double earthwork, double bridgeLength, do
 		return tracks.stream().reduce(NONE, TrackWork::plus);
 	}
 
+	public TrackWork onlyBridges() {
+		return new TrackWork(0, 0, bridgeLength, cantileverLength);
+	}
+
+	public TrackWork withoutBridges() {
+		return new TrackWork(length, earthwork, 0, 0);
+	}
+
 	TrackWork minus(TrackWork other) {
 		return new TrackWork(length - other.length, earthwork - other.earthwork, bridgeLength - other.bridgeLength,
 			cantileverLength - other.cantileverLength);
