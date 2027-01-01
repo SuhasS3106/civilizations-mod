@@ -174,6 +174,14 @@ public class CivConfigModel {
 	public int flagPerSlotKing = 16;
 	@RangeConstraint(min = 1, max = 64)
 	public int flagPerSlotKingless = 64;
+	@RangeConstraint(min = 1, max = 1000)
+	public int lineGapDays = 10;
+	@RangeConstraint(min = 1, max = 1000)
+	public int goodsWaitDays = 3;
+	@RangeConstraint(min = 0, max = 1)
+	public double trackWaitShare = 0.25;
+	@RangeConstraint(min = -100, max = 100)
+	public int proposalRelation = 30;
 	@RangeConstraint(min = 1, max = 100000)
 	public int overlayMaxParticlesPerTick = 256;
 	@RangeConstraint(min = 1, max = 64)

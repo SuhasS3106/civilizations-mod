@@ -30,6 +30,10 @@ public final class KingAi {
 	}
 
 	public static List<KingOrder> decide(CivWorldState state, Kingdom kingdom, KingView view, long day) {
+		return decide(state, kingdom, view, day, KingdomSettings.defaults());
+	}
+
+	static List<KingOrder> decide(CivWorldState state, Kingdom kingdom, KingView view, long day, KingdomSettings settings) {
 		Optional<Village> capital = Villages.byId(state, kingdom.capitalId);
 		if (capital.isEmpty()) {
 			return List.of();
@@ -45,6 +49,7 @@ public final class KingAi {
 				.ifPresent(orders::add);
 		}
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
+		KingRail.order(state, kingdom, capital.get(), day, settings).ifPresent(orders::add);
 		KingTrade.order(capital.get(), KingResearch.metalOfTheGoal(state, kingdom, view.topics())).ifPresent(orders::add);
 		orders.addAll(KingTrade.goodOrders(capital.get()));
 		KingResearch.order(state, kingdom, view.topics()).ifPresent(orders::add);

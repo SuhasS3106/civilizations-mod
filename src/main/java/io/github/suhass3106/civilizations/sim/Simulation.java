@@ -202,7 +202,7 @@ public final class Simulation {
 				PortalLinks.daily(state, netherRoadSize.get());
 				Sieges.daily(state, topics.get(), config, tick);
 				SiegeSupply.daily(state, config, tick);
-				KingOrders.daily(state, day, config, kingdomSettings, topics.get(), landNews.get());
+				KingOrders.daily(state, day, config, kingdomSettings, topics.get(), landNews.get(), railSettings);
 				for (Kingdom k : sortedKingdoms) {
 					Revolt.daily(state, k);
 				}

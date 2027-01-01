@@ -29,4 +29,10 @@ public sealed interface KingOrder {
 
 	record Research(String topicId) implements KingOrder {
 	}
+
+	record Survey(int from, int to) implements KingOrder {
+	}
+
+	record BuildLine(int edgeId, int tracks) implements KingOrder {
+	}
 }

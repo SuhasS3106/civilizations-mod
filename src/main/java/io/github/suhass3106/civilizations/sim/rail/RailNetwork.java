@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 public final class RailNetwork {
 	public final List<RailNode> nodes = new ArrayList<>();
 	public final List<RailEdge> edges = new ArrayList<>();
+	public final List<Integer> surveys = new ArrayList<>();
 	public final Map<Integer, Set<Pos>> reservedByNode = new TreeMap<>();
 	public final List<RailEdge> retiredThroats = new ArrayList<>();
 	public final List<TrainState> trains = new ArrayList<>();

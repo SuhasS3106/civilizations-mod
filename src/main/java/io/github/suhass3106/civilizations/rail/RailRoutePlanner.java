@@ -77,6 +77,10 @@ public final class RailRoutePlanner {
 		CivServer civ = CivServer.get(server);
 		CivWorldState state = civ.state();
 		List<RailEdge> expired = RailOrders.expireQuotes(state, state.lastTick);
+		for (int id : state.rail.surveys) {
+			submit(server, civ, id);
+		}
+		state.rail.surveys.clear();
 		if (expired.isEmpty()) {
 			return;
 		}

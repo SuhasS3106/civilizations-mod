@@ -9,6 +9,8 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Comparator;
@@ -27,19 +29,24 @@ public final class KingOrders {
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
 			TopicTree topics, LandNews news) {
+		daily(state, day, config, settings, topics, news, RailSettings.defaults());
+	}
+
+	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
+			TopicTree topics, LandNews news, RailSettings rail) {
 		state.villages.stream().filter(v -> v.need != null && v.need.fromTheKing).forEach(v -> v.need = null);
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
 			.filter(k -> !k.playerRuled())
 			.forEach(k -> {
 				KingSupply.daily(state, k);
-				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics), day)
-					.forEach(order -> apply(state, k, order, day, settings, topics));
+				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics), day, settings)
+					.forEach(order -> apply(state, k, order, day, settings, topics, rail));
 			});
 	}
 
 	private static void apply(CivWorldState state, Kingdom kingdom, KingOrder order, long day,
-			KingdomSettings settings, TopicTree topics) {
+			KingdomSettings settings, TopicTree topics, RailSettings rail) {
 		if (order instanceof KingOrder.SetTax tax) {
 			Villages.byId(state, tax.villageId()).ifPresent(v -> v.taxRate = tax.rate());
 		} else if (order instanceof KingOrder.SetTargets work) {
@@ -65,6 +72,14 @@ public final class KingOrders {
 					KingTrade.tradeGood(state, kingdom, v, purchase.good(), maxAmount, purchase.unitPrice());
 				}
 			});
+		} else if (order instanceof KingOrder.Survey survey) {
+			if (RailOrders.orderBetween(state, kingdom.capitalId, survey.from(), survey.to()) instanceof RailOrders.Ordered line) {
+				state.rail.surveys.add(line.edgeId());
+			}
+		} else if (order instanceof KingOrder.BuildLine line) {
+			if (RailOrders.confirm(state, line.edgeId(), line.tracks(), rail, state.lastTick) instanceof RailOrders.Confirmed) {
+				kingdom.lastLineDay = day;
+			}
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());
 		}

@@ -41,6 +41,13 @@ public final class RailOrders {
 	}
 
 	public static OrderResult order(CivWorldState state, int villageId, int fromNode, int toNode) {
+		if (Villages.byId(state, villageId).filter(v -> Kingdoms.playerRules(state, v)).isEmpty()) {
+			return new Refused("The village is not ruled");
+		}
+		return plan(state, villageId, fromNode, toNode);
+	}
+
+	private static OrderResult plan(CivWorldState state, int villageId, int fromNode, int toNode) {
 		RailNetwork network = state.rail;
 		Optional<RailNode> from = network.node(fromNode);
 		Optional<RailNode> to = network.node(toNode);
@@ -52,10 +59,6 @@ public final class RailOrders {
 		}
 		if (from.get().stationBuildingId() == RailNode.NO_STATION || to.get().stationBuildingId() == RailNode.NO_STATION) {
 			return new Refused("A line can connect only nodes with a station");
-		}
-		Optional<Village> owner = Villages.byId(state, villageId);
-		if (owner.isEmpty() || !Kingdoms.playerRules(state, owner.get())) {
-			return new Refused("The village is not ruled");
 		}
 		if (!sameKingdom(state, villageId, from.get().villageId(), to.get().villageId())) {
 			return new Refused("A line can connect only stations of one kingdom");
@@ -103,7 +106,7 @@ public final class RailOrders {
 		NodePair best = pairs.stream()
 			.min(Comparator.comparingInt(NodePair::busy).thenComparingDouble(NodePair::distance))
 			.orElseThrow();
-		return order(state, ownerVillageId, best.from(), best.to());
+		return plan(state, ownerVillageId, best.from(), best.to());
 	}
 
 	private record NodePair(int from, int to, int busy, double distance) {

@@ -185,6 +185,10 @@ public final class GrowthService {
 	static String run(ServerLevel level, Village village, boolean atOnce) {
 		CivServer civ = CivServer.get(level.getServer());
 		Need need = village.need;
+		if (need == Need.WANTED_BUILDING && Building.TRAIN_STATION.equals(village.wantedBuilding)) {
+			return OutpostService.station(level, civ, village) ? finish(village, "ordered " + Building.TRAIN_STATION)
+				: "waiting for a station site or funds";
+		}
 		if (FortService.goesOn(village) && WorldRoads.isScanAreaLoaded(level, village)) {
 			return FortService.runNow(level, village);
 		}

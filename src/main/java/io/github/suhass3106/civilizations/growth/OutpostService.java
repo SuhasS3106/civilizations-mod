@@ -1,6 +1,12 @@
 package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
+import io.github.suhass3106.civilizations.construction.PlacementService;
+import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import java.util.HashSet;
 import io.github.suhass3106.civilizations.construction.WorldRoads;
 import io.github.suhass3106.civilizations.construction.WorldTerrain;
 import io.github.suhass3106.civilizations.sim.Pos;
@@ -91,13 +97,41 @@ public final class OutpostService {
 		return Cost.canPayAll(definition.levels().getFirst().cost(), payer);
 	}
 
+	static boolean station(ServerLevel level, CivServer civ, Village place) {
+		if (Stations.isBuiltOrOrdered(place) || !place.constructionQueue.isEmpty()) {
+			return false;
+		}
+		return civ.definitions().get(Building.TRAIN_STATION).filter(definition -> hasTemplate(civ, definition))
+			.flatMap(definition -> Claims.payer(civ.state(), place).map(payer -> {
+				KingSupply.payForTheWishOfTheKing(civ.state(), payer, definition.levels().getFirst().cost(), civ.config());
+				return canPay(payer, definition) && order(level, civ, place, payer, definition);
+			})).orElse(false);
+	}
+
 	private static boolean order(ServerLevel level, CivServer civ, Village outpost, Village payer,
 			BuildingDefinition definition) {
 		LevelDefinition first = definition.levels().getFirst();
-		Set<Pos> network = civ.roads().network(level, outpost);
-		Optional<SiteSearch.Site> found = SiteSearch.find(outpost, payer, first, definition.buffer(),
+		Village search = outpost;
+		if (definition.isStation()) {
+			search = outpost.copy();
+			search.buildRadius = definition.reach(outpost, civ.config());
+			if (WorldRoads.loadScanArea(level, search)) {
+				return false;
+			}
+		}
+		Set<Pos> network = civ.roads().network(level, search);
+		Optional<SiteSearch.Site> found = SiteSearch.find(search, payer, first, definition.buffer(),
 			GrowthService.rotations(civ, first), network, civ.config().growthSiteTries(), civ.state().villages,
-			civ.state().rail);
+			civ.state().rail, Set.of(), (site, template) -> {
+				if (definition.isStation()) {
+					Set<Pos> throat = new HashSet<>();
+					PlacementService.stationThroatStrips(civ, definition, site.rotation(), site.origin()).forEach(throat::addAll);
+					if (!PlacementValidator.validateThroat(outpost, civ.state().villages, civ.state().rail, throat).isEmpty()) {
+						return Optional.empty();
+					}
+				}
+				return Optional.of(site);
+			});
 		if (found.isEmpty()) {
 			return false;
 		}

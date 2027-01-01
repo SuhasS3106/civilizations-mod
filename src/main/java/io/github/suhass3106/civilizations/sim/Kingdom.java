@@ -34,6 +34,7 @@ public final class Kingdom {
 	public final Set<PlayerRef> exiles = new HashSet<>();
 	public Personality personality = Personality.DEFENSIVE;
 	public long lastFlagDay = Long.MIN_VALUE / 2;
+	public long lastLineDay = Long.MIN_VALUE / 2;
 	public final Set<String> heldCells = new HashSet<>();
 	public int unrestDays;
 	public final List<String> pendingNotices = new ArrayList<>();
@@ -72,6 +73,7 @@ public final class Kingdom {
 		k.exiles.addAll(exiles);
 		k.personality = personality;
 		k.lastFlagDay = lastFlagDay;
+		k.lastLineDay = lastLineDay;
 		k.heldCells.addAll(heldCells);
 		k.unrestDays = unrestDays;
 		k.pendingNotices.addAll(pendingNotices);
@@ -104,6 +106,7 @@ public final class Kingdom {
 			&& exiles.equals(k.exiles)
 			&& personality == k.personality
 			&& lastFlagDay == k.lastFlagDay
+			&& lastLineDay == k.lastLineDay
 			&& heldCells.equals(k.heldCells)
 			&& unrestDays == k.unrestDays
 			&& pendingNotices.equals(k.pendingNotices)
