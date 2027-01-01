@@ -106,7 +106,7 @@ class TrafficStormTest {
 	private static void giveStops(RailScene scene, TrainState train, Random random, int stations) {
 		for (int i = 0; i < 6; i++) {
 			List<Integer> stops = random.ints(2 + random.nextInt(3), 1, stations + 1).boxed().toList();
-			if (TrainDispatch.setStops(scene.network, train, stops).isEmpty()) {
+			if (TrainDispatch.setStops(scene.state, train, stops).isEmpty()) {
 				return;
 			}
 		}

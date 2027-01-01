@@ -11,6 +11,8 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.TestDefinitions;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.world.SettlementPlan.Plot;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +45,21 @@ class StationsTest {
 		assertEquals(Set.of(Stop.GOODS, Stop.ARMY), Stations.stops(base, 4));
 		assertFalse(Stations.has(base, Stop.PASSENGERS));
 		assertTrue(Stations.has(base, Stop.ARMY));
+	}
+
+	@Test
+	void aDepotAcceptsWagonsAndRefusesPassengerCoaches() {
+		RailScene scene = new RailScene();
+		int a = scene.station(0, 0, 2);
+		int b = scene.station(500, 0, 2);
+		var depot = scene.state.villages.getLast();
+		depot.buildings.add(new Building(1, RAIL_DEPOT, 1, depot.centre, 0, Set.of(), 0, 0));
+		depot.buildingEffects.put(1, effects(RAIL_DEPOT, 1));
+		RailEdge line = scene.line(a, b);
+		assertTrue(TrainDispatch.buy(scene.state, a, line.id, List.of(CarKind.LOCOMOTIVE, CarKind.COACH))
+			instanceof TrainDispatch.Refused);
+		assertTrue(TrainDispatch.buy(scene.state, a, line.id, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON))
+			instanceof TrainDispatch.Bought);
 	}
 
 	@Test

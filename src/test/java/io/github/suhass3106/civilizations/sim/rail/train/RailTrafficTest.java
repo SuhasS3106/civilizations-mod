@@ -44,7 +44,7 @@ class RailTrafficTest {
 	}
 
 	private void stops(TrainState train, Integer... stops) {
-		assertEquals(Optional.empty(), TrainDispatch.setStops(scene.network, train, List.of(stops)));
+		assertEquals(Optional.empty(), TrainDispatch.setStops(scene.state, train, List.of(stops)));
 	}
 
 	private boolean moves(TrainState train) {
@@ -304,7 +304,7 @@ class RailTrafficTest {
 		int c = scene.station(2000, 0, 1);
 		TrainState first = scene.train(a, scene.line(a, b));
 		scene.train(b, scene.line(b, c));
-		assertTrue(TrainDispatch.setStops(scene.network, first, List.of(a, c)).isPresent());
+		assertTrue(TrainDispatch.setStops(scene.state, first, List.of(a, c)).isPresent());
 	}
 
 	@Test
@@ -314,7 +314,7 @@ class RailTrafficTest {
 		int c = scene.station(3000, 0, 1);
 		int d = scene.station(4000, 0, 1);
 		scene.line(c, d);
-		assertTrue(TrainDispatch.setStops(scene.network, train, List.of(c, d)).isPresent());
+		assertTrue(TrainDispatch.setStops(scene.state, train, List.of(c, d)).isPresent());
 	}
 
 	@Test

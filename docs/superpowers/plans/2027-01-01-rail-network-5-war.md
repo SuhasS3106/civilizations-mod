@@ -49,8 +49,8 @@
 
 **Files:** Depot model, StationRail and station tests. Requires Stations.
 
-- [ ] Test two tracks and gates, goods and army use, and refusal of passengers.
-- [ ] Commit: `feat(rail): connect the two tracks of a town depot`
+- [x] Test two tracks and gates, goods and army use, and refusal of passengers.
+- [x] Commit: `feat(rail): connect the two tracks of a town depot`
 
 ### Task 5: Troop trains
 

@@ -157,7 +157,7 @@ public final class RailRequests {
 			if (train.isEmpty() || !request.stops().stream().allMatch(stop -> inRealm(state, village, stop))) {
 				return BuildActions.fail("civilizations.message.rail_not_yours");
 			}
-			return TrainDispatch.setStops(state.rail, train.get(), request.stops()).map(RailRequests::refused)
+			return TrainDispatch.setStops(state, train.get(), request.stops()).map(RailRequests::refused)
 				.orElseGet(() -> BuildActions.done("civilizations.message.train_stops_set"));
 		});
 	}

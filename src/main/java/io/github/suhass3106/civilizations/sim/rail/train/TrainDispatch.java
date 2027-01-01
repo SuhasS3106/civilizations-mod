@@ -12,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.rail.RailPaths.Leg;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Section;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic.Clearance;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +58,9 @@ public final class TrainDispatch {
 			return new Refused("The line is not finished or not owned by this village");
 		}
 		RailEdge main = found.get();
+		if (refusesCoaches(state, cars, List.of(network.villageOf(main.fromNode), network.villageOf(main.toNode)))) {
+			return new Refused("A passenger train needs a passenger station at each stop");
+		}
 		if (cars.isEmpty() || cars.get(0) != CarKind.LOCOMOTIVE || cars.stream().filter(c -> c == CarKind.LOCOMOTIVE).count() != 1) {
 			return new Refused("A train needs exactly one locomotive, at the front");
 		}
@@ -156,7 +161,16 @@ public final class TrainDispatch {
 		faceNextLine(network, train);
 	}
 
-	public static Optional<String> setStops(RailNetwork network, TrainState train, List<Integer> stops) {
+	private static boolean refusesCoaches(CivWorldState state, List<CarKind> cars, List<Integer> stops) {
+		return cars.contains(CarKind.COACH) && stops.stream().flatMap(id -> Villages.byId(state, id).stream())
+			.anyMatch(town -> !Stations.in(town).isEmpty() && !Stations.has(town, Stop.PASSENGERS));
+	}
+
+	public static Optional<String> setStops(CivWorldState state, TrainState train, List<Integer> stops) {
+		RailNetwork network = state.rail;
+		if (refusesCoaches(state, train.cars, stops)) {
+			return Optional.of("A passenger train needs a passenger station at each stop");
+		}
 		Optional<String> refusal = Service.refusal(network, stops);
 		if (refusal.isPresent()) {
 			return refusal;

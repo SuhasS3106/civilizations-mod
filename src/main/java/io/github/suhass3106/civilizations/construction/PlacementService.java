@@ -1,7 +1,7 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.rail.StationRail;
+import io.github.suhass3106.civilizations.rail.StationPorts;
 import io.github.suhass3106.civilizations.realm.CampClaims;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -202,15 +202,10 @@ public final class PlacementService {
 
 	private static List<Set<Pos>> stationThroatStrips(CivServer civ, BuildingDefinition definition, int rotation,
 			BlockPos origin) {
-		return definition.level(StationRail.NODE_LEVEL)
-			.map(LevelDefinition::template)
-			.flatMap(id -> civ.templates().get(id, rotation))
-			.map(t -> StationGeometry.worldPorts(t.trackPorts(), Positions.toPos(origin)))
-			.map(ports -> StationGeometry.junctions(ports).stream()
-				.map(junction -> StationGeometry.reservedColumns(ports, junction))
-				.filter(strip -> !strip.isEmpty())
-				.toList())
-			.orElse(List.of());
+		var ports = StationPorts.gate(civ, definition, rotation, Positions.toPos(origin));
+		return StationGeometry.junctions(ports).stream()
+			.map(junction -> StationGeometry.reservedColumns(ports, junction))
+			.filter(strip -> !strip.isEmpty()).toList();
 	}
 
 

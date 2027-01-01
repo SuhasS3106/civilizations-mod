@@ -22,6 +22,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which sections does an armoured train hold, and is the signal in front of it red? | `sim/rail/train/CraftSections` `update`, `retain`, `limit` | A negative key in `sectionHolder` in a different class |
 | Is an armoured train on this line? | `sim/rail/RailNetwork` `isHeldByACraft` | A comparison of a holder with 0 |
 | Which free track of a station can a train use? | `sim/rail/train/RailRules` `freePlatform`, `freeTrackToPass` | A filter on the tracks of a node |
+| Which ports set the gate and its reserve? | `rail/StationPorts` `gate` | A fixed station level |
 | Which kingdom can use a line after a capture? Can builders repair it? | `sim/rail/RailMaintenance` `capture`, `checkLand`, `safe` and `sim/rail/RailEdge` `open` | A second check of the land or nearby soldiers |
 | Where is track broken? How far can a train go? | `sim/rail/RailMaintenance` `hit`, `sim/rail/train/Lookahead` `gap` | A second search for a hit on a curve |
 | How far along a line is this place? | `sim/rail/RailSpline` `distanceNear` | A loop with `sampleAt` |
