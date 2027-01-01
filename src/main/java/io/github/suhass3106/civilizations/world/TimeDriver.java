@@ -7,7 +7,6 @@ import io.github.suhass3106.civilizations.military.news.WireSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 
 public final class TimeDriver {
@@ -34,8 +33,7 @@ public final class TimeDriver {
 			WireSync.send(server.overworld(), TelegraphPoles.placeLoaded(server.overworld(), state));
 		}
 		if (TickSlot.RAIL_REPAIR.isDue(server.getTickCount(), RAIL_REPAIR_INTERVAL)
-				&& RailMaintenance.repairBrokenBeds(state,
-					pos -> server.overworld().isLoaded(new BlockPos(pos.x(), pos.y(), pos.z()))) > 0) {
+				&& RailMaintenance.repairBrokenBeds(state) > 0) {
 			civ.markDirty();
 		}
 		if (state.lastTick != before) {

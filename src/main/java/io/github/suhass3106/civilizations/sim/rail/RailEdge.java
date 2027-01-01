@@ -28,6 +28,7 @@ public final class RailEdge {
 	public final Map<Integer, Double> stampedTo = new TreeMap<>();
 	public Pos blockedAt;
 	public final List<Double> gaps = new ArrayList<>();
+	public final List<Double> changedBeds = new ArrayList<>();
 	public int stationVillageId = NONE;
 	public int stationBuildingId = NONE;
 	public int stationLevel = NONE;

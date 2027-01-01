@@ -35,8 +35,8 @@
 
 **Files:** RailMaintenance, TimeDriver, RailConstructionService and bridge game tests.
 
-- [ ] Test an enemy near the gap, departure of the enemy, repair of bridge blocks and a construction obstacle.
-- [ ] Commit: `feat(rail): repair track and bridges when enemies leave`
+- [x] Test an enemy near the gap, departure of the enemy, repair of bridge blocks and a construction obstacle.
+- [x] Commit: `feat(rail): repair track and bridges when enemies leave`
 
 ### Task 3: Capture
 

@@ -80,6 +80,24 @@ public final class RailVoxelizer {
 		return new VoxelResult(plan.items(), Optional.empty());
 	}
 
+	public static List<WorkItem> repair(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain,
+			RailSettings settings, Predicate<Pos> kept) {
+		if (edge.bridges.stream().noneMatch(span -> span.sStart() <= s1 && span.sEnd() >= s0)) {
+			return bedOnly(edge, chunk, s0, s1, terrain).stream().filter(item -> !kept.test(item.pos())).toList();
+		}
+		Plan plan = new Plan(terrain, Set.of(), edge.bridges, kept);
+		for (Column column : RailColumns.of(edge, chunk, s0, s1, terrain)) {
+			if (edge.bridges.stream().anyMatch(span -> span.contains(column.s()))) {
+				plan.column(column, settings.maxPierHeight());
+			} else if (column.isInTheBed()) {
+				plan.slice = plan.slices.computeIfAbsent((int) Math.floor(column.s()), k -> new Slice());
+				bed(column).forEach((pos, block) -> plan.place(Stage.BED, pos, block));
+			}
+		}
+		plan.slices.values().forEach(slice -> slice.clears.clear());
+		return plan.items();
+	}
+
 	public static List<WorkItem> bedOnly(RailEdge edge, ChunkKey chunk, double s0, double s1, RailTerrain terrain) {
 		List<WorkItem> items = new ArrayList<>();
 		for (Column column : centreColumns(edge, chunk, s0, s1, terrain)) {

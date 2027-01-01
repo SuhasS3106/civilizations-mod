@@ -1,15 +1,14 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
-import java.util.function.Predicate;
 
 public final class RailMaintenance {
 	public static final double GAP_RADIUS = 3;
+	private static final double ENEMY_REACH = 32;
 
 	private RailMaintenance() {
 	}
@@ -34,34 +33,33 @@ public final class RailMaintenance {
 			double s = edge.spline().distanceNear(at);
 			if (edge.gaps.stream().noneMatch(gap -> Math.abs(gap - s) < GAP_RADIUS)) {
 				edge.gaps.add(s);
+				edge.changedBeds.add(s);
 				changed = true;
 			}
 		}
 		return changed;
 	}
 
-	public static int repairBrokenBeds(CivWorldState state, Predicate<Pos> isLoaded) {
+	public static int repairBrokenBeds(CivWorldState state) {
 		int repaired = 0;
 		for (RailEdge edge : state.rail.edges) {
-			if (edge.status == EdgeStatus.BLOCKED && isEdgeLoaded(edge, isLoaded)) {
-				edge.status = EdgeStatus.ACTIVE;
-				edge.blockedAt = null;
-				repaired++;
+			for (int i = edge.gaps.size() - 1; i >= 0; i--) {
+				double s = edge.gaps.get(i);
+				if (safe(state, edge, s)) {
+					edge.changedBeds.add(edge.gaps.remove(i));
+					repaired++;
+				}
 			}
 		}
 		return repaired;
 	}
 
-	private static boolean isEdgeLoaded(RailEdge edge, Predicate<Pos> isLoaded) {
-		if (edge.blockedAt != null) {
-			return isLoaded.test(edge.blockedAt);
-		}
-		if (!edge.segments.isEmpty()) {
-			Vec3d start = edge.segments.getFirst().p0();
-			return isLoaded.test(new Pos((int) Math.floor(start.x()), (int) Math.floor(start.y()),
-				(int) Math.floor(start.z())));
-		}
-		return false;
+	public static boolean safe(CivWorldState state, RailEdge edge, double s) {
+		Vec3d at = edge.spline().sampleAt(s);
+		return state.military.armies.stream()
+			.filter(army -> Wars.isAtWarWithOwner(state, army.kingdomId, edge.ownerVillageId))
+			.flatMap(army -> Armies.soldiers(army).stream())
+			.noneMatch(soldier -> soldier.isAlive() && soldier.position.subtract(at).length() <= ENEMY_REACH);
 	}
 
 	public static boolean migrateIfNeeded(CivWorldState state) {
