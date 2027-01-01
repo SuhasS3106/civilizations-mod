@@ -1,5 +1,7 @@
 # 0027 Fixed junction nodes and throat edges
 
+[ADR 0126](0126-lanes-tracks-and-gates.md) replaces the single point of a node with a gate of 5 places.
+
 ## Context
 
 A train station has 5 levels. An upgrade moves the track rows and widens the footprint from 17 to 53 blocks. A main line that connects directly to a platform track would break at each upgrade.

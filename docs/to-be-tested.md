@@ -1168,3 +1168,11 @@ Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.
 - [ ] Stand between two trains in a level 5 station. Expected: the trains do not touch each other or a platform.
 - [ ] Build two lines from the same side of one station. Expected: each line has its own track at the station, with a gap between the two. The rails go in a smooth curve to each platform.
 - [ ] Open the stops screen of a train and select stops that no line connects to the train. Expected: a red message, and the stops do not change.
+- [ ] Order a line from a station on a mountain to a station in a valley. Expected: the line goes down in long curves. It does not hang in the air, and it has no steep place. Tell the agent if the way is too long or looks bad.
+- [ ] Put a station at the edge of a high cliff, with its tracks toward the cliff. Order a line. Expected: the line is refused, and the news on the Realm page tells that the ground drops too steeply.
+- [ ] Order a line across a river between two stations of level 3. Expected: the Rail panel shows one track, one track with a wider bridge, and two tracks, each with a price.
+- [ ] Build the offer with the wider bridge. Then press More tracks. Expected: the second track has no price for a bridge, trains continue to use the line, and the new track goes over the same bridge.
+- [ ] Add a track to a line with a narrow bridge. Expected: two offers. One closes the line for a wide bridge. The other keeps the bridge, and one train at a time goes over it.
+- [ ] Build a single line of more than 1,600 blocks and put two trains on it. Expected: a second track is beside the line at some places, and the trains pass each other there.
+- [ ] Order a line whose way meets an old line. Expected: it crosses flat, on a bridge or in a tunnel. The old line is not damaged, and no train hits a different train there.
+- [ ] Order a line to a station near an old line. Expected: if a branch is cheaper, the offer tells that the line joins a line that is already there.

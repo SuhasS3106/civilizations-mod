@@ -225,11 +225,16 @@
 
 ### Task 11: Screen and commands
 
-- [ ] The order card shows the price of each number of tracks and the wider bridge. The line card shows the tracks, the next station upgrade that gives a track, and the upgrade button.
-- [ ] Commit: `feat(rail): the player selects the number of tracks`
+- [x] The order card shows the price of each number of tracks and the wider bridge. The line card shows the tracks, the next station upgrade that gives a track, and the upgrade button.
+- [x] Commit: `feat(rail): the player selects the number of tracks`
+
+**Decisions:**
+- A single line with a bridge has one more offer: a bridge with room for two tracks. The verb is `BUILD_A_WIDER_BRIDGE`.
+- A second search (`TrackClimb.WithGrade`) finds ways from mountains. It starts only if the quick search fails.
+- **A changed test.** `RecordedLandTest` no longer counts a station at a cliff as an error of the planner. It counts as a line that is not possible, the same as a line with no way over land. The limits of 10 % and 48 lines stay.
 
 ### Task 12: Records
 
-- [ ] ADR 0126 (lanes, tracks and gates; replaces the single node of ADR 0027), ADR 0127 (passing places, junctions and crossings), `docs/owners.md`, `docs/to-be-tested.md`.
+- [x] ADR 0126 (lanes, tracks and gates; replaces the single node of ADR 0027), ADR 0127 (passing places, junctions and crossings), `docs/owners.md`, `docs/to-be-tested.md`.
 - [ ] Run `check`, all game tests and the world checks.
 - [ ] Commit: `docs(rail): decision records, owners and the test list of step 3`
