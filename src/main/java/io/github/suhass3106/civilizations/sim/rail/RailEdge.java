@@ -3,7 +3,6 @@ package io.github.suhass3106.civilizations.sim.rail;
 import io.github.suhass3106.civilizations.sim.Pos;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,7 +30,7 @@ public final class RailEdge {
 	public final List<Double> gaps = new ArrayList<>();
 	public final List<Double> changedBeds = new ArrayList<>();
 	public boolean divided;
-	public final Map<ChunkKey, Integer> landOwners = new HashMap<>();
+	public final List<Integer> landOwners = new ArrayList<>();
 	public int stationVillageId = NONE;
 	public int stationBuildingId = NONE;
 	public int stationLevel = NONE;
@@ -183,7 +182,8 @@ public final class RailEdge {
 		e.blockedAt = blockedAt;
 		e.gaps.addAll(gaps);
 		e.divided = divided;
-		e.landOwners.putAll(landOwners);
+		e.landOwners.addAll(landOwners);
+		e.changedBeds.addAll(changedBeds);
 		e.stationVillageId = stationVillageId;
 		e.stationBuildingId = stationBuildingId;
 		e.stationLevel = stationLevel;
@@ -224,6 +224,8 @@ public final class RailEdge {
 			&& Objects.equals(blockedAt, e.blockedAt)
 			&& gaps.equals(e.gaps)
 			&& divided == e.divided
+			&& landOwners.equals(e.landOwners)
+			&& changedBeds.equals(e.changedBeds)
 			&& stationVillageId == e.stationVillageId
 			&& stationBuildingId == e.stationBuildingId
 			&& stationLevel == e.stationLevel
@@ -250,7 +252,7 @@ public final class RailEdge {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, gaps, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
 			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore, divided,
-			ordered, sharedFrom);
+			ordered, sharedFrom, landOwners, changedBeds);
 	}
 
 	public boolean isABranch() {

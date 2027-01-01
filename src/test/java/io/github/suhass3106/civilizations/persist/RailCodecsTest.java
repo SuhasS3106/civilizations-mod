@@ -132,11 +132,15 @@ class RailCodecsTest {
 		edge.places = List.of(-1, 0, 2);
 		edge.gaps.addAll(List.of(4.0, 13.0));
 		edge.divided = true;
+		edge.landOwners.add(2);
+		edge.changedBeds.add(4.0);
 		n.edges.add(edge);
 		RailEdge read = roundTrip(NbtOps.INSTANCE, n).edges.getFirst();
 		assertEquals(List.of(-1, 0, 2), read.places);
 		assertEquals(edge.gaps, read.gaps);
 		assertEquals(edge.divided, read.divided);
+		assertEquals(edge.landOwners, read.landOwners);
+		assertEquals(edge.changedBeds, read.changedBeds);
 		assertEquals(2, read.fromPlace);
 		assertEquals(-2, read.toPlace);
 		assertEquals(3, read.tracks);

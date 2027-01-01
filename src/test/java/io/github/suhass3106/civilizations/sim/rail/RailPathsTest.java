@@ -101,7 +101,7 @@ class RailPathsTest {
 		Occupation.capture(state, TopicTree.EMPTY, winner, last, 1);
 		RailMaintenance.checkLand(state, chunk -> chunk.equals(middle) ? former.id : winner.id);
 		assertFalse(RailPaths.reachable(scene.network, a, b));
-		assertEquals(former.id, line.landOwners.get(middle));
+		assertEquals(List.of(former.id, winner.id), line.landOwners);
 		var route = List.of(new DirectedEdge(line.id, false, 0));
 		RouteChain chain = new RouteChain(List.of(line.spline()), List.of(false));
 		assertEquals(100, Lookahead.gap(scene.network, route, chain, 100));

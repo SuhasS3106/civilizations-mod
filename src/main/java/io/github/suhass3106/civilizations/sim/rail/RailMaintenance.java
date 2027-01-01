@@ -37,9 +37,10 @@ public final class RailMaintenance {
 			int to = state.rail.villageOf(edge.toNode);
 			Kingdom kingdom = Kingdoms.of(state, from).orElse(null);
 			boolean together = kingdom != null && kingdom.villageIds.contains(to);
+			edge.landOwners.clear();
 			for (ChunkSpan span : edge.chunkIndex) {
 				int id = holder.applyAsInt(span.chunk());
-				edge.landOwners.put(span.chunk(), id);
+				edge.landOwners.add(id);
 				together &= kingdom != null && id == kingdom.id;
 			}
 			if (together) {
@@ -58,8 +59,15 @@ public final class RailMaintenance {
 		}
 		Pos block = Pos.containing(at);
 		ChunkKey chunk = ChunkKey.ofBlock(block.x(), block.z());
-		return Kingdoms.byId(state, edge.landOwners.getOrDefault(chunk, RailEdge.NONE))
-			.map(kingdom -> kingdom.capitalId).orElse(RailEdge.NONE);
+		if (edge.landOwners.size() == edge.chunkIndex.size()) {
+			for (int i = 0; i < edge.chunkIndex.size(); i++) {
+				if (edge.chunkIndex.get(i).chunk().equals(chunk)) {
+					return Kingdoms.byId(state, edge.landOwners.get(i))
+						.map(kingdom -> kingdom.capitalId).orElse(RailEdge.NONE);
+				}
+			}
+		}
+		return RailEdge.NONE;
 	}
 
 	public static void sabotage(CivWorldState state, Army army) {
