@@ -90,6 +90,20 @@ class StationTownsTest {
 	}
 
 	@Test
+	void thePointsWaitForOneHouse() {
+		Village hamlet = outpost(2, new Pos(500, 64, 0), true);
+		hamlet.stage = Stage.HAMLET;
+		CivWorldState state = world(parent(), hamlet);
+		StationTowns.daily(state, hamlet, 1);
+		assertEquals(1, hamlet.growthPoints);
+		for (long day = 2; day <= 6; day++) {
+			hamlet.goodsMovedThisWeek = 2000;
+			StationTowns.daily(state, hamlet, day);
+		}
+		assertEquals(StationTowns.HOUSE_POINTS, hamlet.growthPoints);
+	}
+
+	@Test
 	void fifteenCitizensMakeATown() {
 		Village parent = parent();
 		Village hamlet = outpost(2, new Pos(500, 64, 0), true);

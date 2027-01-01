@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
@@ -25,7 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 
 public final class FlagTownService {
 	private static final String CANNOT_PAY = "the settlement cannot pay for its town hall";
-	private static final String NO_SITE = "there is no site for a town hall near the flag";
+	private static final String NO_SITE = "there is no site for a town hall near the centre";
 
 	private record Street(Set<Pos> network, List<WorkItem> work) {
 	}
@@ -39,24 +40,20 @@ public final class FlagTownService {
 
 	private static void tick(MinecraftServer server) {
 		CivWorldState state = CivServer.get(server).state();
-		if (state.flags.isEmpty()) {
-			return;
-		}
 		List<Village> waiting = state.villages.stream()
-			.filter(v -> GrowthService.isTurnOf(v, server.getTickCount()) && needsTownHall(state, v))
+			.filter(v -> GrowthService.isTurnOf(v, server.getTickCount()) && needsTownHall(v))
 			.toList();
 		waiting.forEach(village -> runNow(server.overworld(), village));
 	}
 
-	private static boolean needsTownHall(CivWorldState state, Village village) {
-		return village.autoGrowth && village.constructionQueue.isEmpty() && village.backlog.isEmpty()
-			&& state.flags.stream().anyMatch(flag -> flag.villageId() == village.id)
-			&& village.buildings.stream().noneMatch(b -> b.definitionId().equals(Building.TOWN_HALL));
+	private static boolean needsTownHall(Village village) {
+		return village.kind == VillageKind.SETTLEMENT && village.autoGrowth && village.constructionQueue.isEmpty()
+			&& village.backlog.isEmpty() && village.buildings.stream().noneMatch(b -> b.definitionId().equals(Building.TOWN_HALL));
 	}
 
 	public static boolean runNow(ServerLevel level, Village village) {
 		CivServer civ = CivServer.get(level.getServer());
-		if (!needsTownHall(civ.state(), village) || !WorldRoads.isScanAreaLoaded(level, village)) {
+		if (!needsTownHall(village)) {
 			return false;
 		}
 		Optional<BuildingDefinition> hall = civ.definitionFor(village, Building.TOWN_HALL)
@@ -67,6 +64,12 @@ public final class FlagTownService {
 		}
 		if (!Cost.canPayAll(hall.get().levels().getFirst().cost(), village)) {
 			return postpone(civ, village, CANNOT_PAY);
+		}
+		if (!WorldRoads.isScanAreaLoaded(level, village)) {
+			if (!village.chronicle.contains(NO_SITE)) {
+				WorldRoads.loadScanArea(level, village);
+			}
+			return false;
 		}
 		WorldTerrain terrain = new WorldTerrain(level);
 		for (Street street : streets(level, civ, terrain, village)) {
@@ -107,8 +110,7 @@ public final class FlagTownService {
 	}
 
 	private static boolean postpone(CivServer civ, Village village, String reason) {
-		if (!village.chronicle.contains(reason)) {
-			village.log(reason);
+		if (village.logOnce(reason)) {
 			civ.markDirty();
 		}
 		return false;

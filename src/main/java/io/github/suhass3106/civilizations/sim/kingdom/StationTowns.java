@@ -65,11 +65,8 @@ public final class StationTowns {
 		boolean stalled = outpost.goodsMovedThisWeek == 0 && free == 0;
 		outpost.idleDays = stalled ? outpost.idleDays + 1 : 0;
 		if (!stalled || outpost.idleDays < IDLE_DAYS_BEFORE_LEAVING) {
-			outpost.growthPoints += growthPoints(free, outpost.goodsMovedThisWeek);
-		}
-		if (outpost.growthPoints >= HOUSE_POINTS) {
-			outpost.growthPoints -= HOUSE_POINTS;
-			outpost.log("a house is due at the station");
+			outpost.growthPoints = Math.min(HOUSE_POINTS,
+				outpost.growthPoints + growthPoints(free, outpost.goodsMovedThisWeek));
 		}
 		moveInFromParent(state, outpost);
 		if (outpost.idleDays >= IDLE_DAYS_BEFORE_LEAVING && (outpost.idleDays - IDLE_DAYS_BEFORE_LEAVING) % 2 == 0) {

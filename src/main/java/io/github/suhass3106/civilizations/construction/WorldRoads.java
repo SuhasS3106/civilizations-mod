@@ -16,11 +16,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 
 public final class WorldRoads {
 	public static final int SCAN_MARGIN = 8;
 	public static final int SEED_RADIUS = 3;
 	public static final long LIFETIME_TICKS = 20;
+	private static final int LARGEST_TICKET = 10;
 
 	private record Cached(long gameTime, Set<Pos> reserved, Set<Pos> network) {
 	}
@@ -40,6 +43,16 @@ public final class WorldRoads {
 		int radius = village.buildRadius + SCAN_MARGIN;
 		return LoadedLand.isLoaded(level, village.centre.x() - radius, village.centre.z() - radius,
 			village.centre.x() + radius, village.centre.z() + radius);
+	}
+
+	public static boolean loadScanArea(ServerLevel level, Village village) {
+		if (isScanAreaLoaded(level, village)) {
+			return false;
+		}
+		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL,
+			new ChunkPos(village.centre.x() >> 4, village.centre.z() >> 4),
+			Math.min(LARGEST_TICKET, (village.buildRadius + SCAN_MARGIN >> 4) + 1));
+		return true;
 	}
 
 	public boolean isPathBlock(String block) {

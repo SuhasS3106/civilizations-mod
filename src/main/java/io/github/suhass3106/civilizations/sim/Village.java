@@ -121,6 +121,14 @@ public final class Village {
 		}
 	}
 
+	public boolean logOnce(String entry) {
+		if (chronicle.contains(entry)) {
+			return false;
+		}
+		log(entry);
+		return true;
+	}
+
 	public Village copy() {
 		Village v = new Village(id, name, centre, seed);
 		v.buildRadius = buildRadius;

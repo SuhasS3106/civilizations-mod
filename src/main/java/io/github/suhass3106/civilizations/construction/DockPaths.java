@@ -10,19 +10,14 @@ import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PathPlanner;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.world.CivServer;
-import io.github.suhass3106.civilizations.world.LoadedLand;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
-import net.minecraft.world.level.ChunkPos;
 
 public final class DockPaths {
 	public static final int SAME_COAST = 8;
-	private static final int LARGEST_TICKET = 10;
 
 	public record Answer(PathPlan path, Optional<Invalid> problem, boolean surveying, boolean missesChunks) {
 		static Answer refused(Invalid problem, boolean surveying, boolean missesChunks) {
@@ -57,19 +52,6 @@ public final class DockPaths {
 		Set<Pos> roads = new HashSet<>(network);
 		roads.addAll(village.paths);
 		return roads;
-	}
-
-	public static boolean loadTheTown(ServerLevel level, Village village) {
-		int radius = village.buildRadius + WorldRoads.SCAN_MARGIN;
-		Pos centre = village.centre;
-		if (LoadedLand.isLoaded(level, centre.x() - radius, centre.z() - radius, centre.x() + radius,
-				centre.z() + radius)) {
-			return false;
-		}
-		level.getChunkSource().addTicketWithRadius(TicketType.PORTAL,
-			ChunkPos.containing(new BlockPos(centre.x(), centre.y(), centre.z())),
-			Math.min(LARGEST_TICKET, (radius >> 4) + 1));
-		return true;
 	}
 
 	static String surface(ServerLevel level, CivServer civ, PathPlan path, Set<Pos> roads) {

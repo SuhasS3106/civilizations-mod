@@ -167,7 +167,7 @@ public final class PlacementService {
 		DockPaths.Answer answer = DockPaths.plan(level, civ, evaluation.village(), evaluation.site(), network);
 		answer.problem().ifPresent(problems::add);
 		boolean waits = answer.surveying() || answer.path().isEmpty() && answer.missesChunks()
-			&& DockPaths.loadTheTown(level, evaluation.village());
+			&& WorldRoads.loadScanArea(level, evaluation.village());
 		return evaluation.with(problems, waits, answer.path());
 	}
 
