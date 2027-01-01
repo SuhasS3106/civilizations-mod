@@ -23,6 +23,7 @@ class TrafficStormTest {
 	private static final int DAYS = 8;
 	private static final long LONGEST_WAIT = 4 * Time.DAY;
 	private static final int CHECK = 50;
+	private static final String LOG = "minecraft:oak_log";
 
 	static IntStream seeds() {
 		return IntStream.rangeClosed(1, 20);
@@ -83,13 +84,20 @@ class TrafficStormTest {
 				addLine(scene, lines, from, to, random);
 			}
 		}
+		for (int station = 1; station <= stations; station++) {
+			if (random.nextBoolean()) {
+				addSiding(scene, station, side(random));
+			}
+		}
 		scene.markCrossings();
 		for (int i = 0; i < 2 * stations; i++) {
 			RailEdge line = lines.get(random.nextInt(lines.size()));
 			int home = scene.network.villageOf(line.fromNode);
 			if (TrainDispatch.buy(scene.state, home, line.id, List.of(CarKind.LOCOMOTIVE, CarKind.WAGON))
 				instanceof TrainDispatch.Bought bought) {
-				giveStops(scene, scene.network.train(bought.trainId()).orElseThrow(), random, stations);
+				TrainState train = scene.network.train(bought.trainId()).orElseThrow();
+				train.orders.put(LOG, 64L);
+				giveStops(scene, train, random, stations);
 			}
 		}
 		assertTrue(!scene.network.trains.isEmpty(), "a network without trains");
@@ -101,6 +109,13 @@ class TrafficStormTest {
 		RailNode end = scene.gate(to, side(random));
 		Gate.choose(scene.network, start.id(), end.id()).ifPresent(places -> lines.add(scene.line(start, end, places,
 			1 + random.nextInt(Gate.room(scene.network, start.id(), end.id(), places)))));
+	}
+
+	private static void addSiding(RailScene scene, int station, CardinalDir side) {
+		Gate.freePlaces(scene.network, scene.gate(station, side).id()).stream().findFirst().ifPresent(place -> {
+			scene.siding(station, side, place);
+			scene.state.villages.get(station - 1).stockpile.add(LOG, 1_000_000);
+		});
 	}
 
 	private static void giveStops(RailScene scene, TrainState train, Random random, int stations) {

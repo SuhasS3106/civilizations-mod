@@ -27,7 +27,7 @@ public final class TrainSections {
 	public static void take(RailNetwork network, TrainState train, RouteChain chain, double reach) {
 		List<Piece> ahead = pieces(network, train, chain).stream().filter(piece -> piece.end > train.distance).toList();
 		for (Piece piece : reached(train, ahead, train.distance + reach)) {
-			if (!network.mayTake(piece.section, train.id) || piece.isCrossing && piece.start > train.distance
+			if (!network.mayTake(piece.section, train.id) || piece.isCrossing && !isHeldBy(network, train, piece)
 					&& !areFree(network, train, reached(train, ahead, piece.end + train.length()))) {
 				return;
 			}
@@ -72,10 +72,16 @@ public final class TrainSections {
 		Set<Section> needed = reached(train, pieces.stream().filter(piece -> piece.end > rear).toList(),
 			train.distance + reach).stream().map(Piece::section).collect(Collectors.toSet());
 		for (Piece piece : pieces) {
-			if (rear >= piece.end && piece.section.edgeId() != last && !needed.contains(piece.section)) {
+			if (rear >= piece.end && piece.section.edgeId() != last && !needed.contains(piece.section)
+					&& !isTheTrackToComeBackTo(network, train, piece.section)) {
 				network.release(piece.section, train.id);
 			}
 		}
+	}
+
+	private static boolean isTheTrackToComeBackTo(RailNetwork network, TrainState train, Section section) {
+		return train.siding != TrainState.NONE && network.edge(section.edgeId())
+			.filter(edge -> edge.kind == EdgeKind.THROAT && Section.of(edge).contains(section)).isPresent();
 	}
 
 	public static void holdBody(RailNetwork network, TrainState train, RouteChain chain) {
@@ -119,7 +125,7 @@ public final class TrainSections {
 		List<Piece> pieces = new ArrayList<>(pieces(line, way, 0));
 		pieces.addAll(shared(network, line, way, 0));
 		pieces.sort(Comparator.comparingDouble(Piece::start));
-		return reached(train, pieces, 0);
+		return reached(train, pieces, train.length());
 	}
 
 	static boolean mayEnter(RailNetwork network, TrainState train, DirectedEdge way) {

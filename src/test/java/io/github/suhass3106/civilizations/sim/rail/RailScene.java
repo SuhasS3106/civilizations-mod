@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
+import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -10,10 +11,12 @@ import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.List;
+import java.util.Set;
 
 public final class RailScene {
 	public static final double TRACK = 70;
 	private static final int BUILDING = 1;
+	private static final double SIDING = 120;
 
 	public final CivWorldState state = new CivWorldState();
 	public final RailNetwork network = state.rail;
@@ -87,6 +90,34 @@ public final class RailScene {
 
 	public RailEdge line(int from, int to) {
 		return line(from, CardinalDir.EAST, to, CardinalDir.WEST);
+	}
+
+	public RailEdge siding(int village, CardinalDir side, int place) {
+		Village town = state.villages.get(village - 1);
+		int camp = town.newId();
+		int platform = town.newId();
+		town.buildings.add(building(camp, "civilizations:lumber_camp", town.centre));
+		town.buildings.add(building(platform, Building.LOADING_PLATFORM, town.centre));
+		RailNode gate = gate(village, side);
+		Vec3d start = Gate.position(gate, place);
+		Vec3d end = start.add(side.vector().scale(SIDING));
+		RailNode far = new RailNode(network.newId(), end, side.opposite(), village, RailNode.NO_STATION);
+		network.nodes.add(far);
+		RailEdge siding = new RailEdge(network.newId(), EdgeKind.MAIN, gate.id(), far.id(),
+			List.of(CubicBezier3D.line(start, end)));
+		siding.fromPlace = place;
+		siding.toPlace = Gate.NO_GATE;
+		siding.ownerVillageId = village;
+		siding.status = EdgeStatus.ACTIVE;
+		siding.builtDistance = siding.length();
+		network.edges.add(siding);
+		network.sidings.add(new Siding(siding.id, camp, town.centre, 0, platform));
+		Gate.layPlaces(network);
+		return siding;
+	}
+
+	private static Building building(int id, String definition, Pos origin) {
+		return new Building(id, definition, 1, origin, 0, Set.of(), 0, 0);
 	}
 
 	public void markCrossings() {

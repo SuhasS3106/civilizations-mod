@@ -249,8 +249,10 @@ public final class RailCodecs {
 	public static final Codec<TrainState> TRAIN = RecordCodecBuilder.create(i -> i.group(
 		TRAIN_CORE.forGetter(t -> t),
 		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn),
-		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace)
-	).apply(i, (t, turn, exitPlace) -> {
+		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace),
+		Codec.INT.optionalFieldOf("siding", TrainState.NONE).forGetter(t -> t.siding)
+	).apply(i, (t, turn, exitPlace, siding) -> {
+		t.siding = siding;
 		t.exitPlace = exitPlace;
 		t.turn = turn;
 		return t;

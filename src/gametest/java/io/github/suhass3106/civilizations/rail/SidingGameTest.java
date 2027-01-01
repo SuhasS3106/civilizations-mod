@@ -43,7 +43,9 @@ public final class SidingGameTest {
 		Village village = new Village(VILLAGE, "Siding", new Pos(X, 64, Z), 1L);
 		village.treasury.deposit(1_000_000);
 		village.buildings.add(building(h, STATION, Building.TRAIN_STATION, X, Z));
-		village.buildings.add(building(h, CAMP, "civilizations:lumber_camp", X + 110, Z + 60));
+		village.buildingEffects.put(STATION,
+			civ(h).definitions().get(Building.TRAIN_STATION).orElseThrow().levels().getFirst().effects());
+		village.buildings.add(building(h, CAMP,"civilizations:lumber_camp", X + 110, Z + 60));
 		Kingdom kingdom = new Kingdom(VILLAGE);
 		kingdom.villageIds.add(VILLAGE);
 		kingdom.rulers.add(RULER);

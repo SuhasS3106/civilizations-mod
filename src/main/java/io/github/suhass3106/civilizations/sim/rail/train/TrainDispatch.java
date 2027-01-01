@@ -181,7 +181,16 @@ public final class TrainDispatch {
 	public static boolean tryDepart(RailNetwork network, TrainState train) {
 		Optional<Leg> leg = RailTraffic.nextLeg(network, train);
 		Optional<Clearance> clear = leg.flatMap(next -> RailTraffic.clearance(network, train, next));
-		if (clear.isEmpty() || !face(network, train, leg.get(), clear.get().lane())) {
+		if (clear.isEmpty() || !start(network, train, leg.get(), clear.get().lane())) {
+			return false;
+		}
+		train.siding = TrainState.NONE;
+		append(network, train, leg.get(), clear.get());
+		return true;
+	}
+
+	static boolean start(RailNetwork network, TrainState train, Leg leg, int lane) {
+		if (!face(network, train, leg, lane)) {
 			return false;
 		}
 		Section inTheGate = Section.way(network.edge(train.platformEdgeId).orElseThrow(), train.exitPlace);
@@ -194,7 +203,6 @@ public final class TrainDispatch {
 		train.velocity = 0;
 		train.phase = TrainPhase.DEPARTING;
 		train.phaseTicks = 0;
-		append(network, train, leg.get(), clear.get());
 		return true;
 	}
 
