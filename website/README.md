@@ -28,4 +28,6 @@ When the current version has a GitHub release, the workflow offers the jar of th
 
 `prepareRelease` changes the version of the mod in the pages. When the version of Fabric API or owo-lib changes, change the links in `public/index.html` yourself. The workflow fails if a link has no file.
 
+`public/changelog.html` is the list of releases. Add a new row and a new section for each version. Each old version that the page offers needs a step in the workflow that builds it from its commit, such as the step for the beta 0.1.0. A publish by hand does not build the old versions: copy their files to `public/files/` first.
+
 The first publish also makes the subdomain, from `routes` in `wrangler.jsonc`.

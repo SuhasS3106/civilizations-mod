@@ -4,20 +4,11 @@ Each version has a heading. Write each change below "Unreleased" when you make i
 
 ## Unreleased
 
-This is the first public version. It needs Minecraft 26.2 with Fabric Loader, Fabric API and owo-lib.
+## 0.2.0-alpha.1 (2027-01-01)
 
-- Lead a village as its king. Your citizens farm, trade, build and get paid.
-- Research your way through five eras: Medieval, Gunpowder, Industrial, Machine and Modern.
-- Raise armies, give them a strategy, and fight the other kingdoms for their towns.
-- Drive tanks and ships, and fly planes and helicopters.
-- Plan railways between towns.
-- Find loot in the chests and barrels of a town. It fits the building, so a gunsmith has gun parts. Theft costs reputation, and breaking a full chest costs more.
+This is an alpha, an early test version. The new railway features have had little testing in play.
 
-The later eras have been tested the least. Back up your world before you add the mod.
-
-### Added on 1 January 2027
-
-The download is still version 0.1.0. If you got it before this date, get it again. Old worlds load, but the borders of their kingdoms change. The new railway features have had automatic tests, but only a few checks in play.
+Back up your world first. Old worlds load, but the borders of their kingdoms change. Do not go back to 0.1.0 with a world that you opened in this version.
 
 **Railways**
 
@@ -64,3 +55,16 @@ The download is still version 0.1.0. If you got it before this date, get it agai
 - The last report from a settlement that is cut off shows the correct time.
 - The result of a large battle does not depend on the speed of the computer.
 - A failed search for a route now gives an answer.
+
+## 0.1.0 (2026-12-30)
+
+This is the first public version, a beta. It needs Minecraft 26.2 with Fabric Loader, Fabric API and owo-lib.
+
+- Lead a village as its king. Your citizens farm, trade, build and get paid.
+- Research your way through five eras: Medieval, Gunpowder, Industrial, Machine and Modern.
+- Raise armies, give them a strategy, and fight the other kingdoms for their towns.
+- Drive tanks and ships, and fly planes and helicopters.
+- Plan railways between towns.
+- Find loot in the chests and barrels of a town. It fits the building, so a gunsmith has gun parts. Theft costs reputation, and breaking a full chest costs more.
+
+The later eras have been tested the least. Back up your world before you add the mod.

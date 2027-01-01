@@ -47,6 +47,20 @@ td:last-child{padding-right:0}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(3,96px);gap:6px;margin-top:20px}
 .grid span{display:grid;place-items:center;height:64px;border-radius:8px;background:#fff;border:1px solid var(--line);font-weight:600}
+.versions{padding:0 var(--gut) 64px}
+.versions h2{font-size:clamp(28px,2.8vw,40px)}
+.versions table{min-width:640px}
+.versions td{vertical-align:middle}
+.versions td:last-child{text-align:right}
+.versions td a:first-child{font-weight:600}
+.tag{display:inline-block;padding:3px 12px;border-radius:99px;font-size:15px;font-weight:600;color:#fff}
+.tag.alpha{background:var(--red)}
+.tag.beta{background:#8a5300}
+.facts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;color:var(--soft)}
+.gets{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.gets a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}
+.gets a+a{background:#fff;color:var(--ink);border:1px solid var(--line)}
+@media(hover:hover){.gets a:hover{background:#8f181e}.gets a+a:hover{background:var(--sky)}}
 body:has(>.lost){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .lost{flex:1;padding:18vh var(--gut)}
 .lost h1{font-size:clamp(40px,6vw,84px)}
@@ -54,5 +68,6 @@ body:has(>.lost){display:flex;flex-direction:column;min-height:100vh;min-height:
 .lost p{margin-top:20px}
 footer{padding:36px var(--gut);display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;background:var(--ink);color:#c9d9e7;font-size:15px}
 @media(max-width:900px){.bar{gap:20px}.book{grid-template-columns:minmax(0,1fr)}.toc{position:static;padding-bottom:28px;border-bottom:1px solid var(--line)}.toc ol{columns:2;gap:24px}.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.versions table{min-width:0}.versions :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5)){display:none}}
 @media(max-width:480px){.bar{gap:14px;font-size:15px}.bar .brand{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

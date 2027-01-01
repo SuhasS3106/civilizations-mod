@@ -45,10 +45,22 @@ jobs:
             echo "$tag is not released: the site offers this build"
           fi
 
+      - name: Get the source of the beta 0.1.0
+        uses: actions/checkout@v7
+        with:
+          ref: c2f5e4ec43fdab09b580a0619908303bb7baac21
+          path: beta
+
+      - name: Build the beta 0.1.0
+        working-directory: beta
+        run: |
+          bash ./gradlew websiteFiles --console=plain "-Dorg.gradle.java.home=$JAVA_HOME"
+          cp website/public/files/civilizations-0.1.0* ../website/public/files/
+
       - name: Check that each download link has a file
         working-directory: website/public
         run: |
-          grep -oE 'href="files/[^"]+"' index.html | sed -E 's/href="(.*)"/\1/; s/%2B/+/g' | while read -r file; do
+          grep -ohE 'href="files/[^"]+"' index.html changelog.html | sort -u | sed -E 's/href="(.*)"/\1/; s/%2B/+/g' | while read -r file; do
             test -s "$file" || { echo "::error::$file is linked but was not built"; exit 1; }
             echo "found $file"
           done
