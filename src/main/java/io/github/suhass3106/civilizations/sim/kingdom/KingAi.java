@@ -51,12 +51,11 @@ public final class KingAi {
 				.flatMap(v -> newTargets(v, view.config(), v.id == capital.get().id, campPlaces(state, v), firstBuilders))
 				.ifPresent(orders::add);
 		}
-		Optional<KingOrder> building = KingBuildings.order(state, kingdom, view.topics(), day);
-		building.ifPresent(orders::add);
+		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
 		KingRail.order(state, kingdom, capital.get(), day, settings)
 			.filter(order -> !(order instanceof KingOrder.AskFor station)
-				|| building.filter(wish -> wish instanceof KingOrder.AskFor other
-					&& other.villageId() == station.villageId()).isEmpty())
+				|| orders.stream().noneMatch(wish -> wish instanceof KingOrder.AskFor other
+					&& other.villageId() == station.villageId()))
 			.ifPresent(orders::add);
 		orders.addAll(KingRail.purchases(state, kingdom, day, settings));
 		KingTrade.order(capital.get(), KingResearch.metalOfTheGoal(state, kingdom, view.topics())).ifPresent(orders::add);

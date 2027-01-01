@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
@@ -73,7 +74,7 @@ class KingRailTest {
 		DailyStep.run(post, town, SimConfig.defaults(), new NameGenerator(post.seed), 1);
 		assertEquals(Need.WANTED_BUILDING, post.need);
 		assertEquals(Building.TRAIN_STATION, post.wantedBuilding);
-		io.github.suhass3106.civilizations.sim.growth.FullTowns.noPlace(post, Building.TRAIN_STATION, 1);
+		FullTowns.noPlace(post, Building.TRAIN_STATION, 1);
 		assertEquals(new KingOrder.Survey(1, 2), order(2).orElseThrow());
 	}
 
