@@ -40,10 +40,19 @@ public final class TrainCargo {
 			train.cargo.merge(goods.getKey(), taken, Long::sum);
 			items += taken;
 		}
+		if (train.goodsAt == origin.id && !waiting(state, origin, train, settings)) {
+			train.goodsAt = TrainState.NONE;
+		}
 		if (origin.kind == VillageKind.OUTPOST) {
 			origin.goodsMovedThisWeek += (int) items;
 		}
 		return (int) Math.min(Integer.MAX_VALUE, items + food);
+	}
+
+	public static boolean waiting(CivWorldState state, Village origin, TrainState train, RailSettings settings) {
+		TrainState empty = new TrainState(train.id, train.villageId, train.service, train.atNode, train.cars);
+		empty.orders.putAll(train.orders);
+		return !goodsToLoad(state, origin, empty, settings).isEmpty();
 	}
 
 	static Map<String, Long> goodsToLoad(CivWorldState state, Village origin, TrainState train,

@@ -11,6 +11,8 @@ import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Comparator;
@@ -40,6 +42,7 @@ public final class KingOrders {
 			.filter(k -> !k.playerRuled())
 			.forEach(k -> {
 				KingSupply.daily(state, k);
+				KingRail.recordGoods(state, k, day, rail);
 				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics), day, settings)
 					.forEach(order -> apply(state, k, order, day, settings, topics, rail));
 			});
@@ -76,9 +79,16 @@ public final class KingOrders {
 			if (RailOrders.orderBetween(state, kingdom.capitalId, survey.from(), survey.to()) instanceof RailOrders.Ordered line) {
 				state.rail.surveys.add(line.edgeId());
 			}
+		} else if (order instanceof KingOrder.BuyTrain train) {
+			TrainDispatch.buy(state, train.villageId(), train.edgeId(), List.of(CarKind.LOCOMOTIVE, CarKind.WAGON),
+				settings.locomotivePrice(), settings.carPrice());
+		} else if (order instanceof KingOrder.SurveyTracks tracks) {
+			state.rail.surveys.add(tracks.edgeId());
 		} else if (order instanceof KingOrder.BuildLine line) {
-			if (RailOrders.confirm(state, line.edgeId(), line.tracks(), rail, state.lastTick) instanceof RailOrders.Confirmed) {
+			if (RailOrders.confirm(state, line.edgeId(), line.tracks(), line.bridge(), rail, state.lastTick)
+					instanceof RailOrders.Confirmed) {
 				kingdom.lastLineDay = day;
+				KingRail.resetWait(state, line.edgeId());
 			}
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());

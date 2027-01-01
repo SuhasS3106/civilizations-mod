@@ -78,7 +78,13 @@ public final class RailRoutePlanner {
 		CivWorldState state = civ.state();
 		List<RailEdge> expired = RailOrders.expireQuotes(state, state.lastTick);
 		for (int id : state.rail.surveys) {
-			submit(server, civ, id);
+			state.rail.edge(id).ifPresent(edge -> {
+				if (RailOrders.canGrow(edge)) {
+					surveyTracks(server, civ, edge);
+				} else {
+					submit(server, civ, id);
+				}
+			});
 		}
 		state.rail.surveys.clear();
 		if (expired.isEmpty()) {

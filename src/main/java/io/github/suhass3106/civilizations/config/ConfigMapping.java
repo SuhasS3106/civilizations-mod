@@ -88,7 +88,7 @@ public final class ConfigMapping {
 		return new KingdomSettings(c.activationDistance(), c.bodyLimit(), c.lostProfessionDays(),
 			c.friendlyThreshold(), c.warnedThreshold(), c.hostileThreshold(), c.finePerPoint(),
 			c.raidReputation(), c.flagPerSlotKing(), c.flagPerSlotKingless(), c.lineGapDays(), c.goodsWaitDays(),
-			c.trackWaitShare(), c.proposalRelation());
+			c.trackWaitShare(), c.proposalRelation(), c.trainLocomotivePrice(), c.trainCarPrice());
 	}
 
 	public static ReputationAmounts reputationAmounts(CivConfig c) {

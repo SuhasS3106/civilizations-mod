@@ -39,6 +39,10 @@ public final class TrainState {
 	public int turn;
 	public int exitPlace = Gate.MIDDLE;
 	public int siding = NONE;
+	public long serviceTicks;
+	public long waitingTicks;
+	public int goodsAt = NONE;
+	public long goodsSince;
 
 	public TrainState(int id, int villageId, Service service, int atNode, List<CarKind> cars) {
 		this.id = id;
@@ -86,6 +90,10 @@ public final class TrainState {
 		t.turn = turn;
 		t.exitPlace = exitPlace;
 		t.siding = siding;
+		t.serviceTicks = serviceTicks;
+		t.waitingTicks = waitingTicks;
+		t.goodsAt = goodsAt;
+		t.goodsSince = goodsSince;
 		return t;
 	}
 
@@ -98,7 +106,8 @@ public final class TrainState {
 			&& phaseTicks == t.phaseTicks && cars.equals(t.cars) && cargo.equals(t.cargo) && food == t.food
 			&& passengers.equals(t.passengers) && orders.equals(t.orders) && maxDistance == t.maxDistance
 			&& platformEdgeId == t.platformEdgeId && turn == t.turn && exitPlace == t.exitPlace
-			&& siding == t.siding;
+			&& siding == t.siding && serviceTicks == t.serviceTicks && waitingTicks == t.waitingTicks
+			&& goodsAt == t.goodsAt && goodsSince == t.goodsSince;
 	}
 
 	@Override

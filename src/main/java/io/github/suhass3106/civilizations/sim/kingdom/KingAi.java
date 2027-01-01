@@ -50,6 +50,7 @@ public final class KingAi {
 		}
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
 		KingRail.order(state, kingdom, capital.get(), day, settings).ifPresent(orders::add);
+		orders.addAll(KingRail.purchases(state, kingdom, day, settings));
 		KingTrade.order(capital.get(), KingResearch.metalOfTheGoal(state, kingdom, view.topics())).ifPresent(orders::add);
 		orders.addAll(KingTrade.goodOrders(capital.get()));
 		KingResearch.order(state, kingdom, view.topics()).ifPresent(orders::add);

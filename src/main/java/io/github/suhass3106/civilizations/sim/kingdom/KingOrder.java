@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import java.util.Map;
 
 public sealed interface KingOrder {
@@ -33,6 +34,12 @@ public sealed interface KingOrder {
 	record Survey(int from, int to) implements KingOrder {
 	}
 
-	record BuildLine(int edgeId, int tracks) implements KingOrder {
+	record BuildLine(int edgeId, int tracks, BridgeOffer bridge) implements KingOrder {
+	}
+
+	record BuyTrain(int edgeId, int villageId) implements KingOrder {
+	}
+
+	record SurveyTracks(int edgeId) implements KingOrder {
 	}
 }

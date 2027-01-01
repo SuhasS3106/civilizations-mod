@@ -61,6 +61,13 @@ public final class Trains {
 	private static void step(CivWorldState state, TrainState train, SimConfig config, RailSettings settings,
 			boolean live) {
 		RailNetwork network = state.rail;
+		if (train.troops.isEmpty() && !waitsForItsDriver(train, live)) {
+			train.serviceTicks++;
+			if (train.phase == TrainPhase.DOCKED && train.phaseTicks >= settings.dwellTicks()
+					|| train.phase == TrainPhase.BRAKING && train.velocity == 0) {
+				train.waitingTicks++;
+			}
+		}
 		switch (train.phase) {
 			case DOCKED -> {
 				if (!waitsForItsDriver(train, live) || train.phaseTicks < settings.dwellTicks() - 1) {

@@ -12,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
+import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
+import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.Joints;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
@@ -70,9 +72,38 @@ class KingRailTest {
 		line.status = EdgeStatus.QUOTED;
 		line.quotes = List.of(new LineQuote(1, 500, 0, 0, 0, 0, Joints.NONE));
 		capital.treasury.deposit(1500 - capital.treasury.balance());
-		assertEquals(new KingOrder.BuildLine(line.id, 1), order(2).orElseThrow());
+		assertEquals(new KingOrder.BuildLine(line.id, 1, BridgeOffer.AS_WIDE_AS_THE_TRACKS), order(2).orElseThrow());
 		capital.treasury.withdrawUpTo(1);
 		assertTrue(order(2).isEmpty());
+	}
+
+	@Test
+	void kingsBuildLinesForOneHundredDays() {
+		capital.treasury.deposit(100000);
+		Kingdom other = new Kingdom(2);
+		other.capitalId = 4;
+		for (int id = 4; id <= 6; id++) {
+			place(id).treasury.deposit(100000);
+			king.villageIds.remove(Integer.valueOf(id));
+			other.villageIds.add(id);
+		}
+		state.kingdoms.add(other);
+		for (int day = 1; day <= 100; day++) {
+			KingOrders.daily(state, day, SimConfig.defaults(), KingdomSettings.defaults());
+			for (RailEdge line : state.rail.edges) {
+				if (line.status == EdgeStatus.PLANNING) {
+					line.setSegments(List.of(CubicBezier3D.line(state.rail.node(line.fromNode).orElseThrow().position(),
+						state.rail.node(line.toNode).orElseThrow().position())));
+					line.quotes = List.of(new LineQuote(1, 500, 0, 0, 0, 0, Joints.NONE));
+					line.status = EdgeStatus.QUOTED;
+				} else if (line.status == EdgeStatus.BUILDING) {
+					line.builtDistance = line.length();
+					line.status = EdgeStatus.ACTIVE;
+				}
+			}
+		}
+		assertEquals(4, state.rail.edges.size());
+		assertTrue(state.rail.edges.stream().allMatch(RailEdge::open));
 	}
 
 	@Test
