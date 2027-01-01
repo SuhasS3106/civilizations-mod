@@ -77,7 +77,7 @@ public final class Trains {
 			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
-					int unloaded = unload(state, train);
+					int unloaded = unload(state, train, config);
 					train.phaseTicks = settings.bellTicks() + unloaded / settings.itemsPerDwellTick() + 1;
 				}
 				if (--train.phaseTicks <= 0) {
@@ -149,17 +149,18 @@ public final class Trains {
 			return 0;
 		}
 		int boarded = TrainPassengers.board(origin.get(), destination.get(), train, settings);
-		return TrainCargo.load(origin.get(), destination.get(), train, config, settings) + boarded;
+		return TrainCargo.load(state, origin.get(), train, config, settings) + boarded;
 	}
 
-	private static int unload(CivWorldState state, TrainState train) {
+	private static int unload(CivWorldState state, TrainState train, SimConfig config) {
 		Optional<Village> destination = stationVillage(state, train.route.get(train.route.size() - 1).edgeId());
 		if (destination.isPresent()) {
 			return train.service.isAt(destination.get().id)
-				? TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train) : 0;
+				? TrainCargo.unload(state, destination.get(), train, config)
+					+ TrainPassengers.alight(destination.get(), train) : 0;
 		}
 		Optional<Village> trainHome = Villages.byId(state, train.villageId);
-		int unloaded = trainHome.map(home -> TrainCargo.unload(home, train)).orElse(0);
+		int unloaded = trainHome.map(home -> TrainCargo.unloadEverything(home, train)).orElse(0);
 		for (Passenger passenger : List.copyOf(train.passengers)) {
 			Village home = Villages.byId(state, passenger.originVillageId()).orElse(null);
 			if (home != null) {
