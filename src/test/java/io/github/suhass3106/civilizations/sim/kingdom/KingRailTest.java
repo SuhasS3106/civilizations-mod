@@ -65,6 +65,17 @@ class KingRailTest {
 	}
 
 	@Test
+	void theStationWaitsForHousing() {
+		state.rail.nodes.remove(1);
+		town.buildings.add(new Building(1, Building.TOWN_HALL, 1, town.centre, 0, Set.of(), 0, 4));
+		capital.treasury.deposit(1000);
+		KingOrder station = new KingOrder.AskFor(town.id, Need.WANTED_BUILDING, Building.TRAIN_STATION);
+		assertEquals(station, order(1).orElseThrow());
+		KingView view = new KingView(Optional.empty(), SimConfig.defaults());
+		assertTrue(KingAi.decide(state, king, view, 1).stream().noneMatch(station::equals));
+	}
+
+	@Test
 	void theParentMustHaveAHallBeforeThePostCanHaveAStation() {
 		state.rail.nodes.removeLast();
 		assertEquals(new KingOrder.Survey(1, 2), order(1).orElseThrow());

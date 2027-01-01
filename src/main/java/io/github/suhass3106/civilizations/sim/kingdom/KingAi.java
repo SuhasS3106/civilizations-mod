@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
@@ -54,7 +55,9 @@ public final class KingAi {
 		KingBuildings.order(state, kingdom, view.topics(), day).ifPresent(orders::add);
 		KingRail.order(state, kingdom, capital.get(), day, settings, view.rail())
 			.filter(order -> !(order instanceof KingOrder.AskFor station)
-				|| orders.stream().noneMatch(wish -> wish instanceof KingOrder.AskFor other
+				|| Villages.byId(state, station.villageId()).filter(place -> place.kind == VillageKind.OUTPOST
+					|| GrowthNeeds.need(place, view.config()).isEmpty()).isPresent()
+				&& orders.stream().noneMatch(wish -> wish instanceof KingOrder.AskFor other
 					&& other.villageId() == station.villageId()))
 			.ifPresent(orders::add);
 		orders.addAll(KingRail.purchases(state, kingdom, day, settings));
