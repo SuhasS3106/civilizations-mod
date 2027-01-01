@@ -51,6 +51,17 @@ class RailCodecsTest {
 	}
 
 	@Test
+	void aTrainKeepsItsTroopsAndPreviousService() {
+		RailScene scene = new RailScene();
+		int home = scene.station(0, 0, 1);
+		int other = scene.station(1000, 0, 1);
+		var train = scene.train(home, scene.line(home, other));
+		train.troops = Optional.of(new TrainState.Troops(4, 0, List.of(11), Optional.of(train.service)));
+		assertEquals(train.troops, roundTrip(JsonOps.INSTANCE, scene.network).trains.getFirst().troops);
+		assertEquals(train.troops, roundTrip(NbtOps.INSTANCE, scene.network).trains.getFirst().troops);
+	}
+
+	@Test
 	void aTrainOfAnOldSaveGoesBetweenTheEndsOfItsLine() {
 		RailScene scene = new RailScene();
 		int home = scene.station(0, 0, 1);

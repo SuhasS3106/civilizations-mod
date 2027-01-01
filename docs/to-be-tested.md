@@ -4,6 +4,9 @@ Each item has steps, an expected result and the commit SHA.
 
 ## Rail network, step 5: war (2027-01-01)
 
+- [ ] Give a march order from a town with a station. Check that the army uses a faster train. Give a sea order for the same goal. The army must use ships or refuse the order. (`d932aadb`)
+- [ ] Ride past a troop train. Hit a coach with an enemy shell. Check the losses after a save and load. Repeat with the train at a platform. (`1f8903ec`)
+
 - [ ] Connect three towns by rail. Check the time for news and the water supply at the last town. Break the second line. Both must use the other links until the repair. (`afe752c3`)
 
 - [ ] Build a rail depot in a town. Connect each end. The two tracks take goods trains. A passenger train cannot stop at the depot. (`68e58fca`)
