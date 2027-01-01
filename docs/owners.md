@@ -33,6 +33,9 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which ports set the gate and its reserve? | `rail/StationPorts` `gate` | A fixed station level |
 | Which kingdom can use a line after a capture? Can builders repair it? | `sim/rail/RailMaintenance` `capture`, `checkLand`, `safe` and `sim/rail/RailEdge` `open` | A second check of the land or nearby soldiers |
 | Where is track broken? How far can a train go? | `sim/rail/RailMaintenance` `hit`, `sim/rail/train/Lookahead` `gap` | A second search for a hit on a curve |
+| What does a deal between kingdoms allow? Who pays, who stops, and who carries soldiers? | `sim/rail/RailDeals` `mayStop`, `isPartnerLine`, `carriesSoldiers` | A look at the parties of a deal in a train class or a screen |
+| What does a computer king answer to a proposal? | `sim/kingdom/KingDeals` `answer`, `allowsPassage` | A rule for a computer king in `RailDeals` or a screen |
+| Can a train go into the land of an enemy? | `sim/rail/train/BorderWatch` `limit`, `watch` | A check for war in the train loop |
 | How far along a line is this place? | `sim/rail/RailSpline` `distanceNear` | A loop with `sampleAt` |
 | Which way is right on a line? Where is a second track? | `sim/rail/RailSpline` `right`, `beside` | An offset from `sampleAt` for a track |
 | Where is track number n of a line? | `sim/rail/RailEdge` `spline` | A multiplication with 4 |
