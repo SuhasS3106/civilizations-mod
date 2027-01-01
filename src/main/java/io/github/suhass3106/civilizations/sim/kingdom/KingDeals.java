@@ -86,11 +86,15 @@ public final class KingDeals {
 		return impossible ? new KingOrder.Refuse() : new KingOrder.Counter(offer.party(king.id).orElseThrow().share());
 	}
 
-	public static boolean allowsPassage(Kingdom host, int guestId) {
-		return host.relations.getOrDefault(guestId, 0) >= Relations.TRADE_AT;
+	public static KingOrder.Passage passage(Kingdom host, int guestId, int warId) {
+		return new KingOrder.Passage(warId, host.relations.getOrDefault(guestId, 0) >= Relations.TRADE_AT);
 	}
 
-	public static boolean isFriendlyToAll(CivWorldState state, RailDeal deal, Kingdom king) {
+	public static KingOrder.SoldierVote vote(CivWorldState state, RailDeal deal, Kingdom king, boolean allowed) {
+		return new KingOrder.SoldierVote(!allowed || isFriendlyToAll(state, deal, king));
+	}
+
+	private static boolean isFriendlyToAll(CivWorldState state, RailDeal deal, Kingdom king) {
 		return others(state, deal, king).allMatch(other -> king.relations.getOrDefault(other.id, 0) >= 0);
 	}
 

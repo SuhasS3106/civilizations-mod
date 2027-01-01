@@ -64,4 +64,10 @@ public sealed interface KingOrder {
 
 	record CrossingFee(long coins) implements Reply {
 	}
+
+	record Passage(int warId, boolean allowed) implements KingOrder {
+	}
+
+	record SoldierVote(boolean agrees) implements KingOrder {
+	}
 }

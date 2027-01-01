@@ -295,7 +295,7 @@ public final class RailDeals {
 
 	private static boolean isComputerAndAgrees(CivWorldState state, RailDeal deal, Party party, boolean allowed) {
 		return Kingdoms.byId(state, party.kingdomId())
-			.filter(kingdom -> !kingdom.playerRuled() && (!allowed || KingDeals.isFriendlyToAll(state, deal, kingdom)))
+			.filter(kingdom -> !kingdom.playerRuled() && KingDeals.vote(state, deal, kingdom, allowed).agrees())
 			.isPresent();
 	}
 
@@ -390,15 +390,16 @@ public final class RailDeals {
 			return known.get().answer();
 		}
 		Optional<Kingdom> host = Kingdoms.byId(state, hostId);
-		Answer answer = host.filter(kingdom -> !kingdom.playerRuled())
-			.map(kingdom -> KingDeals.allowsPassage(kingdom, guestId) ? Answer.ALLOWED : Answer.REFUSED)
-			.orElse(Answer.ASKED);
-		deal.passages.add(new Passage(warId, guestId, hostId, answer));
-		if (answer == Answer.ASKED) {
-			host.ifPresent(kingdom -> Members.tell(state, kingdom, state.lastTick, PASSAGE,
-				List.of(lineName(state, deal))));
-		}
-		return answer;
+		deal.passages.add(new Passage(warId, guestId, hostId, Answer.ASKED));
+		host.ifPresent(kingdom -> {
+			if (kingdom.playerRuled()) {
+				Members.tell(state, kingdom, state.lastTick, PASSAGE, List.of(lineName(state, deal)));
+			} else {
+				var order = KingDeals.passage(kingdom, guestId, warId);
+				answerPassage(state, deal.id, hostId, order.warId(), order.allowed());
+			}
+		});
+		return deal.passages.getLast().answer();
 	}
 
 	public static boolean answerPassage(CivWorldState state, int dealId, int hostId, int warId, boolean allowed) {

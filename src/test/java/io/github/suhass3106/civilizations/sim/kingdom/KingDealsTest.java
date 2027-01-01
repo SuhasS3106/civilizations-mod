@@ -33,6 +33,15 @@ class KingDealsTest {
 	}
 
 	@Test
+	void aKingCanOpenALineButRefusePassageForOneWar() {
+		RailDeal deal = scene.propose();
+		assertTrue(KingDeals.vote(scene.state, deal, scene.them, true).agrees());
+		assertEquals(new KingOrder.Passage(3, false), KingDeals.passage(scene.them, scene.us.id, 3));
+		scene.them.relations.put(scene.us.id, Relations.TRADE_AT);
+		assertEquals(new KingOrder.Passage(4, true), KingDeals.passage(scene.them, scene.us.id, 4));
+	}
+
+	@Test
 	void aKingRefusesWhenNeitherStationHasGoodsToSell() {
 		scene.them.rulers.clear();
 		RailDeal deal = scene.propose();
