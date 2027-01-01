@@ -52,6 +52,7 @@ import io.github.suhass3106.civilizations.sim.military.gun.GunsmithShop;
 import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
 import io.github.suhass3106.civilizations.sim.research.ResearchNotices;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Optional;
@@ -344,7 +345,9 @@ public final class Simulation {
 
 	private static void refreshRadius(Village village, SimConfig config) {
 		int radius = village.buildingEffects.values().stream().mapToInt(Effects::buildRadius).max().orElse(0);
-		village.buildRadius = Math.max(config.initialBuildRadius(), radius);
+		int forTheStation = Stations.needsRoom(village) && Stations.isBuiltOrOrdered(village)
+			? config.outpostStationRadius() : 0;
+		village.buildRadius = Math.max(Math.max(config.initialBuildRadius(), radius), forTheStation);
 	}
 
 	public static void applyEffects(Village village, SimConfig config) {

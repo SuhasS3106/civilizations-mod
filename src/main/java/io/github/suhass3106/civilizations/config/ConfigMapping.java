@@ -55,7 +55,8 @@ public final class ConfigMapping {
 			c.growthFoodBufferDays(),
 			c.growthReserve(),
 			c.growthSiteTries(),
-			c.refineryWoodReserve()
+			c.refineryWoodReserve(),
+			c.outpostStationRadius()
 		);
 	}
 

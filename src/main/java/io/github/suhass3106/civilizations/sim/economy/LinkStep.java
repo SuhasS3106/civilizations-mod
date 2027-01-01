@@ -62,7 +62,7 @@ public final class LinkStep {
 				|| Sieges.isClosed(state, link.toVillageId)) {
 			return;
 		}
-		if (link.kind == LinkKind.ROAD && railWorks(state, link.fromVillageId, link.toVillageId)) {
+		if (link.kind == LinkKind.RAIL || OutpostLinks.trainsCarry(state, link.fromVillageId, link.toVillageId)) {
 			return;
 		}
 		Optional<Village> camp = Villages.byId(state, link.fromVillageId);
@@ -96,10 +96,5 @@ public final class LinkStep {
 
 	private static boolean hasWaitingShipment(Link link, long now) {
 		return link.shipments.stream().anyMatch(s -> s.arrivesAtTick() <= now);
-	}
-
-	private static boolean railWorks(CivWorldState state, int from, int to) {
-		return state.links.stream().anyMatch(l -> l.kind == LinkKind.RAIL && l.state == LinkState.WORKING
-			&& l.fromVillageId == from && l.toVillageId == to);
 	}
 }

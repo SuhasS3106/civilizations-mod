@@ -103,7 +103,7 @@ public final class PlacementService {
 		Village funds = Claims.payer(civ.state(), village).orElse(village);
 		List<Invalid> found = PlacementValidator.explainForeignSite(
 			PlacementValidator.validate(village, funds, levelDefinition, site.footprint(), site.entrance(), network,
-				definition.get().buffer(), demolishConfirmed, definition.get().reach(village)),
+				definition.get().buffer(), demolishConfirmed, definition.get().reach(village, civ.config())),
 			village, foreign, Positions.toPos(origin));
 		if (definition.get().isCamp() && found.contains(Invalid.OUTSIDE_RADIUS)
 				&& !CampClaims.isOnLandOf(serverLevel, civ, village, site.entrance())) {
