@@ -30,6 +30,7 @@ public final class RailEdge {
 	public final List<Double> gaps = new ArrayList<>();
 	public final List<Double> changedBeds = new ArrayList<>();
 	public boolean divided;
+	public boolean closed;
 	public final List<Integer> landOwners = new ArrayList<>();
 	public int stationVillageId = NONE;
 	public int stationBuildingId = NONE;
@@ -120,6 +121,10 @@ public final class RailEdge {
 	}
 
 	public boolean open() {
+		return isSound() && !closed;
+	}
+
+	public boolean isSound() {
 		return status == EdgeStatus.ACTIVE && !divided && gaps.isEmpty();
 	}
 
@@ -190,6 +195,7 @@ public final class RailEdge {
 		e.blockedAt = blockedAt;
 		e.gaps.addAll(gaps);
 		e.divided = divided;
+		e.closed = closed;
 		e.landOwners.addAll(landOwners);
 		e.changedBeds.addAll(changedBeds);
 		e.stationVillageId = stationVillageId;
@@ -232,6 +238,7 @@ public final class RailEdge {
 			&& Objects.equals(blockedAt, e.blockedAt)
 			&& gaps.equals(e.gaps)
 			&& divided == e.divided
+			&& closed == e.closed
 			&& landOwners.equals(e.landOwners)
 			&& changedBeds.equals(e.changedBeds)
 			&& stationVillageId == e.stationVillageId
@@ -260,7 +267,7 @@ public final class RailEdge {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, gaps, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
 			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore, divided,
-			ordered, sharedFrom, landOwners, changedBeds);
+			ordered, sharedFrom, landOwners, changedBeds, closed);
 	}
 
 	public boolean isABranch() {

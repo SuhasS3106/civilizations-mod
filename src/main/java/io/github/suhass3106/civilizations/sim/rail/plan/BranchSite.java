@@ -40,7 +40,7 @@ public final class BranchSite {
 		return Stream.of(order.fromNode, order.toNode).flatMap(node -> network.node(node).stream()).flatMap(start -> {
 			int end = network.villageOf(start.id() == order.fromNode ? order.toNode : order.fromNode);
 			return network.edges.stream().filter(line -> line.id != order.id && line.kind == EdgeKind.MAIN
-					&& RailOrders.canGrow(line) && owners.contains(line.ownerVillageId))
+					&& RailOrders.canGrow(network, line) && owners.contains(line.ownerVillageId))
 				.flatMap(line -> Stream.of(true, false).filter(toStart -> leadsTo(network, line, toStart, end, start))
 					.map(toStart -> new BranchSite(network, order, start, line, toStart)));
 		}).toList();
@@ -61,7 +61,7 @@ public final class BranchSite {
 	private Optional<FitResult> branchAt(JunctionPlaces.Place place, LineBrief direct, SearchLimits limits,
 			ToDoubleFunction<FitResult> cost) {
 		LineBrief brief = new LineBrief(Gate.place(start, startPlace), place.end(), direct.probe(), direct.closed(),
-			direct.cantileverMinLength(), 1, direct.side(), others);
+			direct.cantileverMinLength(), 1, direct.side(), others, direct.foreign());
 		return LineSurvey.survey(brief, limits, cost).fitIfAny()
 			.filter(fit -> leavesTheOldLine(new RailSpline(fit.segments()))).map(fit -> joined(fit, place));
 	}
@@ -91,7 +91,7 @@ public final class BranchSite {
 	public boolean isStillSafe(RailNetwork network, int orderId, FitResult fit) {
 		RailSpline own = new RailSpline(new RailSpline(fit.segments()).reversed()
 			.after(fit.length() - fit.branch().orElseThrow().sharedFrom()));
-		return network.edge(old.id).filter(line -> RailOrders.canGrow(line) && line.segments.equals(old.segments)).isPresent()
+		return network.edge(old.id).filter(line -> RailOrders.canGrow(network, line) && line.segments.equals(old.segments)).isPresent()
 			&& LineCrossings.without(network, Set.of(orderId, old.id)).areCrossedSafely(own, List.of(0.0));
 	}
 }

@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
-import java.util.Set;
 import java.util.stream.DoubleStream;
 
 public final class RouteSearch {
@@ -127,7 +126,7 @@ public final class RouteSearch {
 	}
 
 	private static boolean blocked(LineBrief brief, int[] cell) {
-		return brief.closed().contains(new ChunkKey(cell[0], cell[1]).packed())
+		return brief.isClosed(new ChunkKey(cell[0], cell[1]).packed())
 			|| brief.probe().ocean(centre(cell[0]), centre(cell[1]));
 	}
 
@@ -185,7 +184,7 @@ public final class RouteSearch {
 
 	private static final class Search {
 		private final TerrainProbe probe;
-		private final Set<Long> closed;
+		private final LineBrief brief;
 		private final LineCrossings lines;
 		private final SearchLimits limits;
 		private final NodeBudget budget;
@@ -219,7 +218,7 @@ public final class RouteSearch {
 			this.startStraight = startStraight;
 			this.exactEnd = exactEnd;
 			this.probe = brief.probe();
-			this.closed = brief.closed();
+			this.brief = brief;
 			this.lines = brief.lines();
 			this.straightAfterTurn = Math.max(LEAST_STRAIGHT_AFTER_TURN,
 				(int) Math.ceil((2 * brief.cutFromACorner() + LINE_SHIFT) / CELL) - 1);
@@ -360,7 +359,7 @@ public final class RouteSearch {
 			if (cx == endCell[0] && cz == endCell[1]) {
 				return true;
 			}
-			return !closed.contains(new ChunkKey(cx, cz).packed()) && !hard.isAvoided(cx, cz) && !cell(cx, cz).ocean;
+			return !brief.isClosed(new ChunkKey(cx, cz).packed()) && !hard.isAvoided(cx, cz) && !cell(cx, cz).ocean;
 		}
 
 		private Cell cell(int cx, int cz) {

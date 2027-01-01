@@ -122,7 +122,7 @@ class RailOrdersTest {
 		RailOrders.confirm(state, edge.id, 2, SETTINGS, NOW);
 		assertEquals(EdgeStatus.ACTIVE, edge.status);
 		assertEquals(1, edge.tracks);
-		assertFalse(RailOrders.canGrow(edge));
+		assertFalse(RailOrders.canGrow(state.rail, edge));
 		train.route.clear();
 		RailOrders.startOrders(state, SETTINGS);
 		assertEquals(EdgeStatus.BUILDING, edge.status);

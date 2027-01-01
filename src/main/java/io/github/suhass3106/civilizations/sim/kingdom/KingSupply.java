@@ -42,8 +42,15 @@ public final class KingSupply {
 		if (!ofAKing || Goods.WOOD.equals(good)) {
 			return Long.MAX_VALUE;
 		}
-		long enough = Math.max(KingTrade.ENOUGH_GOOD, parent.stockpile.capacity() / CAMP_GOOD_DIVISOR);
-		return Math.max(0, enough - parent.stockpile.count(good));
+		return shortfall(parent, good);
+	}
+
+	public static long enough(Village village) {
+		return Math.max(KingTrade.ENOUGH_GOOD, village.stockpile.capacity() / CAMP_GOOD_DIVISOR);
+	}
+
+	public static long shortfall(Village village, String good) {
+		return Math.max(0, enough(village) - village.stockpile.count(good));
 	}
 
 	private static void sendWhatIsMissing(Village capital, Village town, List<Cost> costs, long reserve) {

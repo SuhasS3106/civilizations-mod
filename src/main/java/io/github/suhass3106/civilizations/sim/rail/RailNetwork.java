@@ -22,7 +22,16 @@ public final class RailNetwork {
 	public final Map<Section, Integer> sectionHolder = new TreeMap<>();
 	public final List<FlatCrossing> crossings = new ArrayList<>();
 	public final List<Siding> sidings = new ArrayList<>();
+	public final List<RailDeal> deals = new ArrayList<>();
 	public int nextId = 1;
+
+	public Optional<RailDeal> dealOn(int edgeId) {
+		return deals.stream().filter(deal -> deal.edgeId == edgeId).findFirst();
+	}
+
+	public Optional<RailDeal> deal(int id) {
+		return deals.stream().filter(deal -> deal.id == id).findFirst();
+	}
 
 	public record Curve(RailEdge edge, int lane) {
 		public RailSpline spline() {
@@ -145,6 +154,7 @@ public final class RailNetwork {
 	public void removeLine(RailEdge line) {
 		edges.remove(line);
 		setCrossings(line.id, List.of());
+		deals.removeIf(deal -> deal.edgeId == line.id);
 		if (line.isASiding()) {
 			forgetSiding(line);
 			nodes.removeIf(node -> node.id() == line.toNode);
@@ -184,6 +194,7 @@ public final class RailNetwork {
 		n.sectionHolder.putAll(sectionHolder);
 		n.crossings.addAll(crossings);
 		n.sidings.addAll(sidings);
+		deals.forEach(deal -> n.deals.add(deal.copy()));
 		n.nextId = nextId;
 		return n;
 	}
@@ -199,12 +210,13 @@ public final class RailNetwork {
 			&& sectionHolder.equals(n.sectionHolder)
 			&& crossings.equals(n.crossings)
 			&& sidings.equals(n.sidings)
+			&& deals.equals(n.deals)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
-			nextId);
+			deals, nextId);
 	}
 }

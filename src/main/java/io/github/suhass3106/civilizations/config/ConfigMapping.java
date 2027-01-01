@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.ComplexSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
+import io.github.suhass3106.civilizations.sim.rail.DealSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
 
@@ -81,7 +82,9 @@ public final class ConfigMapping {
 			c.coinsPerBridgeBlock(), c.labourPerBlock(), c.buildersPerEdge(), c.maxPierHeight(), c.maxSpeed(),
 			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
 			c.wagonFood(), c.coachSeats(), c.cantileverMinLength(), c.coinsPerCantileverBlock(),
-			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars());
+			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars(),
+			new DealSettings(c.dealProposalDays(), c.dealHostileDays(), c.dealTrainHomeDays(), c.visitorFare(),
+				c.visitorsPerStop(), c.dealCrossingFee()));
 	}
 
 	public static KingdomSettings kingdomSettings(CivConfig c) {

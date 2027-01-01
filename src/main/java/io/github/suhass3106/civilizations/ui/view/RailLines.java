@@ -94,7 +94,7 @@ public final class RailLines {
 			edge.status, edge.builtDistance, length, edge.cost, trains, state.rail.villageOf(edge.fromNode),
 			state.rail.villageOf(edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
 			open && RailTraffic.hasRoom(state.rail, edge), edge.tracks, edge.laying,
-			RailOrders.canGrow(edge) && RailOrders.mostTracks(state, edge) > edge.tracks, quotes(state, edge),
+			RailOrders.canGrow(state.rail, edge) && RailOrders.mostTracks(state, edge) > edge.tracks, quotes(state, edge),
 			edge.ordered.isPresent(), edge.isABranch(), RailOrders.levelForOneMoreTrack(state, edge));
 	}
 

@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.Found;
 import io.github.suhass3106.civilizations.sim.rail.plan.SearchResult.NotFound;
 import java.util.List;
 import java.util.Set;
+import java.util.function.LongPredicate;
 import org.junit.jupiter.api.Test;
 
 class RouteSearchTest {
@@ -57,6 +58,18 @@ class RouteSearchTest {
 		List<Waypoint> path = path(find(probe, Set.of(), LIMITS));
 		assertTrue(path.stream().noneMatch(w -> probe.ocean(w.x(), w.z())));
 		assertTrue(path.stream().anyMatch(w -> w.x() >= 192 && w.x() < 224 && w.z() >= 96 && w.z() < 128));
+	}
+
+	@Test
+	void foreignLandIsClosedAndTheLandOfAPartnerIsOpen() {
+		LineBrief direct = eastward(FakeTerrain.flat(), Set.of());
+		LongPredicate foreign = chunk -> {
+			ChunkKey at = ChunkKey.unpack(chunk);
+			return at.x() >= 12 && at.x() < 14 && !(at.z() >= 6 && at.z() < 8);
+		};
+		List<Waypoint> around = path(RouteSearch.find(direct.over(foreign), LIMITS));
+		assertTrue(around.stream().noneMatch(w -> foreign.test(ChunkKey.ofBlock(w.x(), w.z()).packed())));
+		assertTrue(length(path(RouteSearch.find(direct, LIMITS))) < length(around));
 	}
 
 	@Test

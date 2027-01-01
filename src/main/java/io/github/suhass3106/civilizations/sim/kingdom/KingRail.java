@@ -82,7 +82,7 @@ final class KingRail {
 			} else if (line.status != EdgeStatus.ACTIVE || line.isUnderWork() || line.waitsForAClearPlace()
 					|| line.ordered.isPresent()) {
 				return Optional.empty();
-			} else if (line.open() && line.ownerVillageId == capital.id && RailOrders.canGrow(line)
+			} else if (line.open() && line.ownerVillageId == capital.id && RailOrders.canGrow(state.rail, line)
 					&& RailOrders.mostTracks(state, line) > line.tracks) {
 				List<TrainState> serving = trains(state, line);
 				long wait = serving.stream().mapToLong(train -> train.waitingTicks).sum();

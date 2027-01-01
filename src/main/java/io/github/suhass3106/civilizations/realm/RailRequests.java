@@ -96,7 +96,7 @@ public final class RailRequests {
 	}
 
 	private static ActionResult askForTracks(MinecraftServer server, CivServer civ, RailEdge edge) {
-		if (!RailOrders.canGrow(edge) || RailOrders.mostTracks(civ.state(), edge) <= edge.tracks) {
+		if (!RailOrders.canGrow(civ.state().rail, edge) || RailOrders.mostTracks(civ.state(), edge) <= edge.tracks) {
 			return BuildActions.fail("civilizations.message.line_cannot_grow");
 		}
 		RailRoutePlanner.surveyTracks(server, civ, edge);
