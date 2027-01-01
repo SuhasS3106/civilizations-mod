@@ -32,13 +32,15 @@ class ForeignTradeTest {
 		long carried = TrainCargo.goodsToLoad(scene.state, home, train, SETTINGS).getOrDefault(Goods.WOOD, 0L);
 		assertTrue(carried > 0 && carried <= 20);
 
+		long ownBefore = scene.coins(scene.own);
+		long theirsBefore = scene.coins(scene.theirs);
 		TrainCargo.load(scene.state, home, train, CONFIG, SETTINGS);
 		TrainCargo.unload(scene.state, abroad, train, CONFIG);
 
 		long sold = abroad.stockpile.count(Goods.WOOD);
 		assertTrue(sold > 0);
-		assertEquals(COINS + sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.own));
-		assertEquals(COINS - sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.theirs));
+		assertEquals(ownBefore + sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.own));
+		assertEquals(theirsBefore - sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.theirs));
 	}
 
 	@Test
@@ -57,11 +59,12 @@ class ForeignTradeTest {
 		idle.job = Job.IDLE;
 		home.citizens.add(idle);
 
+		long ownBefore = scene.coins(scene.own);
 		TrainPassengers.boardAt(scene.state, home, abroad, coaches, SETTINGS);
 		TrainPassengers.arrive(scene.state, abroad, coaches, SETTINGS);
 
 		assertEquals(1, scene.state.rail.visitors.size());
-		assertEquals(COINS + SETTINGS.deals().visitorFare(), scene.coins(scene.own));
+		assertEquals(ownBefore + SETTINGS.deals().visitorFare(), scene.coins(scene.own));
 
 		scene.state.rail.trains.add(coaches);
 		TrainPassengers.boardAt(scene.state, abroad, home, coaches, SETTINGS);
