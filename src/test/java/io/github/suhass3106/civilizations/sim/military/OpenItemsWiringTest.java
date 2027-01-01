@@ -12,9 +12,6 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
-import io.github.suhass3106.civilizations.sim.economy.Link;
-import io.github.suhass3106.civilizations.sim.economy.LinkKind;
-import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.economy.WaterSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.KingTrade;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -24,14 +21,14 @@ import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
 import io.github.suhass3106.civilizations.sim.military.march.March;
-import io.github.suhass3106.civilizations.sim.military.march.Marches;
-import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -69,15 +66,19 @@ class OpenItemsWiringTest {
 			town.buildings.add(new Building(1, Building.TRAIN_STATION, 1, town.centre, 0, Set.of(), 0, 0));
 			town.buildingEffects.put(1, Effects.station(Stop.ARMY));
 		});
-		Army army = Armies.create(state, 1, "Rail Corps");
+		var owner = Kingdoms.create(state, "Rail", 1);
+		state.villages.forEach(town -> Kingdoms.addVillage(state, owner, town));
+		Army army = Armies.create(state, owner.id, "Rail Corps");
 		Vec3d from = new Vec3d(0, 64, 0);
 		Vec3d to = new Vec3d(2000, 64, 0);
 		rail.line(first, middle);
-		assertTrue(RoutePlanner.troopTrain(state, army, from, to).isEmpty());
+		assertEquals(middle, TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults(), Optional.empty())
+			.orElseThrow().ride().orElseThrow().to());
 		rail.line(middle, last);
-		March march = RoutePlanner.troopTrain(state, army, from, to).orElseThrow();
-		assertEquals(List.of(new Vec3d(1000, 64, 0), to), march.legs().stream().map(March.Leg::to).toList());
-		assertEquals(Marches.WALKING_SPEED * TrainMarch.SPEED_MULTIPLIER, march.legs().getFirst().speed());
+		March march = TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults(), Optional.empty())
+			.orElseThrow();
+		assertEquals(last, march.ride().orElseThrow().to());
+		assertEquals(to, march.ride().orElseThrow().goal());
 	}
 
 	@Test
@@ -92,12 +93,18 @@ class OpenItemsWiringTest {
 		wet.stockpile.add(Goods.WATER, 100);
 		state.villages.add(dry);
 		state.villages.add(wet);
-		Link rail = new Link(1, 2, LinkKind.RAIL, LinkState.WORKING, 300);
-		rail.state = LinkState.WORKING;
-		state.links.add(rail);
+		RailScene rail = new RailScene(state);
+		rail.station(dry, 1);
+		rail.station(wet, 1);
+		int between = rail.station(150, 0, 1);
+		rail.line(dry.id, between);
+		var line = rail.line(between, wet.id);
 		long delivered = WaterSupply.deliverByRail(state, dry, 20);
 		assertEquals(20L, delivered);
 		assertEquals(20L, dry.stockpile.count(Goods.WATER));
+		line.gaps.add(5.0);
+		assertEquals(0L, WaterSupply.deliverByRail(state, dry, 20));
+		assertEquals(80L, wet.stockpile.count(Goods.WATER));
 	}
 
 	@Test

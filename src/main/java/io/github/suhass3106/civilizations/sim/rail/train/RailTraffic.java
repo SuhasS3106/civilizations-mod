@@ -117,7 +117,8 @@ public final class RailTraffic {
 	private static boolean letsAnotherGoFirst(RailNetwork network, TrainState train, Leg leg, int lane) {
 		return network.trains.stream()
 			.filter(other -> other.id != train.id && other.phase == TrainPhase.DOCKED)
-			.filter(other -> train.phase != TrainPhase.DOCKED || other.phaseTicks > train.phaseTicks)
+			.filter(other -> train.troops.isPresent() == other.troops.isPresent()
+				? train.phase != TrainPhase.DOCKED || other.phaseTicks > train.phaseTicks : other.troops.isPresent())
 			.anyMatch(other -> nextLeg(network, other)
 				.filter(its -> its.edgeId() == leg.edgeId() && its.reversed() != leg.reversed())
 				.filter(its -> openLanes(network, its).contains(lane))

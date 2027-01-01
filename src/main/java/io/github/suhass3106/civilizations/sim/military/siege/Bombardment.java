@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import java.util.Comparator;
 import java.util.Optional;
 
@@ -29,6 +30,7 @@ public final class Bombardment {
 
 	public static void daily(CivWorldState state, MilitaryCatalog catalog) {
 		for (Army army : state.military.armies) {
+			RailMaintenance.sabotage(state, army);
 			if (!army.garrison && Battles.battleOf(state, army.id).isEmpty()) {
 				besieged(state, army).ifPresent(town -> bombard(state, catalog, army, town));
 			}
@@ -52,17 +54,24 @@ public final class Bombardment {
 	}
 
 	private static void shoot(CivWorldState state, Craft craft, WeaponType weapon, Village town) {
-		double damage = damage(weapon.blast().orElseThrow());
+		Blast blast = weapon.blast().orElseThrow();
+		double damage = damage(blast);
 		for (int shot = 0; shot < SHOTS_IN_A_DAY && hasAmmunition(craft, weapon); shot++) {
 			Optional<Gate> gate = Gates.of(state, town.id).stream().filter(g -> !g.broken()).findFirst();
 			Optional<Building> building = weapon.reach() <= SHORT_REACH ? Optional.empty()
 				: nearest(state, town, craft.motion.position());
+			Vec3d impact;
 			if (gate.isPresent()) {
+				impact = gate.get().middle();
 				Gates.damage(state, gate.get().id(), damage);
 			} else if (building.isPresent()) {
+				impact = building.get().origin().middle();
 				StructureHealth.damage(state, StructureId.building(town.id, building.get().id()), damage);
 			} else {
 				return;
+			}
+			if (blast.maxBlocks() > 0) {
+				RailMaintenance.hit(state, craft.kingdomId, impact, blast.blockRadius());
 			}
 			craft.heavyAmmunition -= weapon.ammunitionPerShot();
 		}

@@ -208,6 +208,16 @@ class MilitaryCodecsTest {
 	}
 
 	@Test
+	void aMarchKeepsItsGoalAndTheLoadsThatArrived() {
+		var state = full();
+		var army = state.military.armies.getFirst();
+		var march = army.march;
+		army.march = new March(march.start(), march.legs(), march.length(),
+			Optional.of(new March.Ride(1, 2, new Vec3d(2000, 70, -20), 8, 1)));
+		assertSurvives(state);
+	}
+
+	@Test
 	void fullMilitaryRoundTrip() {
 		assertSurvives(full());
 	}

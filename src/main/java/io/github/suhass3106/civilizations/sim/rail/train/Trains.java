@@ -19,7 +19,8 @@ public final class Trains {
 	private static final double PASS_REACH = 64;
 	private static final double SIGNAL_MARGIN = 16;
 	private static final Comparator<TrainState> LONGEST_WAIT_FIRST =
-		Comparator.comparingInt((TrainState train) -> -train.phaseTicks).thenComparingInt(train -> train.id);
+		Comparator.comparing((TrainState train) -> train.troops.isEmpty())
+			.thenComparingInt(train -> -train.phaseTicks).thenComparingInt(train -> train.id);
 
 	private Trains() {
 	}
@@ -45,6 +46,7 @@ public final class Trains {
 	private static void depart(CivWorldState state, List<TrainState> trains, RailSettings settings, boolean live) {
 		List<TrainState> ready = trains.stream()
 			.filter(train -> train.phase == TrainPhase.DOCKED && !waitsForItsDriver(train, live))
+			.filter(train -> train.troops.isEmpty() || train.service.next() != 0)
 			.filter(train -> train.phaseTicks >= settings.dwellTicks()
 				&& (train.phaseTicks - settings.dwellTicks()) % TICKS_BETWEEN_TRIES == 0)
 			.sorted(LONGEST_WAIT_FIRST).toList();
@@ -67,7 +69,8 @@ public final class Trains {
 			}
 			case DEPARTING -> {
 				if (train.phaseTicks == 0) {
-					int loaded = SidingTrips.endsOnTheSiding(train) ? 0 : load(state, train, config, settings);
+					int loaded = train.troops.isPresent() || SidingTrips.endsOnTheSiding(train) ? 0
+						: load(state, train, config, settings);
 					double rate = settings.itemsPerDwellTick() * Math.max(0.25, stationRatio(state, train));
 					train.phaseTicks = settings.bellTicks() + (int) Math.floor(loaded / rate) + 1;
 				}
@@ -78,7 +81,7 @@ public final class Trains {
 			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
-					int moved = moveGoods(state, train, config, settings);
+					int moved = train.troops.isPresent() ? 0 : moveGoods(state, train, config, settings);
 					train.phaseTicks = settings.bellTicks() + moved / settings.itemsPerDwellTick() + 1;
 				}
 				if (--train.phaseTicks <= 0) {
@@ -116,8 +119,10 @@ public final class Trains {
 		RouteChain chain = TrainDispatch.chain(network, train.route).orElseThrow();
 		double reach = TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN;
 		TrainSections.take(network, train, chain, reach);
+		double limit = Math.min(TrainSections.signal(network, train, chain),
+			Lookahead.gap(network, train.route, chain, train.distance));
 		TrainMotion.tick(train, new Way(TrainDispatch.stopDistance(network, train, chain),
-			TrainSections.signal(network, train, chain), PassingSpeed.slowParts(network, train, chain)), settings, live);
+			limit, PassingSpeed.slowParts(network, train, chain)), settings, live);
 		TrainSections.release(network, train, chain, reach);
 		dropPassedParts(train, chain);
 	}

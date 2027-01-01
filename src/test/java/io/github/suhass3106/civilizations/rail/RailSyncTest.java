@@ -31,6 +31,8 @@ class RailSyncTest {
 	void payloadRoundTrips() {
 		RailEdge edge = edge(3);
 		edge.builtDistance = 12.5;
+		edge.gaps.add(6.0);
+		edge.divided = true;
 		RailSyncPayload payload = new RailSyncPayload(true, List.of(EdgeView.of(edge)), List.of(7, 9));
 		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 		RailSyncPayload.write(buf, payload);
@@ -70,6 +72,10 @@ class RailSyncTest {
 		assertEquals(1, RailSync.delta(sent, network).edges().size());
 		edge.status = EdgeStatus.BLOCKED;
 		assertEquals(1, RailSync.delta(sent, network).edges().size());
+		edge.divided = true;
+		assertTrue(RailSync.delta(sent, network).edges().getFirst().edge().divided);
+		edge.gaps.add(5.0);
+		assertEquals(edge.gaps, RailSync.delta(sent, network).edges().getFirst().edge().gaps);
 		network.edges.clear();
 		assertEquals(List.of(3), RailSync.delta(sent, network).removed());
 		assertTrue(sent.isEmpty());

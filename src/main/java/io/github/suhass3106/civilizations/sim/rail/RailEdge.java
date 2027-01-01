@@ -27,6 +27,10 @@ public final class RailEdge {
 	public final List<ChunkSpan> chunkIndex = new ArrayList<>();
 	public final Map<Integer, Double> stampedTo = new TreeMap<>();
 	public Pos blockedAt;
+	public final List<Double> gaps = new ArrayList<>();
+	public final List<Double> changedBeds = new ArrayList<>();
+	public boolean divided;
+	public final List<Integer> landOwners = new ArrayList<>();
 	public int stationVillageId = NONE;
 	public int stationBuildingId = NONE;
 	public int stationLevel = NONE;
@@ -78,7 +82,10 @@ public final class RailEdge {
 			.map(joint -> new Range(distanceOn(lane, joint.start()), distanceOn(lane, joint.end()))).toList());
 	}
 
-	private double distanceOn(int lane, double s) {
+	public double distanceOn(int lane, double s) {
+		if (lane == FIRST_TRACK) {
+			return s;
+		}
 		return spline(lane).distanceNear(spline().sampleAt(s).add(spline().right(s).scale(across(lane, s))));
 	}
 
@@ -110,6 +117,10 @@ public final class RailEdge {
 
 	public double builtShare(int lane) {
 		return laying > 0 && !isBeingLaid(lane) ? 1 : Math.min(1, builtDistance / length());
+	}
+
+	public boolean open() {
+		return status == EdgeStatus.ACTIVE && !divided && gaps.isEmpty();
 	}
 
 	public boolean isUnderWork() {
@@ -177,6 +188,10 @@ public final class RailEdge {
 		e.chunkIndex.addAll(chunkIndex);
 		e.stampedTo.putAll(stampedTo);
 		e.blockedAt = blockedAt;
+		e.gaps.addAll(gaps);
+		e.divided = divided;
+		e.landOwners.addAll(landOwners);
+		e.changedBeds.addAll(changedBeds);
 		e.stationVillageId = stationVillageId;
 		e.stationBuildingId = stationBuildingId;
 		e.stationLevel = stationLevel;
@@ -215,6 +230,10 @@ public final class RailEdge {
 			&& chunkIndex.equals(e.chunkIndex)
 			&& stampedTo.equals(e.stampedTo)
 			&& Objects.equals(blockedAt, e.blockedAt)
+			&& gaps.equals(e.gaps)
+			&& divided == e.divided
+			&& landOwners.equals(e.landOwners)
+			&& changedBeds.equals(e.changedBeds)
 			&& stationVillageId == e.stationVillageId
 			&& stationBuildingId == e.stationBuildingId
 			&& stationLevel == e.stationLevel
@@ -239,9 +258,9 @@ public final class RailEdge {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
-			stampedTo, blockedAt, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore,
-			ordered, sharedFrom);
+			stampedTo, blockedAt, gaps, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
+			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore, divided,
+			ordered, sharedFrom, landOwners, changedBeds);
 	}
 
 	public boolean isABranch() {

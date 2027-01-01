@@ -78,7 +78,7 @@ public final class Marches {
 
 	public static void advance(CivWorldState state, MilitaryCatalog catalog, long ticks) {
 		for (Army army : state.military.armies) {
-			if (army.march == null || Battles.battleOf(state, army.id).isPresent()) {
+			if (army.march == null || army.march.atPlatform() || Battles.battleOf(state, army.id).isPresent()) {
 				continue;
 			}
 			if (army.isAboard() && army.waitsAtSea) {
@@ -110,6 +110,9 @@ public final class Marches {
 				army.march = journey.march();
 				blocked = journey.blocked();
 				placeInAColumn(army);
+			}
+			if (army.march.atPlatform()) {
+				continue;
 			}
 			if (army.march.arrived()) {
 				arrive(army);

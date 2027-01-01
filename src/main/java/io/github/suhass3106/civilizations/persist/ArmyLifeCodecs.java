@@ -59,6 +59,13 @@ public final class ArmyLifeCodecs {
 	).apply(i, Training::new));
 
 	static Codec<March> march(Codec<Vec3d> place) {
+		Codec<March.Ride> ride = RecordCodecBuilder.create(i -> i.group(
+			Codec.INT.fieldOf("from").forGetter(March.Ride::from),
+			Codec.INT.fieldOf("to").forGetter(March.Ride::to),
+			place.fieldOf("goal").forGetter(March.Ride::goal),
+			Codec.INT.fieldOf("delivered").forGetter(March.Ride::delivered),
+			Codec.INT.fieldOf("vehicles").forGetter(March.Ride::vehicles)
+		).apply(i, March.Ride::new));
 		Codec<March.Leg> leg = RecordCodecBuilder.create(i -> i.group(
 			place.fieldOf("to").forGetter(March.Leg::to),
 			Limits.aboveZero("speed").fieldOf("speed").forGetter(March.Leg::speed),
@@ -68,7 +75,8 @@ public final class ArmyLifeCodecs {
 		return RecordCodecBuilder.create(i -> i.group(
 			place.fieldOf("start").forGetter(March::start),
 			leg.listOf().fieldOf("legs").forGetter(March::legs),
-			Limits.atLeastZero("done").fieldOf("done").forGetter(March::done)
+			Limits.atLeastZero("done").fieldOf("done").forGetter(March::done),
+			ride.optionalFieldOf("ride").forGetter(March::ride)
 		).apply(i, March::new));
 	}
 

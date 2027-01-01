@@ -127,6 +127,10 @@ public class CivConfigModel {
 	public long wagonFood = 64;
 	@RangeConstraint(min = 1, max = 64)
 	public int coachSeats = 8;
+	@RangeConstraint(min = 1, max = 64)
+	public int vehiclesPerWagon = 1;
+	@RangeConstraint(min = 1, max = 128)
+	public int troopCars = 24;
 
 	public boolean structureAnimation = true;
 	public boolean structureSound = true;

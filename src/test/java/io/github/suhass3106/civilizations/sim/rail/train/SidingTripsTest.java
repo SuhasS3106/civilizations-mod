@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,14 @@ class SidingTripsTest {
 		throw new AssertionError("the train did not go to line " + edge.id + ": " + train.phase + " " + train.route);
 	}
 
+	private void runUntilItMovesOn(TrainState train, RailEdge edge) {
+		runUntilItLeavesFor(train, edge);
+		for (int i = 0; i < 1_000 && train.phase == TrainPhase.DEPARTING; i++) {
+			step();
+		}
+		assertEquals(TrainPhase.ACCELERATING, train.phase);
+	}
+
 	@Test
 	void aGoodsTrainLoadsOnTheSidingAndThenGoesToTheTown() {
 		RailEdge siding = scene.siding(camp, CardinalDir.WEST, 1);
@@ -112,6 +121,26 @@ class SidingTripsTest {
 		train.orders.clear();
 		runUntilItLeavesFor(train, line);
 		assertTrue(scene.network.sectionHolder.keySet().stream().noneMatch(held -> held.edgeId() == siding.id));
+	}
+
+	@Test
+	void aTroopTrainDoesNotGoToTheSiding() {
+		RailEdge siding = scene.siding(camp, CardinalDir.WEST, 1);
+		TrainState train = train(CarKind.WAGON);
+		train.troops = Optional.of(new TrainState.Troops(1, 0, List.of(), Optional.empty()));
+		runUntilItMovesOn(train, line);
+		assertTrue(scene.network.sectionHolder.keySet().stream().noneMatch(held -> held.edgeId() == siding.id));
+		assertEquals(Map.of(), train.cargo);
+	}
+
+	@Test
+	void aTrainLoadsAtTheStationWhenTheSidingIsBroken() {
+		RailEdge siding = scene.siding(camp, CardinalDir.WEST, 1);
+		siding.gaps.add(siding.length() / 2);
+		TrainState train = train(CarKind.WAGON);
+		runUntilItMovesOn(train, line);
+		assertTrue(scene.network.sectionHolder.keySet().stream().noneMatch(held -> held.edgeId() == siding.id));
+		assertEquals(64L, train.cargo.get(LOG));
 	}
 
 	@Test

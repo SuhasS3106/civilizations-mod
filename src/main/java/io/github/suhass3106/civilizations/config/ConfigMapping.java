@@ -69,7 +69,7 @@ public final class ConfigMapping {
 			c.coinsPerBridgeBlock(), c.labourPerBlock(), c.buildersPerEdge(), c.maxPierHeight(), c.maxSpeed(),
 			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
 			c.wagonFood(), c.coachSeats(), c.cantileverMinLength(), c.coinsPerCantileverBlock(),
-			c.maxSidingLength());
+			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars());
 	}
 
 	public static KingdomSettings kingdomSettings(CivConfig c) {

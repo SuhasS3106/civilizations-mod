@@ -50,25 +50,10 @@ public final class TrainBodies {
 			.ifPresent(civ -> civ.trainBodies().tick(server, civ)));
 	}
 
-	public static Optional<RouteChain> chain(RailNetwork network, TrainState train) {
-		if (!train.route.isEmpty()) {
-			return TrainDispatch.chain(network, train.route);
-		}
-		if (train.platformEdgeId == TrainState.NONE) {
-			return Optional.empty();
-		}
-		return TrainDispatch.chain(network, TrainDispatch.dockedParts(network, train));
-	}
-
-	public static double front(RailNetwork network, TrainState train) {
-		return train.route.isEmpty() ? TrainDispatch.dockedFront(network, train) : train.distance;
-	}
-
 	public static Optional<Placed> place(RailNetwork network, TrainState train, int carIndex) {
-		return chain(network, train).map(chain -> {
+		return TrainDispatch.chain(network, train).map(chain -> {
 			CarKind kind = train.cars.get(carIndex);
-			double ahead = front(network, train) - train.distance;
-			double s = train.carCentre(carIndex) + ahead;
+			double s = TrainDispatch.carCentre(network, train, carIndex);
 			return new Placed(CarPose.of(chain, s, kind.halfWheelbase()), kind, chain);
 		});
 	}

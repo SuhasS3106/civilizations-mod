@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class ClientRailTest {
 	private static EdgeView view(int id) {
 		return new EdgeView(id, EdgeKind.MAIN, EdgeStatus.BUILDING, List.of(), 0, 1, 0, 1, List.of(0),
-			Joints.NONE);
+			Joints.NONE, List.of(), false);
 	}
 
 	@Test

@@ -12,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.rail.ChunkSpan;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
+import io.github.suhass3106.civilizations.sim.rail.Range;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
@@ -150,22 +152,41 @@ public final class RailConstructionService {
 
 	private static void repair(CivServer civ, ServerLevel level, RailTerrain terrain, RailEdge edge,
 			Set<ChunkKey> loadedNow) {
-		if (loadedNow.isEmpty()) {
+		if (loadedNow.isEmpty() && edge.changedBeds.isEmpty()) {
 			return;
 		}
 		for (int entry = 0; entry < edge.chunkIndex.size(); entry++) {
 			ChunkSpan span = edge.chunkIndex.get(entry);
-			if (!loadedNow.contains(span.chunk()) || from(edge, entry) < span.sMax() - DONE
-					|| civ.railWorkQueue().has(edge.id, entry)) {
+			Range range = new Range(span.sMin(), span.sMax()).grown(RailMaintenance.GAP_RADIUS);
+			boolean changed = edge.changedBeds.stream().anyMatch(range::contains);
+			if (!loadedNow.contains(span.chunk()) && !(changed && loaded(level, span.chunk()))) {
+				continue;
+			}
+			if (civ.railWorkQueue().has(edge.id, entry)) {
+				if (changed || !edge.gaps.isEmpty()) {
+					civ.railLoadedChunks().add(span.chunk());
+				}
+				continue;
+			}
+			if (from(edge, entry) < span.sMax() - DONE) {
 				continue;
 			}
 			Predicate<Pos> kept = keptArea(civ.state(), edge, span.chunk());
-			List<WorkItem> items = RailVoxelizer.bedOnly(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain)
-				.stream()
-				.filter(item -> !kept.test(item.pos()))
-				.toList();
-			civ.railWorkQueue().add(new Bucket(edge.id, entry, span.sMax(), span.chunk(), new ArrayDeque<>(items), true));
+			List<Double> gaps = edge.gaps.stream().filter(range::contains).toList();
+			ArrayDeque<WorkItem> items = new ArrayDeque<>();
+			if (!gaps.isEmpty()) {
+				for (double gap : gaps) {
+					RailVoxelizer.removeBed(edge, span.chunk(), gap - RailMaintenance.GAP_RADIUS,
+						gap + RailMaintenance.GAP_RADIUS, terrain).stream()
+						.filter(item -> !kept.test(item.pos())).forEach(items::add);
+				}
+			} else if (changed || RailMaintenance.safe(civ.state(), edge, (span.sMin() + span.sMax()) / 2)) {
+				items.addAll(RailVoxelizer.repair(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain,
+					civ.railSettings(), kept));
+			}
+			civ.railWorkQueue().add(new Bucket(edge.id, entry, span.sMax(), span.chunk(), items, true));
 		}
+		edge.changedBeds.clear();
 	}
 
 	private static boolean recheck(CivServer civ, ServerLevel level, RailTerrain terrain, RailEdge edge,

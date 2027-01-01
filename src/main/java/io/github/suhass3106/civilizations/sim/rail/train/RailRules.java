@@ -75,7 +75,7 @@ public final class RailRules {
 	}
 
 	public static boolean canDrive(CivWorldState state, TrainState train, UUID player) {
-		return state.kingdoms.stream()
+		return train.troops.isEmpty() && state.kingdoms.stream()
 			.filter(k -> k.villageIds.contains(train.villageId))
 			.anyMatch(k -> Rights.has(state, k.id, new PlayerRef(player), Right.TRAINS));
 	}

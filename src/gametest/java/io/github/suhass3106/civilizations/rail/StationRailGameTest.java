@@ -53,6 +53,23 @@ public final class StationRailGameTest {
 	}
 
 	@GameTest(setupTicks = 0)
+	public void depotGetsTwoGatesAndTwoPlatforms(GameTestHelper h) {
+		Village town = village(h, 9199, new Pos(11_000, 64, 10_000));
+		town.buildings.add(new Building(STATION_ID, "civilizations:rail_depot", 1, town.centre, 1, Set.of(), 0, 0));
+		try {
+			StationRail.reconcile(civ(h));
+			RailNetwork network = civ(h).state().rail;
+			h.assertValueEqual(nodesOf(network, town.id).size(), 2, "gates");
+			var tracks = StationRail.throatEdges(network, town.id, STATION_ID);
+			h.assertValueEqual(tracks.size(), 4, "ends of tracks");
+			h.assertTrue(tracks.stream().noneMatch(edge -> edge.passing), "both platforms must take trains");
+			h.succeed();
+		} finally {
+			cleanUp(h, town.id);
+		}
+	}
+
+	@GameTest(setupTicks = 0)
 	public void levelOneStationGetsTwoNodesAndTwoThroats(GameTestHelper h) {
 		Village village = village(h, 9101, new Pos(10_000, 64, 10_000));
 		setStation(village, 1);

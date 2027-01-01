@@ -33,7 +33,7 @@ public final class SeaLookout {
 	public void look(CivWorldState state, MilitaryCatalog catalog, Predicate<Pos> isSolid, Search search) {
 		seen.keySet().removeIf(id -> Armies.byId(state, id).filter(Army::isAboard).isEmpty());
 		for (Army army : state.military.armies) {
-			if (army.isAboard()) {
+			if (army.isAboard() && !army.march.atPlatform()) {
 				look(army, Voyages.depth(Voyages.ships(state, catalog, army), catalog), home(state, army), isSolid, search);
 			}
 		}

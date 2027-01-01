@@ -21,7 +21,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 public final class StationRail {
-	public static final int NODE_LEVEL = 5;
 	private static final int INTERVAL_TICKS = 20;
 
 	private StationRail() {
@@ -86,13 +85,14 @@ public final class StationRail {
 		if (!stationNodes(network, villageId, station.id()).isEmpty()) {
 			return false;
 		}
-		List<WorldPort> levelFive = StationPorts.ports(civ, station, NODE_LEVEL);
-		List<JunctionSpec> junctions = StationGeometry.junctions(levelFive);
+		List<WorldPort> largest = civ.definitions().get(station.definitionId())
+			.map(definition -> StationPorts.gate(civ, definition, station.rotation(), station.origin())).orElse(List.of());
+		List<JunctionSpec> junctions = StationGeometry.junctions(largest);
 		for (JunctionSpec junction : junctions) {
 			RailNode node = new RailNode(network.newId(), junction.position(), junction.outward(), villageId,
 				station.id());
 			network.nodes.add(node);
-			network.reservedByNode.put(node.id(), StationGeometry.reservedColumns(levelFive, junction));
+			network.reservedByNode.put(node.id(), StationGeometry.reservedColumns(largest, junction));
 		}
 		return !junctions.isEmpty();
 	}

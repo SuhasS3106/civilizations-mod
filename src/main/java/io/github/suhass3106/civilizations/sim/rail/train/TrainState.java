@@ -6,9 +6,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 
 public final class TrainState {
+	public record Troops(int armyId, int soldiers, List<Integer> vehicles, Optional<Service> previous) {
+		public Troops {
+			vehicles = List.copyOf(vehicles);
+		}
+	}
+
+	public Optional<Troops> troops = Optional.empty();
 	public static final int NONE = -1;
 
 	public final int id;
@@ -64,6 +72,7 @@ public final class TrainState {
 	public TrainState copy() {
 		TrainState t = new TrainState(id, villageId, service, atNode, cars);
 		t.route = new ArrayList<>(route);
+		t.troops = troops;
 		t.distance = distance;
 		t.velocity = velocity;
 		t.phase = phase;
@@ -83,6 +92,7 @@ public final class TrainState {
 	@Override
 	public boolean equals(Object o) {
 		return o instanceof TrainState t
+			&& troops.equals(t.troops)
 			&& id == t.id && villageId == t.villageId && service.equals(t.service) && atNode == t.atNode
 			&& route.equals(t.route) && distance == t.distance && velocity == t.velocity && phase == t.phase
 			&& phaseTicks == t.phaseTicks && cars.equals(t.cars) && cargo.equals(t.cargo) && food == t.food
@@ -94,6 +104,6 @@ public final class TrainState {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, villageId, service, atNode, route, distance, velocity, phase, phaseTicks, cars,
-			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn, exitPlace, siding);
+			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn, exitPlace, siding, troops);
 	}
 }

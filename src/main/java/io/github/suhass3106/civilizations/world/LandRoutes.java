@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
@@ -27,11 +28,6 @@ import net.minecraft.util.Util;
 public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	@Override
 	public void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then) {
-		Optional<March> byTrain = RoutePlanner.troopTrain(state, army, from, to);
-		if (byTrain.isPresent()) {
-			then.accept(byTrain.get());
-			return;
-		}
 		find(state, army, from, to, route -> route.ifPresent(then));
 	}
 
@@ -66,6 +62,10 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	public void findWithShips(CivWorldState state, Army army, Voyages.Result fleet, boolean onlyBySea, Vec3d from,
 			Vec3d to, Consumer<Optional<March>> then) {
 		Optional<WorldPlan> plan = WorldPlan.of(server.overworld());
+		if (plan.isEmpty() && onlyBySea) {
+			then.accept(Optional.empty());
+			return;
+		}
 		if (plan.isEmpty()) {
 			STRAIGHT.plan(state, army, from, to, march -> then.accept(Optional.of(march)));
 			return;
@@ -78,6 +78,8 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 		Supplier<Optional<March>> bySea = () -> fleet instanceof Voyages.Ready ready
 			? SeaMarch.find(plan.get().sampler(), costs, from, ready.place(), ready.depth(), to) : Optional.empty();
 		Background.compute("The route search", Util.backgroundExecutor(), server,
-			() -> onlyBySea ? bySea.get() : byLand.get().or(bySea), then, Optional.empty());
+			() -> onlyBySea ? bySea.get() : byLand.get().or(bySea),
+			route -> then.accept(onlyBySea ? route : TrainMarch.planTroopTrain(state, army, from, to,
+				CivServer.get(server).railSettings(), route)), Optional.<March>empty());
 	}
 }

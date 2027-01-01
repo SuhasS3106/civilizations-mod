@@ -47,7 +47,8 @@ public final class CraftLife {
 		CraftParts.rest(craft, (int) ticks);
 		CraftFuel.burn(type, craft, ticks);
 		DebugCraft.supplyWhenParked(type, craft);
-		if (craft.isAPost() || craft.mission != null) {
+		if (craft.isAPost() || craft.mission != null || craft.stowed && state.rail.trains.stream()
+				.anyMatch(train -> train.troops.filter(load -> load.vehicles().contains(craft.id)).isPresent())) {
 			return;
 		}
 		craft.crew.values().removeIf(id -> Armies.soldier(state, id).isEmpty());

@@ -37,12 +37,13 @@ public final class RailTrackRenderer {
 	private static final Map<Key, Vec3d> CENTRES = new HashMap<>();
 	private static long seenVersion = -1;
 
-	private record Key(int edgeId, int lane, int window, long bucket) {
+	private record Key(int edgeId, int lane, int window, long bucket, List<Double> gaps) {
 	}
 
 	private record Mesh(RailTrackMesh.Built built, Vec3d origin, AABB bounds, List<BlockPos> sampleBlocks) {
-		static Mesh create(RailSpline spline, double from, double to, Vec3d origin) {
-			RailTrackMesh.Built built = RailTrackMesh.buildWindow(spline, from, to, origin);
+		static Mesh create(RailEdge edge, int lane, double from, double to, Vec3d origin) {
+			List<Double> gaps = edge.gaps.stream().map(s -> edge.distanceOn(lane, s)).toList();
+			RailTrackMesh.Built built = RailTrackMesh.buildWindow(edge.spline(lane), from, to, origin, gaps);
 			AABB bounds = new AABB(built.min().x(), built.min().y() + GROUND_OFFSET, built.min().z(),
 				built.max().x(), built.max().y() + GROUND_OFFSET, built.max().z());
 			List<BlockPos> blocks = built.slices().stream()
@@ -81,7 +82,7 @@ public final class RailTrackRenderer {
 	private static Key key(RailEdge edge, int lane, int window) {
 		double built = built(edge, lane);
 		boolean full = (window + 1) * RailTrackMesh.WINDOW <= built;
-		return new Key(edge.id, lane, window, full ? -1 : (long) Math.floor(built / 16));
+		return new Key(edge.id, lane, window, full ? -1 : (long) Math.floor(built / 16), edge.gaps);
 	}
 
 	private static double built(RailEdge edge, int lane) {
@@ -119,7 +120,7 @@ public final class RailTrackRenderer {
 			if (dx * dx + dz * dz > reach * reach) {
 				continue;
 			}
-			Mesh mesh = MESHES.computeIfAbsent(key, k -> Mesh.create(spline, from, to, centre));
+			Mesh mesh = MESHES.computeIfAbsent(key, k -> Mesh.create(edge, lane, from, to, centre));
 			if (mesh.built().slices().isEmpty() || frustum != null && !frustum.isVisible(mesh.bounds())) {
 				continue;
 			}

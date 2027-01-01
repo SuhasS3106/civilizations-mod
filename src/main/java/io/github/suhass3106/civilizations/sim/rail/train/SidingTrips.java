@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
-import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -22,7 +21,8 @@ final class SidingTrips {
 	}
 
 	static boolean tryEnter(CivWorldState state, TrainState train, RailSettings settings) {
-		if (train.siding != TrainState.NONE || train.driverNotch != TrainState.NONE || train.count(CarKind.COACH) > 0) {
+		if (train.siding != TrainState.NONE || train.driverNotch != TrainState.NONE || train.troops.isPresent()
+				|| train.count(CarKind.COACH) > 0) {
 			return false;
 		}
 		return Villages.byId(state, state.rail.villageOf(train.atNode))
@@ -35,7 +35,7 @@ final class SidingTrips {
 	private static List<RailEdge> openSidings(RailNetwork network, Village place) {
 		return network.sidings.stream().filter(siding -> isReady(siding, place))
 			.flatMap(siding -> network.edge(siding.edgeId()).stream())
-			.filter(edge -> edge.status == EdgeStatus.ACTIVE && network.villageOf(edge.toNode) == place.id).toList();
+			.filter(edge -> edge.open() && network.villageOf(edge.toNode) == place.id).toList();
 	}
 
 	private static boolean isReady(Siding siding, Village place) {

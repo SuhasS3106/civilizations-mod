@@ -5,7 +5,6 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
-import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
@@ -13,6 +12,8 @@ import io.github.suhass3106.civilizations.sim.rail.RailPaths.Leg;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
 import io.github.suhass3106.civilizations.sim.rail.Section;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic.Clearance;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,7 @@ public final class TrainDispatch {
 			long locomotivePrice, long carPrice) {
 		RailNetwork network = state.rail;
 		Optional<RailEdge> found = network.edge(mainEdgeId)
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.ACTIVE && e.ownerVillageId == villageId);
+			.filter(e -> e.kind == EdgeKind.MAIN && e.open() && e.ownerVillageId == villageId);
 		if (found.isEmpty()) {
 			return new Refused("The line is not finished or not owned by this village");
 		}
@@ -60,6 +61,9 @@ public final class TrainDispatch {
 			return new Refused("A siding has no trains of its own. Buy the train on a line of the station");
 		}
 		RailEdge main = found.get();
+		if (refusesCoaches(state, cars, List.of(network.villageOf(main.fromNode), network.villageOf(main.toNode)))) {
+			return new Refused("A passenger train needs a passenger station at each stop");
+		}
 		if (cars.isEmpty() || cars.get(0) != CarKind.LOCOMOTIVE || cars.stream().filter(c -> c == CarKind.LOCOMOTIVE).count() != 1) {
 			return new Refused("A train needs exactly one locomotive, at the front");
 		}
@@ -160,7 +164,16 @@ public final class TrainDispatch {
 		faceNextLine(network, train);
 	}
 
-	public static Optional<String> setStops(RailNetwork network, TrainState train, List<Integer> stops) {
+	private static boolean refusesCoaches(CivWorldState state, List<CarKind> cars, List<Integer> stops) {
+		return cars.contains(CarKind.COACH) && stops.stream().flatMap(id -> Villages.byId(state, id).stream())
+			.anyMatch(town -> !Stations.in(town).isEmpty() && !Stations.has(town, Stop.PASSENGERS));
+	}
+
+	public static Optional<String> setStops(CivWorldState state, TrainState train, List<Integer> stops) {
+		RailNetwork network = state.rail;
+		if (refusesCoaches(state, train.cars, stops)) {
+			return Optional.of("A passenger train needs a passenger station at each stop");
+		}
 		Optional<String> refusal = Service.refusal(network, stops);
 		if (refusal.isPresent()) {
 			return refusal;
@@ -262,6 +275,18 @@ public final class TrainDispatch {
 			train.atNode = far.fromNode;
 		});
 		return other.isPresent();
+	}
+
+	public static Optional<RouteChain> chain(RailNetwork network, TrainState train) {
+		return chain(network, train.route.isEmpty() ? dockedParts(network, train) : train.route);
+	}
+
+	public static double front(RailNetwork network, TrainState train) {
+		return train.route.isEmpty() ? dockedFront(network, train) : train.distance;
+	}
+
+	public static double carCentre(RailNetwork network, TrainState train, int car) {
+		return train.carCentre(car) + (front(network, train) - train.distance);
 	}
 
 	public static Optional<RouteChain> chain(RailNetwork network, List<DirectedEdge> route) {

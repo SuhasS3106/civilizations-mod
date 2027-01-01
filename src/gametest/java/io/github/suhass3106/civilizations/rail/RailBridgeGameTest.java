@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.build.ChunkIndex;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -149,6 +150,18 @@ public final class RailBridgeGameTest {
 				List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, box);
 				h.assertTrue(items.isEmpty(), "item entity in the area: " + items.stream()
 					.map(i -> i.getItem() + " at " + h.relativePos(i.blockPosition())).toList());
+			})
+			.thenExecute(() -> {
+				edge.status = EdgeStatus.ACTIVE;
+				set(h, 30, DECK_Y, 8, Blocks.AIR.defaultBlockState());
+				set(h, 30, DECK_Y, 5, Blocks.AIR.defaultBlockState());
+				h.assertTrue(RailMaintenance.hit(civ(h).state(), RailEdge.NONE, edge.spline().sampleAt(28), 2),
+					"the bridge took no damage");
+			})
+			.thenWaitUntil(() -> {
+				h.assertTrue(edge.gaps.isEmpty(), "the bridge is closed");
+				h.assertFalse(at(h, 30, DECK_Y, 8).isAir(), "the bed is missing");
+				h.assertFalse(at(h, 30, DECK_Y, 5).isAir(), "the walkway is missing");
 			})
 			.thenSucceed();
 	}

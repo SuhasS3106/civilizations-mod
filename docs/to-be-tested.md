@@ -15,6 +15,21 @@ Each item has steps, an expected result and the commit SHA.
 - [ ] Demolish the loading platform. Expected: the siding closes, and the station still operates. (`9c5eaef9`)
 - [ ] Put a station outpost 400 blocks or more from each settlement, with a camp, goods and free jobs. Wait. Expected: it becomes a hamlet, it builds houses, and the parent town pays. At 15 citizens it gets a name and builds a town hall. (`575b854a`)
 
+## Rail network, step 5: war (2027-01-01)
+
+- [ ] Give a march order from a town with a station. Check that the army uses a faster train. Give a sea order for the same goal. The army must use ships or refuse the order. (`d932aadb`)
+- [ ] Ride past a troop train. Hit a coach with an enemy shell. Check the losses after a save and load. Repeat with the train at a platform. (`1f8903ec`)
+
+- [ ] Connect three towns by rail. Check the time for news and the water supply at the last town. Break the second line. Both must use the other links until the repair. (`afe752c3`)
+
+- [ ] Build a rail depot in a town. Connect each end. The two tracks take goods trains. A passenger train cannot stop at the depot. (`68e58fca`)
+- [ ] Order a large army with a gun to a distant town. Check the walk to the platform, successive departures, the gun at the destination and the last walk. Repeat with an empty train at the first station and then with a broken line. (`c75b4b83`)
+
+- [ ] Start a war. Hit an enemy bridge with a shell while a train approaches. Check both directions. The train stops before the gap. Save and load. The gap stays closed while enemy soldiers are near it. (`52f3be90`, `31317992`)
+- [ ] Move the enemy soldiers more than 32 blocks away. The bed and bridge return and the train continues. Repeat with no player near the bridge. Check the bridge when you return. (`31317992`)
+- [ ] Capture one station town. The line closes. Capture the other town and leave enemy land across the route. The line stays closed. Take the remaining land. After the land check, a train can use the line. (`03a5af9b`)
+- [ ] Drive an armoured train into a second train. Check the gap under the collision. Drive towards the gap again. The train must stop. (`52f3be90`, `03a5af9b`)
+
 ## Rail network, step 2: trains (branch `rail-network`, 2026-12-31)
 
 - [ ] Build lines A to B and B to C. The station of B has level 3 or more. Buy a train on the line A to B. Open Railways, press Change below the train, remove B, add C, and press Set stops. Expected: the train goes from A to C. It goes through B on the centre track and does not stop. (`94010d68`, `a8520184`)

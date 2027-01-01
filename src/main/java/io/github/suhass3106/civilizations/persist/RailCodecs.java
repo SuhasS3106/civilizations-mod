@@ -140,8 +140,22 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("bridgeTracks", RailEdge.NARROWEST_BRIDGE).forGetter(LineQuote::bridgeTracks)
 	).apply(i, LineQuote::new));
 
-	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
+	private static final MapCodec<RailEdge> EDGE_WITH_DAMAGE = RecordCodecBuilder.mapCodec(i -> i.group(
 		EDGE_CORE.forGetter(e -> e),
+		Codec.DOUBLE.listOf().optionalFieldOf("gaps", List.of()).forGetter(e -> e.gaps),
+		Codec.BOOL.optionalFieldOf("divided", false).forGetter(e -> e.divided),
+		Codec.INT.listOf().optionalFieldOf("landOwners", List.of()).forGetter(e -> e.landOwners),
+		Codec.DOUBLE.listOf().optionalFieldOf("changedBeds", List.of()).forGetter(e -> e.changedBeds)
+	).apply(i, (edge, gaps, divided, owners, beds) -> {
+		edge.gaps.addAll(gaps);
+		edge.divided = divided;
+		edge.landOwners.addAll(owners);
+		edge.changedBeds.addAll(beds);
+		return edge;
+	}));
+
+	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
+		EDGE_WITH_DAMAGE.forGetter(e -> e),
 		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges),
 		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.empty()),
 		QUOTE.listOf().optionalFieldOf("quotes", List.of()).forGetter(e -> e.quotes),
@@ -246,13 +260,22 @@ public final class RailCodecs {
 		return t;
 	}));
 
+	private static final Codec<TrainState.Troops> TROOPS = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("army").forGetter(TrainState.Troops::armyId),
+		Codec.INT.fieldOf("soldiers").forGetter(TrainState.Troops::soldiers),
+		Codec.INT.listOf().fieldOf("vehicles").forGetter(TrainState.Troops::vehicles),
+		SERVICE.optionalFieldOf("previous").forGetter(TrainState.Troops::previous)
+	).apply(i, TrainState.Troops::new));
+
 	public static final Codec<TrainState> TRAIN = RecordCodecBuilder.create(i -> i.group(
 		TRAIN_CORE.forGetter(t -> t),
 		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn),
 		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace),
-		Codec.INT.optionalFieldOf("siding", TrainState.NONE).forGetter(t -> t.siding)
-	).apply(i, (t, turn, exitPlace, siding) -> {
+		Codec.INT.optionalFieldOf("siding", TrainState.NONE).forGetter(t -> t.siding),
+		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops)
+	).apply(i, (t, turn, exitPlace, siding, troops) -> {
 		t.siding = siding;
+		t.troops = troops;
 		t.exitPlace = exitPlace;
 		t.turn = turn;
 		return t;

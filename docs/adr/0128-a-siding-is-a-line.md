@@ -16,7 +16,7 @@ A train that leaves its station track and comes back can lose that track to a di
 
 **The train keeps its station track.** A goods train goes to the siding, loads, and comes back to the same track. That track stays held for the full trip.
 
-**A siding is optional for a train.** If a train is on the siding, or if the gate is not free, the next train loads at the station. It does not wait.
+**A siding is optional for a train.** If a train is on the siding, or if the gate is not free, the next train loads at the station. It does not wait. The same rule applies when the siding has a gap or is on divided land. A troop train never goes to a siding.
 
 **A train takes a crossing only if it can go off it.** The storm test with sidings found two faults in the rule for flat crossings. They also occurred without sidings. The place to wait now includes the length of the train, and a train that stands before a crossing must hold it before it moves.
 

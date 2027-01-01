@@ -16,7 +16,7 @@ class ServiceTest {
 	private final TrainState train = scene.train(a, scene.line(a, b));
 
 	private Optional<String> set(Integer... stops) {
-		return TrainDispatch.setStops(scene.network, train, List.of(stops));
+		return TrainDispatch.setStops(scene.state, train, List.of(stops));
 	}
 
 	@Test

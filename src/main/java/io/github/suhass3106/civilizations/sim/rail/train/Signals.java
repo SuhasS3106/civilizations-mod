@@ -4,7 +4,6 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
-import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
@@ -68,7 +67,7 @@ public final class Signals {
 	}
 
 	public static boolean isRed(RailNetwork network, Signal signal) {
-		boolean open = network.edge(signal.way.edgeId()).filter(line -> line.status == EdgeStatus.ACTIVE).isPresent();
+		boolean open = network.edge(signal.way.edgeId()).filter(RailEdge::open).isPresent();
 		Integer holder = network.sectionHolder.get(signal.section);
 		return !open || holder != null
 			&& network.train(holder).filter(train -> comesTo(network, train, signal)).isEmpty();

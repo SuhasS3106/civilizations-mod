@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.military.craft;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -18,7 +19,7 @@ class TrainHitTest {
 		train.food = 40;
 		train.cargo.put("civilizations:steel", 100L);
 		train.cargo.put("civilizations:metal", 1L);
-		TrainHit.on(train, 0.75);
+		TrainHit.on(new CivWorldState(), train, 0.75);
 		assertEquals(0, train.velocity);
 		assertEquals(10, train.food);
 		assertEquals(Map.of("civilizations:steel", 25L), train.cargo);

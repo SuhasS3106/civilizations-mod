@@ -20,6 +20,7 @@ import io.github.suhass3106.civilizations.sim.military.ArmyScene;
 import io.github.suhass3106.civilizations.sim.military.Role;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
+import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashMap;
 import java.util.List;
@@ -122,11 +123,17 @@ class MessagesTest {
 		Link link = new Link(town.id, capital.id, LinkKind.ROAD, LinkState.WORKING, 1000);
 		state.links.add(link);
 		long road = send().travelTicks();
-		state.links.clear();
-		state.links.add(new Link(capital.id, town.id, LinkKind.RAIL, LinkState.WORKING, 1000));
+		RailScene rail = new RailScene(state);
+		rail.station(capital, 1);
+		rail.station(town, 1);
+		int between = rail.station((capital.centre.x() + town.centre.x()) / 2, 0, 1);
+		rail.line(capital.id, between);
+		var line = rail.line(between, town.id);
 		long train = send().travelTicks();
 		assertTrue(road < open);
 		assertTrue(train < road);
+		line.gaps.add(10.0);
+		assertEquals(road, send().travelTicks());
 	}
 
 	@Test

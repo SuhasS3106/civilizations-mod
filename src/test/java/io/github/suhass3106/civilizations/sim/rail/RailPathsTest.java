@@ -6,6 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.rail.RailPaths.Leg;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths.Path;
+import io.github.suhass3106.civilizations.sim.rail.train.Lookahead;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
+import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +59,55 @@ class RailPathsTest {
 		Path path = find(a, c);
 		assertEquals(List.of(new Leg(first.id, false), new Leg(second.id, false)), path.legs());
 		assertEquals(first.length() + second.length() + RailPaths.TURN, path.length(), 1e-6);
+	}
+
+	@Test
+	void bothDirectionsStopAtTheFirstGap() {
+		RailEdge line = scene.line(a, b);
+		line.bridges = List.of(new BridgeSpan(200, 400, CardinalDir.EAST, 0, BridgeStyle.SIMPLE));
+		RailSpline track = line.spline();
+		assertFalse(RailMaintenance.hit(scene.state, RailEdge.NONE, track.sampleAt(100).add(new Vec3d(0, 10, 0)), 3));
+		assertTrue(RailMaintenance.hit(scene.state, RailEdge.NONE, track.sampleAt(100), 3));
+		assertTrue(RailMaintenance.hit(scene.state, RailEdge.NONE, track.sampleAt(300), 3));
+		assertTrue(RailPaths.find(scene.network, a, b).isEmpty());
+		for (boolean reverse : List.of(false, true)) {
+			RouteChain chain = new RouteChain(List.of(track), List.of(reverse));
+			var route = List.of(new DirectedEdge(line.id, reverse, 0));
+			double first = reverse ? track.length() - 300 : 100;
+			assertEquals(first - RailMaintenance.GAP_RADIUS, Lookahead.gap(scene.network, route, chain, 0), 0.01);
+			assertEquals(first + 200 - RailMaintenance.GAP_RADIUS,
+				Lookahead.gap(scene.network, route, chain, first + 1), 0.01);
+		}
+		assertTrue(RailTrack.of(scene.network).walk(track.sampleAt(90), track.tangentAt(90), 20, 0).isAtTheEnd());
+	}
+
+	@Test
+	void victoryNeedsBothStationsAndAllTheLand() {
+		var state = scene.state;
+		var former = Kingdoms.create(state, "West", 1);
+		var winner = Kingdoms.create(state, "East", 2);
+		var first = state.villages.get(0);
+		var last = state.villages.get(1);
+		state.villages.forEach(town -> Kingdoms.addVillage(state, former, town));
+		RailEdge line = scene.line(a, b);
+		ChunkKey middle = new ChunkKey(30, 0);
+		line.chunkIndex.add(new ChunkSpan(middle, 410, 426));
+		line.chunkIndex.add(new ChunkSpan(new ChunkKey(31, 0), 426, 442));
+		assertTrue(RailPaths.reachable(scene.network, a, b));
+		Occupation.capture(state, TopicTree.EMPTY, winner, first, 0);
+		assertFalse(RailPaths.reachable(scene.network, a, b));
+		RailMaintenance.checkLand(state, chunk -> winner.id);
+		assertTrue(line.divided);
+		Occupation.capture(state, TopicTree.EMPTY, winner, last, 1);
+		RailMaintenance.checkLand(state, chunk -> chunk.equals(middle) ? former.id : winner.id);
+		assertFalse(RailPaths.reachable(scene.network, a, b));
+		assertEquals(List.of(former.id, winner.id), line.landOwners);
+		var route = List.of(new DirectedEdge(line.id, false, 0));
+		RouteChain chain = new RouteChain(List.of(line.spline()), List.of(false));
+		assertEquals(100, Lookahead.gap(scene.network, route, chain, 100));
+		RailMaintenance.checkLand(state, chunk -> winner.id);
+		assertTrue(RailPaths.reachable(scene.network, a, b));
+		assertTrue(winner.villageIds.contains(line.ownerVillageId));
 	}
 
 	@Test

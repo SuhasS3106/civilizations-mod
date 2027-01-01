@@ -6,7 +6,6 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
-import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths;
@@ -30,7 +29,7 @@ public final class OutpostLinks {
 	}
 
 	public static boolean trainsCarry(CivWorldState state, int from, int to) {
-		return state.rail.trains.stream().anyMatch(train -> train.count(CarKind.WAGON) > 0
+		return state.rail.trains.stream().anyMatch(train -> train.troops.isEmpty() && train.count(CarKind.WAGON) > 0
 			&& train.service.stops().containsAll(List.of(from, to))) && RailPaths.reachable(state.rail, from, to);
 	}
 
@@ -50,7 +49,7 @@ public final class OutpostLinks {
 
 	private static void refreshRail(CivWorldState state) {
 		List<Link> open = state.rail.edges.stream()
-			.filter(line -> line.kind == EdgeKind.MAIN && line.status == EdgeStatus.ACTIVE)
+			.filter(line -> line.kind == EdgeKind.MAIN && line.open())
 			.flatMap(line -> railLink(state, line).stream()).toList();
 		state.links.removeIf(link -> link.kind == LinkKind.RAIL
 			&& open.stream().noneMatch(line -> joinsTheSamePlaces(line, link)));
