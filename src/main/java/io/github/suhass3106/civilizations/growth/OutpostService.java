@@ -118,7 +118,8 @@ public final class OutpostService {
 		} else if (Stations.isBuiltOrOrdered(place)) {
 			return false;
 		}
-		return civ.definitionFor(place, place.wantedBuilding).filter(definition -> hasTemplate(civ, definition))
+		return civ.definitionFor(place, place.wantedBuilding)
+			.filter(definition -> definition.canStandIn(place.kind) && hasTemplate(civ, definition))
 			.flatMap(definition -> Claims.payer(civ.state(), place).map(payer -> {
 				KingSupply.payForTheWishOfTheKing(civ.state(), payer, definition.levels().getFirst().cost(), civ.config());
 				return canPay(payer, definition) && order(level, civ, place, payer, definition);

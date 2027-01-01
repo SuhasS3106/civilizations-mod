@@ -210,20 +210,20 @@ public final class RailDeals {
 	}
 
 	private static boolean split(RailDeal deal, int target, int percent) {
-			Optional<Party> changed = deal.party(target);
-			Optional<Party> other = deal.ends().stream().filter(party -> party.kingdomId() != target).findFirst();
-			if (changed.isEmpty() || other.isEmpty() || percent < 0 || percent > WHOLE) {
-				return false;
-			}
-			int rest = WHOLE - percent - deal.parties.stream()
-				.filter(party -> party.kingdomId() != target && party.kingdomId() != other.get().kingdomId())
-				.mapToInt(Party::share).sum();
-			if (rest < 0) {
-				return false;
-			}
-			deal.replace(changed.get().withShare(percent));
-			deal.replace(other.get().withShare(rest));
-			return true;
+		Optional<Party> changed = deal.party(target);
+		Optional<Party> other = deal.ends().stream().filter(party -> party.kingdomId() != target).findFirst();
+		if (changed.isEmpty() || other.isEmpty() || percent < 0 || percent > WHOLE) {
+			return false;
+		}
+		int rest = WHOLE - percent - deal.parties.stream()
+			.filter(party -> party.kingdomId() != target && party.kingdomId() != other.get().kingdomId())
+			.mapToInt(Party::share).sum();
+		if (rest < 0) {
+			return false;
+		}
+		deal.replace(changed.get().withShare(percent));
+		deal.replace(other.get().withShare(rest));
+		return true;
 	}
 
 	public static Optional<String> setTracks(CivWorldState state, int dealId, int author, int tracks) {

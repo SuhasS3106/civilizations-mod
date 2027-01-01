@@ -22,6 +22,7 @@ import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.growth.FarGround;
 import io.github.suhass3106.civilizations.sim.growth.FullTowns;
@@ -186,7 +187,7 @@ public final class GrowthService {
 		CivServer civ = CivServer.get(level.getServer());
 		Need need = village.need;
 		if (need == Need.WANTED_BUILDING && (Building.TRAIN_STATION.equals(village.wantedBuilding)
-				|| io.github.suhass3106.civilizations.sim.kingdom.Complexes.isComplex(village))) {
+				|| Complexes.isComplex(village))) {
 			return OutpostService.kingBuilding(level, civ, village) ? finish(village, "ordered " + village.wantedBuilding)
 				: "waiting for a building site or funds";
 		}
