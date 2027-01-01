@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -55,13 +56,14 @@ public final class RailMaintenance {
 		if (!edge.divided) {
 			return edge.ownerVillageId;
 		}
-		ChunkKey chunk = ChunkKey.ofBlock((int) Math.floor(at.x()), (int) Math.floor(at.z()));
+		Pos block = Pos.containing(at);
+		ChunkKey chunk = ChunkKey.ofBlock(block.x(), block.z());
 		return Kingdoms.byId(state, edge.landOwners.getOrDefault(chunk, RailEdge.NONE))
 			.map(kingdom -> kingdom.capitalId).orElse(RailEdge.NONE);
 	}
 
 	public static void sabotage(CivWorldState state, Army army) {
-		if (!army.isAboard() && !army.isInTheAir() && !state.rail.edges.isEmpty()) {
+		if (!army.isAboard() && !army.isInTheAir() && !state.rail.edges.isEmpty() && !state.military.wars.isEmpty()) {
 			Armies.soldiers(army).stream().filter(soldier -> soldier.state == SoldierState.READY)
 				.forEach(soldier -> hit(state, army.kingdomId, soldier.position, 2));
 		}

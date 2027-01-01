@@ -158,9 +158,17 @@ public final class RailConstructionService {
 		for (int entry = 0; entry < edge.chunkIndex.size(); entry++) {
 			ChunkSpan span = edge.chunkIndex.get(entry);
 			Range range = new Range(span.sMin(), span.sMax()).grown(RailMaintenance.GAP_RADIUS);
-			if (!(loadedNow.contains(span.chunk()) || edge.changedBeds.stream().anyMatch(range::contains) && loaded(level, span.chunk()))
-					|| from(edge, entry) < span.sMax() - DONE
-					|| civ.railWorkQueue().has(edge.id, entry)) {
+			boolean changed = edge.changedBeds.stream().anyMatch(range::contains);
+			if (!loadedNow.contains(span.chunk()) && !changed || !loaded(level, span.chunk())) {
+				continue;
+			}
+			if (civ.railWorkQueue().has(edge.id, entry)) {
+				if (changed || !edge.gaps.isEmpty()) {
+					civ.railLoadedChunks().add(span.chunk());
+				}
+				continue;
+			}
+			if (from(edge, entry) < span.sMax() - DONE) {
 				continue;
 			}
 			Predicate<Pos> kept = keptArea(civ.state(), edge, span.chunk());
@@ -172,7 +180,7 @@ public final class RailConstructionService {
 						gap + RailMaintenance.GAP_RADIUS, terrain).stream()
 						.filter(item -> !kept.test(item.pos())).forEach(items::add);
 				}
-			} else if (RailMaintenance.safe(civ.state(), edge, (span.sMin() + span.sMax()) / 2)) {
+			} else if (changed || RailMaintenance.safe(civ.state(), edge, (span.sMin() + span.sMax()) / 2)) {
 				items.addAll(RailVoxelizer.repair(edge, span.chunk(), span.sMin() - LEAD_IN, span.sMax(), terrain,
 					civ.railSettings(), kept));
 			}

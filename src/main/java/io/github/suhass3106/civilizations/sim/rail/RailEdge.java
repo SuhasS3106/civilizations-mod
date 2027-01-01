@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 import io.github.suhass3106.civilizations.sim.Pos;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,7 +31,7 @@ public final class RailEdge {
 	public final List<Double> gaps = new ArrayList<>();
 	public final List<Double> changedBeds = new ArrayList<>();
 	public boolean divided;
-	public final Map<ChunkKey, Integer> landOwners = new java.util.HashMap<>();
+	public final Map<ChunkKey, Integer> landOwners = new HashMap<>();
 	public int stationVillageId = NONE;
 	public int stationBuildingId = NONE;
 	public int stationLevel = NONE;

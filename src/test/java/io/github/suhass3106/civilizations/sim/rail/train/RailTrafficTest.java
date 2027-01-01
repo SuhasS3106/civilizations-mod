@@ -8,6 +8,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RouteChain;
@@ -48,6 +49,27 @@ class RailTrafficTest {
 
 	private boolean moves(TrainState train) {
 		return train.velocity > 0;
+	}
+
+	@Test
+	void aMovingTrainStopsBeforeDamageNearAndFar() {
+		int a = scene.station(0, 0, 1);
+		int b = scene.station(1000, 0, 1);
+		RailEdge line = scene.line(a, b);
+		TrainState train = scene.train(a, line);
+		run(() -> moves(train));
+		assertTrue(RailMaintenance.hit(scene.state, RailEdge.NONE, line.spline().sampleAt(400), 2));
+		var far = scene.state.copy();
+		Trains.advance(scene.state, tick, tick + 1200, SimConfig.defaults(), RailSettings.defaults(), true);
+		Trains.advance(far, tick, tick + 1200, SimConfig.defaults(), RailSettings.defaults(), false);
+		tick += 1200;
+		assertEquals(far.rail, scene.network);
+		assertEquals(0, train.velocity);
+		RouteChain way = TrainDispatch.chain(scene.network, train.route).orElseThrow();
+		assertEquals(400 - RailMaintenance.GAP_RADIUS, line.spline().distanceNear(way.sampleAt(train.distance)), 0.1);
+		assertEquals(1, RailMaintenance.repairBrokenBeds(scene.state));
+		run(() -> train.phase == TrainPhase.DOCKED);
+		assertEquals(b, village(train));
 	}
 
 	@Test
