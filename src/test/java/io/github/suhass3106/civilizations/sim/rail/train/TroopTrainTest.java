@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.persist.TestCatalogs;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
@@ -14,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftLife;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.TrainHit;
 import io.github.suhass3106.civilizations.sim.military.march.March;
@@ -102,12 +104,13 @@ class TroopTrainTest {
 	@Test
 	void aFreeWagonTakesOneVehicleAndReturnsToItsService() {
 		Army army = army(1);
-		var craft = new Craft(11, "cart", "wagon", army.kingdomId, CraftMotion.at(start, 0));
+		var craft = new Craft(11, "cart", "civilizations:supply_wagon", army.kingdomId, CraftMotion.at(start, 0));
 		scene.state.military.crafts.add(craft);
 		army.squads.getFirst().crafts.add(craft.id);
 		var free = scene.train(from, line);
 		TrainMarch.step(scene.state, settings);
 		assertTrue(free.troops.isPresent());
+		CraftLife.step(scene.state, TestCatalogs.real(), 20);
 		assertTrue(craft.stowed);
 		run(scene.state, army, true);
 		assertFalse(craft.stowed);
