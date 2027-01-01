@@ -21,6 +21,8 @@ import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.train.Trains;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -101,11 +103,13 @@ class KingRailTest {
 		}
 		for (int day = 1; day <= 100; day++) {
 			KingOrders.daily(state, day, SimConfig.defaults(), KingdomSettings.defaults());
+			Trains.advance(state, state.lastTick, state.lastTick + 1000, SimConfig.defaults(), RailSettings.defaults());
+			state.lastTick += 1000;
 			for (RailEdge line : state.rail.edges) {
 				if (line.status == EdgeStatus.PLANNING) {
 					line.setSegments(List.of(CubicBezier3D.line(state.rail.node(line.fromNode).orElseThrow().position(),
 						state.rail.node(line.toNode).orElseThrow().position())));
-					line.quotes = List.of(new LineQuote(1, 500, 0, 0, 0, 0, Joints.NONE));
+					line.quotes = List.of(new LineQuote(1, 500, 0, 0, 0, state.lastTick, Joints.NONE));
 					line.status = EdgeStatus.QUOTED;
 				} else if (line.status == EdgeStatus.BUILDING) {
 					line.builtDistance = line.length();
