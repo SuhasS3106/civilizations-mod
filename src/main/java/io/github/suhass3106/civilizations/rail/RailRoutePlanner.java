@@ -5,6 +5,14 @@ import io.github.suhass3106.civilizations.realm.Notifications;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Ids;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
+import io.github.suhass3106.civilizations.sim.rail.RailDeal;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -32,17 +40,22 @@ import io.github.suhass3106.civilizations.sim.world.IntPair;
 import io.github.suhass3106.civilizations.world.Background;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.TickSlot;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
+import java.util.function.LongPredicate;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
@@ -52,6 +65,7 @@ import org.slf4j.Logger;
 public final class RailRoutePlanner {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int EXPIRY_CHECK_TICKS = 100;
+	private static final double CROSSING_STEP = 8;
 
 	private RailRoutePlanner() {
 	}
@@ -117,14 +131,66 @@ public final class RailRoutePlanner {
 			Gate.place(to.get(), edge.get().toPlace), probe, closed, settings.cantileverMinLength(), tracks,
 			edge.get().side, LineCrossings.of(state.rail, edgeId));
 		TracksBeside.Buildings buildings = buildings(state);
-		List<BranchSite> sites = BranchSite.of(state.rail, edge.get(), kingdomOf(state, edge.get().ownerVillageId));
-		inTheBackground(server, civ, () -> compute(brief, sites, edgeId, settings, buildings), outcome -> {
+		boolean isShared = state.rail.dealOn(edgeId).isPresent();
+		List<BranchSite> sites = isShared ? List.of()
+			: BranchSite.of(state.rail, edge.get(), kingdomOf(state, edge.get().ownerVillageId));
+		List<LineBrief> overTheLand = overTheLand(civ, server, brief, edge.get());
+		inTheBackground(server, civ, () -> firstThatFits(overTheLand, sites, edgeId, settings, buildings), outcome -> {
 			if (outcome.isStillSafe.test(state.rail)) {
 				finish(server, civ, edgeId, outcome);
 			} else {
 				submit(server, civ, edgeId);
 			}
 		});
+	}
+
+	private static List<LineBrief> overTheLand(CivServer civ, MinecraftServer server, LineBrief brief,
+			RailEdge edge) {
+		CivWorldState state = civ.state();
+		Optional<Territory> land = civ.territory().territory(civ, server.overworld());
+		if (land.isEmpty()) {
+			return List.of(brief);
+		}
+		Optional<RailDeal> deal = state.rail.dealOn(edge.id);
+		Optional<Kingdom> owner = Kingdoms.of(state, edge.ownerVillageId);
+		Set<Integer> partners = deal
+			.map(agreement -> agreement.parties.stream().map(RailDeal.Party::kingdomId).collect(Collectors.toSet()))
+			.orElseGet(() -> owner.stream().map(kingdom -> kingdom.id).collect(Collectors.toSet()));
+		List<LineBrief> briefs = new ArrayList<>(List.of(brief.over(foreignTo(land.get(), partners))));
+		if (deal.isPresent() && owner.isPresent()) {
+			Set<Integer> atPeace = state.kingdoms.stream().map(kingdom -> kingdom.id)
+				.filter(id -> !Wars.atWar(state, owner.get().id, id)).collect(Collectors.toSet());
+			briefs.add(brief.over(foreignTo(land.get(), atPeace)));
+		}
+		return briefs;
+	}
+
+	private static LongPredicate foreignTo(Territory land, Set<Integer> open) {
+		Map<Long, Boolean> known = new ConcurrentHashMap<>();
+		return chunk -> known.computeIfAbsent(chunk, key -> {
+			ChunkKey at = ChunkKey.unpack(key);
+			return kingdomAt(land, at).filter(kingdom -> !open.contains(kingdom)).isPresent();
+		});
+	}
+
+	private static Optional<Integer> kingdomAt(Territory land, ChunkKey chunk) {
+		return land.holderAt(chunk.x(), chunk.z()).map(Territory.Holder::kingdomId);
+	}
+
+	private static Set<Integer> crossed(Territory land, RailSpline line) {
+		return DoubleStream.iterate(0, s -> s < line.length(), s -> s + CROSSING_STEP)
+			.mapToObj(s -> Pos.containing(line.sampleAt(s)))
+			.flatMap(at -> kingdomAt(land, ChunkKey.ofBlock(at.x(), at.z())).stream())
+			.collect(Collectors.toSet());
+	}
+
+	private static Outcome firstThatFits(List<LineBrief> briefs, List<BranchSite> sites, int edgeId,
+			RailSettings settings, TracksBeside.Buildings buildings) {
+		Outcome outcome = compute(briefs.getFirst(), sites, edgeId, settings, buildings);
+		for (int next = 1; next < briefs.size() && outcome.fit == null; next++) {
+			outcome = compute(briefs.get(next), sites, edgeId, settings, buildings);
+		}
+		return outcome;
 	}
 
 	private static Set<Integer> kingdomOf(CivWorldState state, int villageId) {
@@ -236,10 +302,20 @@ public final class RailRoutePlanner {
 			RailOrders.failed(state, edgeId, outcome.failure);
 		} else {
 			RailOrders.planned(state, edgeId, outcome.fit, civ.railSettings(), state.lastTick);
+			offerToThePartners(server, civ, edgeId);
 		}
 		civ.markDirty();
 		Villages.byId(state, villageId)
 			.ifPresent(v -> Notifications.tellRulers(server, state, villageId, Component.literal(v.chronicle.getLast())));
 		tellAboutObstacle(server, state, edge.get(), outcome.obstacle);
+	}
+
+	private static void offerToThePartners(MinecraftServer server, CivServer civ, int edgeId) {
+		CivWorldState state = civ.state();
+		Optional<RailEdge> edge = state.rail.edge(edgeId).filter(e -> state.rail.dealOn(edgeId).isPresent());
+		civ.territory().territory(civ, server.overworld()).ifPresent(land -> edge.ifPresent(line -> {
+			RailMaintenance.checkLand(state, chunk -> kingdomAt(land, chunk).orElse(RailEdge.NONE));
+			RailDeals.routed(state, edgeId, crossed(land, line.spline()));
+		}));
 	}
 }

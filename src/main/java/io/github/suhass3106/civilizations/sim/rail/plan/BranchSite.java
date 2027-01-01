@@ -61,7 +61,7 @@ public final class BranchSite {
 	private Optional<FitResult> branchAt(JunctionPlaces.Place place, LineBrief direct, SearchLimits limits,
 			ToDoubleFunction<FitResult> cost) {
 		LineBrief brief = new LineBrief(Gate.place(start, startPlace), place.end(), direct.probe(), direct.closed(),
-			direct.cantileverMinLength(), 1, direct.side(), others);
+			direct.cantileverMinLength(), 1, direct.side(), others, direct.foreign());
 		return LineSurvey.survey(brief, limits, cost).fitIfAny()
 			.filter(fit -> leavesTheOldLine(new RailSpline(fit.segments()))).map(fit -> joined(fit, place));
 	}

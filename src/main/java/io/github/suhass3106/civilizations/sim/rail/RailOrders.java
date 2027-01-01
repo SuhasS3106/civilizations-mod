@@ -173,7 +173,8 @@ public final class RailOrders {
 		edge.status = EdgeStatus.QUOTED;
 		Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line " + lineName(state, edge) + " planned: "
 			+ quote.total() + " crowns. " + (edge.isABranch() ? "It joins a line that is already there. " : "")
-			+ "Open the Rail panel to build it."));
+			+ (state.rail.dealOn(edge.id).isPresent() ? "The partners must agree."
+				: "Open the Rail panel to build it.")));
 	}
 
 	private static Optional<LineQuote> widerBridge(CivWorldState state, RailEdge edge, FitResult fit, TrackWork single,
@@ -369,6 +370,7 @@ public final class RailOrders {
 	public static void failed(CivWorldState state, int edgeId, String reason) {
 		planningEdge(state, edgeId).ifPresent(edge -> {
 			edge.status = EdgeStatus.FAILED;
+			state.rail.deals.removeIf(deal -> deal.edgeId == edge.id);
 			Villages.byId(state, edge.ownerVillageId).ifPresent(v -> v.log("Line failed: " + reason));
 		});
 	}
