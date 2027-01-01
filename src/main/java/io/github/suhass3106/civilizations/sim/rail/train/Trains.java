@@ -96,7 +96,7 @@ public final class Trains {
 		if (SidingTrips.endsOnTheSiding(train)) {
 			return SidingTrips.load(state, train, config, settings);
 		}
-		return train.siding == TrainState.NONE ? unload(state, train, config) : 0;
+		return train.siding == TrainState.NONE ? unload(state, train, config, settings) : 0;
 	}
 
 	private static void leaveTheEnd(RailNetwork network, TrainState train) {
@@ -172,16 +172,16 @@ public final class Trains {
 		if (origin.isEmpty() || destination.isEmpty()) {
 			return 0;
 		}
-		int boarded = TrainPassengers.board(origin.get(), destination.get(), train, settings);
+		int boarded = TrainPassengers.boardAt(state, origin.get(), destination.get(), train, settings);
 		return TrainCargo.load(state, origin.get(), train, config, settings) + boarded;
 	}
 
-	private static int unload(CivWorldState state, TrainState train, SimConfig config) {
+	private static int unload(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {
 		Optional<Village> destination = stationVillage(state, train.route.get(train.route.size() - 1).edgeId());
 		if (destination.isPresent()) {
 			return train.service.isAt(destination.get().id)
 				? TrainCargo.unload(state, destination.get(), train, config)
-					+ TrainPassengers.alight(destination.get(), train) : 0;
+					+ TrainPassengers.arrive(state, destination.get(), train, settings) : 0;
 		}
 		Optional<Village> trainHome = Villages.byId(state, train.villageId);
 		int unloaded = trainHome.map(home -> TrainCargo.unloadEverything(home, train)).orElse(0);

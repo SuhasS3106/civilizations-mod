@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
+import io.github.suhass3106.civilizations.sim.rail.train.Visitor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ public final class RailNetwork {
 	public final List<FlatCrossing> crossings = new ArrayList<>();
 	public final List<Siding> sidings = new ArrayList<>();
 	public final List<RailDeal> deals = new ArrayList<>();
+	public final List<Visitor> visitors = new ArrayList<>();
 	public int nextId = 1;
 
 	public Optional<RailDeal> dealOn(int edgeId) {
@@ -194,6 +196,7 @@ public final class RailNetwork {
 		n.crossings.addAll(crossings);
 		n.sidings.addAll(sidings);
 		deals.forEach(deal -> n.deals.add(deal.copy()));
+		visitors.forEach(visitor -> n.visitors.add(visitor.copy()));
 		n.nextId = nextId;
 		return n;
 	}
@@ -210,12 +213,13 @@ public final class RailNetwork {
 			&& crossings.equals(n.crossings)
 			&& sidings.equals(n.sidings)
 			&& deals.equals(n.deals)
+			&& visitors.equals(n.visitors)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
-			deals, nextId);
+			deals, visitors, nextId);
 	}
 }

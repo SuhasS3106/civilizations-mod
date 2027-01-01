@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.OrderResult;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
 import io.github.suhass3106.civilizations.sim.rail.train.Service;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainPassengers;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.ArrayList;
 import java.util.List;
@@ -448,6 +449,7 @@ public final class RailDeals {
 	}
 
 	public static void step(CivWorldState state, RailSettings settings, long tick) {
+		TrainPassengers.sendStrandedHome(state);
 		for (RailDeal deal : List.copyOf(state.rail.deals)) {
 			Optional<RailEdge> edge = state.rail.edge(deal.edgeId);
 			if (edge.isEmpty()) {
