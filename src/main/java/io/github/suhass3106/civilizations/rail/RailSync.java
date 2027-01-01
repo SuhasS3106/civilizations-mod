@@ -55,6 +55,8 @@ public final class RailSync {
 			|| sent.tracks() != current.tracks()
 			|| sent.laying() != current.laying()
 			|| !sent.places().equals(current.places())
+			|| sent.divided() != current.divided()
+			|| !sent.gaps().equals(current.gaps())
 			|| !sent.joints().equals(current.joints());
 	}
 

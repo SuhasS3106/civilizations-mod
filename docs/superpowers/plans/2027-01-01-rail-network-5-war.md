@@ -42,8 +42,8 @@
 
 **Files:** RailPaths, RailMaintenance, the capture rule and ADR 0130.
 
-- [ ] Test the capture of one town, both towns and the land between them.
-- [ ] Commit: `feat(rail): give the winner the railway on captured land`
+- [x] Test the capture of one town, both towns and the land between them.
+- [x] Commit: `feat(rail): give the winner the railway on captured land`
 
 ### Task 4: Depot
 

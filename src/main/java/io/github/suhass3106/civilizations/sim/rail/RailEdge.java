@@ -29,6 +29,8 @@ public final class RailEdge {
 	public Pos blockedAt;
 	public final List<Double> gaps = new ArrayList<>();
 	public final List<Double> changedBeds = new ArrayList<>();
+	public boolean divided;
+	public final Map<ChunkKey, Integer> landOwners = new java.util.HashMap<>();
 	public int stationVillageId = NONE;
 	public int stationBuildingId = NONE;
 	public int stationLevel = NONE;
@@ -117,6 +119,10 @@ public final class RailEdge {
 		return laying > 0 && !isBeingLaid(lane) ? 1 : Math.min(1, builtDistance / length());
 	}
 
+	public boolean open() {
+		return status == EdgeStatus.ACTIVE && !divided && gaps.isEmpty();
+	}
+
 	public boolean isUnderWork() {
 		return status == EdgeStatus.BUILDING || status == EdgeStatus.ACTIVE && laying > 0 && blockedAt == null;
 	}
@@ -175,6 +181,8 @@ public final class RailEdge {
 		e.stampedTo.putAll(stampedTo);
 		e.blockedAt = blockedAt;
 		e.gaps.addAll(gaps);
+		e.divided = divided;
+		e.landOwners.putAll(landOwners);
 		e.stationVillageId = stationVillageId;
 		e.stationBuildingId = stationBuildingId;
 		e.stationLevel = stationLevel;
@@ -214,6 +222,7 @@ public final class RailEdge {
 			&& stampedTo.equals(e.stampedTo)
 			&& Objects.equals(blockedAt, e.blockedAt)
 			&& gaps.equals(e.gaps)
+			&& divided == e.divided
 			&& stationVillageId == e.stationVillageId
 			&& stationBuildingId == e.stationBuildingId
 			&& stationLevel == e.stationLevel
@@ -239,7 +248,7 @@ public final class RailEdge {
 	public int hashCode() {
 		return Objects.hash(id, kind, fromNode, toNode, ownerVillageId, segments, status, builtDistance, chunkIndex,
 			stampedTo, blockedAt, gaps, stationVillageId, stationBuildingId, stationLevel, platformTrack, passing, cost, bridges,
-			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore,
+			quotes, tracks, laying, bridgeTracks, side, fromPlace, toPlace, places, joints, jointsBefore, divided,
 			ordered, sharedFrom);
 	}
 

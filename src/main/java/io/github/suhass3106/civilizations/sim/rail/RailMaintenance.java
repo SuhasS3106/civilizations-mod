@@ -1,16 +1,63 @@
 package io.github.suhass3106.civilizations.sim.rail;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import java.util.function.ToIntFunction;
 
 public final class RailMaintenance {
 	public static final double GAP_RADIUS = 3;
 	private static final double ENEMY_REACH = 32;
 
 	private RailMaintenance() {
+	}
+
+	public static void capture(RailNetwork network, Kingdom former) {
+		for (RailEdge edge : network.edges) {
+			if (edge.kind == EdgeKind.MAIN && (former.villageIds.contains(edge.ownerVillageId)
+					|| former.villageIds.contains(network.villageOf(edge.fromNode))
+					|| former.villageIds.contains(network.villageOf(edge.toNode)))) {
+				edge.divided = true;
+				edge.landOwners.clear();
+			}
+		}
+	}
+
+	public static void checkLand(CivWorldState state, ToIntFunction<ChunkKey> holder) {
+		for (RailEdge edge : state.rail.edges) {
+			if (!edge.divided || edge.chunkIndex.isEmpty()) {
+				continue;
+			}
+			int from = state.rail.villageOf(edge.fromNode);
+			int to = state.rail.villageOf(edge.toNode);
+			Kingdom kingdom = Kingdoms.of(state, from).orElse(null);
+			boolean together = kingdom != null && kingdom.villageIds.contains(to);
+			for (ChunkSpan span : edge.chunkIndex) {
+				int id = holder.applyAsInt(span.chunk());
+				edge.landOwners.put(span.chunk(), id);
+				together &= kingdom != null && id == kingdom.id;
+			}
+			if (together) {
+				if (!kingdom.villageIds.contains(edge.ownerVillageId)) {
+					edge.ownerVillageId = from;
+				}
+				edge.divided = false;
+				edge.landOwners.clear();
+			}
+		}
+	}
+
+	private static int ownerAt(CivWorldState state, RailEdge edge, Vec3d at) {
+		if (!edge.divided) {
+			return edge.ownerVillageId;
+		}
+		ChunkKey chunk = ChunkKey.ofBlock((int) Math.floor(at.x()), (int) Math.floor(at.z()));
+		return Kingdoms.byId(state, edge.landOwners.getOrDefault(chunk, RailEdge.NONE))
+			.map(kingdom -> kingdom.capitalId).orElse(RailEdge.NONE);
 	}
 
 	public static void sabotage(CivWorldState state, Army army) {
@@ -24,7 +71,7 @@ public final class RailMaintenance {
 		boolean changed = false;
 		for (RailEdge edge : state.rail.edges) {
 			if (edge.kind != EdgeKind.MAIN || edge.status != EdgeStatus.ACTIVE || edge.segments.isEmpty()
-					|| attacker != RailEdge.NONE && !Wars.isAtWarWithOwner(state, attacker, edge.ownerVillageId)) {
+					|| attacker != RailEdge.NONE && !Wars.isAtWarWithOwner(state, attacker, ownerAt(state, edge, at))) {
 				continue;
 			}
 			if (edge.curves().stream().noneMatch(curve -> RailTrack.nearest(curve.segments(), at, radius).isPresent())) {
@@ -56,8 +103,12 @@ public final class RailMaintenance {
 
 	public static boolean safe(CivWorldState state, RailEdge edge, double s) {
 		Vec3d at = edge.spline().sampleAt(s);
+		int owner = ownerAt(state, edge, at);
+		if (edge.divided && owner == RailEdge.NONE) {
+			return false;
+		}
 		return state.military.armies.stream()
-			.filter(army -> Wars.isAtWarWithOwner(state, army.kingdomId, edge.ownerVillageId))
+			.filter(army -> Wars.isAtWarWithOwner(state, army.kingdomId, owner))
 			.flatMap(army -> Armies.soldiers(army).stream())
 			.noneMatch(soldier -> soldier.isAlive() && soldier.position.subtract(at).length() <= ENEMY_REACH);
 	}

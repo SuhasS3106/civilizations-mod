@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.List;
@@ -80,6 +81,7 @@ public final class Occupation {
 	}
 
 	static void moveTo(CivWorldState state, Kingdom receiver, Kingdom giver, Village village) {
+		RailMaintenance.capture(state.rail, giver);
 		Garrison.find(state, village.id).ifPresent(army -> state.military.armies.remove(army));
 		state.military.alarms.remove(village.id);
 		Kingdoms.addVillage(state, receiver, village);

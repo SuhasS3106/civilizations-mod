@@ -68,8 +68,7 @@ public final class Signals {
 	}
 
 	public static boolean isRed(RailNetwork network, Signal signal) {
-		boolean open = network.edge(signal.way.edgeId())
-			.filter(line -> line.status == EdgeStatus.ACTIVE && line.gaps.isEmpty()).isPresent();
+		boolean open = network.edge(signal.way.edgeId()).filter(RailEdge::open).isPresent();
 		Integer holder = network.sectionHolder.get(signal.section);
 		return !open || holder != null
 			&& network.train(holder).filter(train -> comesTo(network, train, signal)).isEmpty();

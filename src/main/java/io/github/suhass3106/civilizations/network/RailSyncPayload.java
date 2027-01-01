@@ -39,6 +39,8 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			buf.writeVarInt(edge.side());
 			buf.writeCollection(edge.places(), FriendlyByteBuf::writeVarInt);
 			writeJoints(buf, edge.joints());
+			buf.writeCollection(edge.gaps(), FriendlyByteBuf::writeDouble);
+			buf.writeBoolean(edge.divided());
 			buf.writeVarInt(edge.segments().size());
 			for (CubicBezier3D segment : edge.segments()) {
 				for (Vec3d p : List.of(segment.p0(), segment.p1(), segment.p2(), segment.p3())) {
@@ -66,13 +68,15 @@ public record RailSyncPayload(boolean full, List<EdgeView> edges, List<Integer> 
 			int side = buf.readVarInt();
 			List<Integer> places = List.copyOf(buf.readList(FriendlyByteBuf::readVarInt));
 			Joints joints = readJoints(buf);
+			List<Double> gaps = List.copyOf(buf.readList(FriendlyByteBuf::readDouble));
+			boolean divided = buf.readBoolean();
 			int segmentCount = buf.readVarInt();
 			List<CubicBezier3D> segments = new ArrayList<>(segmentCount);
 			for (int k = 0; k < segmentCount; k++) {
 				segments.add(new CubicBezier3D(point(buf), point(buf), point(buf), point(buf)));
 			}
 			edges.add(new EdgeView(id, kind, status, List.copyOf(segments), built, tracks, laying, side,
-				places, joints));
+				places, joints, gaps, divided));
 		}
 		int removedCount = buf.readVarInt();
 		List<Integer> removed = new ArrayList<>(removedCount);

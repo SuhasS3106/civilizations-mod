@@ -141,9 +141,11 @@ public final class RailCodecs {
 
 	private static final MapCodec<RailEdge> EDGE_WITH_DAMAGE = RecordCodecBuilder.mapCodec(i -> i.group(
 		EDGE_CORE.forGetter(e -> e),
-		Codec.DOUBLE.listOf().optionalFieldOf("gaps", List.of()).forGetter(e -> e.gaps)
-	).apply(i, (edge, gaps) -> {
+		Codec.DOUBLE.listOf().optionalFieldOf("gaps", List.of()).forGetter(e -> e.gaps),
+		Codec.BOOL.optionalFieldOf("divided", false).forGetter(e -> e.divided)
+	).apply(i, (edge, gaps, divided) -> {
 		edge.gaps.addAll(gaps);
+		edge.divided = divided;
 		return edge;
 	}));
 

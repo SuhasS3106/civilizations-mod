@@ -1,5 +1,9 @@
 # Issues
 
+## Rail crossing test (2027-01-01)
+
+- On `a1d810bf` and `31317992`, `routeCrossingMiddleOfExistingLineFails` expects FAILED and gets QUOTED on tick 5. The lines meet at 90 degrees. Step 3 permits a safe crossing. Check the height and the reservation of the crossing in the fixture before changing the test.
+
 ## Game tests (2026-12-29)
 
 - **Two reputation tests always fail.** `golemRepairCountsOnceForOneClick` gets 7 and not 5, and `surfaceKillNearBellGivesReputation` gets 10 and not 3. They also fail on commit `cb619857`, alone and in a full run. The cause is not known. Next step: compare the values that the tests expect with the reputation values of the configuration.

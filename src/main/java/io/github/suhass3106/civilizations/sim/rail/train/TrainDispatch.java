@@ -52,7 +52,7 @@ public final class TrainDispatch {
 			long locomotivePrice, long carPrice) {
 		RailNetwork network = state.rail;
 		Optional<RailEdge> found = network.edge(mainEdgeId)
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.ACTIVE && e.ownerVillageId == villageId);
+			.filter(e -> e.kind == EdgeKind.MAIN && e.open() && e.ownerVillageId == villageId);
 		if (found.isEmpty()) {
 			return new Refused("The line is not finished or not owned by this village");
 		}

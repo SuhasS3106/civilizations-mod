@@ -20,6 +20,9 @@ public final class Lookahead {
 		for (int p = chain.partAt(front); p < route.size(); p++) {
 			DirectedEdge part = route.get(p);
 			RailEdge edge = network.edge(part.edgeId()).orElseThrow();
+			if (edge.divided) {
+				return Math.max(front, chain.startOf(p) - RailMaintenance.GAP_RADIUS);
+			}
 			double limit = Double.POSITIVE_INFINITY;
 			for (double gap : edge.gaps) {
 				double along = edge.distanceOn(part.lane(), gap);

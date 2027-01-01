@@ -8,11 +8,11 @@ import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import java.util.List;
 
 public record EdgeView(int id, EdgeKind kind, EdgeStatus status, List<CubicBezier3D> segments, double builtDistance,
-		int tracks, int laying, int side, List<Integer> places, Joints joints) {
+		int tracks, int laying, int side, List<Integer> places, Joints joints, List<Double> gaps, boolean divided) {
 	public static EdgeView of(RailEdge edge) {
 		double built = edge.kind == EdgeKind.MAIN ? edge.builtDistance : edge.length();
 		return new EdgeView(edge.id, edge.kind, edge.status, edge.segments, built, edge.tracks, edge.laying,
-			edge.side, edge.places, edge.joints());
+			edge.side, edge.places, edge.joints(), List.copyOf(edge.gaps), edge.divided);
 	}
 
 	public RailEdge edge() {
@@ -24,6 +24,8 @@ public record EdgeView(int id, EdgeKind kind, EdgeStatus status, List<CubicBezie
 		edge.side = side;
 		edge.places = places;
 		edge.setJoints(joints);
+		edge.gaps.addAll(gaps);
+		edge.divided = divided;
 		return edge;
 	}
 }

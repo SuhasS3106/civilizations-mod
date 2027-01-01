@@ -29,7 +29,7 @@ public final class RailNetwork {
 	}
 
 	public List<Curve> openCurves() {
-		return edges.stream().filter(edge -> !edge.segments.isEmpty() && edge.kind.carriesTrains(edge.status))
+		return edges.stream().filter(edge -> !edge.divided && !edge.segments.isEmpty() && edge.kind.carriesTrains(edge.status))
 			.flatMap(edge -> edge.lanes().stream().map(lane -> new Curve(edge, lane))).toList();
 	}
 
