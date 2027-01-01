@@ -2,7 +2,7 @@
 
 ## Speed of a near battle (2027-01-01)
 
-- **`twelveAgainstTwelveTakesLessThanFiveMilliseconds` fails on a busy machine.** Commit `a9b9ee1f` (before step 6) has a mean of 5.2 ms, and `f25c3f98` (step 6) has 5.5 ms. The limit is 5 ms. Step 6 was slower in each of six pairs, but the battle code did not change, and the cause is not known. Next step: measure the two commits on a quiet machine.
+- **`twelveAgainstTwelveTakesLessThanFiveMilliseconds` fails on a busy machine.** The limit is 5 ms. On a quiet machine, the median of four runs is 4.4 ms on `a9b9ee1f` (before step 6) and 4.4 ms on `7544d4ba` (steps 6 to 8), so these steps did not make a battle slower. Single runs of 5.0 and 5.2 ms occur also on a quiet machine. With other tests at the same time, a run takes 5.0 to 12 ms. `check -PwithoutSpeedTests` leaves this test out. Next step: use the median of some runs in the test, or make the battle faster.
 
 ## Military complex (2027-01-01)
 
