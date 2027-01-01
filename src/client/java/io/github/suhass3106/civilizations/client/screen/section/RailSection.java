@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.client.screen.section;
 import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
+import io.github.suhass3106.civilizations.network.RealmPayloads.DealAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
@@ -112,6 +113,7 @@ public final class RailSection {
 		if (!part.withoutLine().isEmpty()) {
 			list.child(withoutLine(theme, view, refresh));
 		}
+		part.deals().forEach(deal -> list.child(dealCard(theme, deal)));
 		if (part.lines().isEmpty()) {
 			list.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.none"),
 				Sections.ROW_WIDTH));
@@ -124,6 +126,19 @@ public final class RailSection {
 		for (ViewPart.LineRow line : part.lines()) {
 			list.child(lineCard(theme, view, line, refresh));
 		}
+	}
+
+	private static FlowLayout dealCard(Theme theme, ViewPart.DealRow deal) {
+		FlowLayout card = card(theme);
+		deal.info().forEach(words -> card.child(Sections.cell(theme, "ink", translated(words), INNER)));
+		buttonRows(card, deal.buttons().stream().map(button -> Sections.button(translated(button.label()),
+			STATION_BUTTON, 18, () -> ClientPlayNetworking.send(
+				new DealAction(deal.dealId(), button.verb(), button.target(), button.value())))).toList());
+		return card;
+	}
+
+	private static Component translated(ViewPart.Words words) {
+		return Component.translatable(words.key(), words.words().toArray());
 	}
 
 	private static FlowLayout lineCard(Theme theme, RealmView view, ViewPart.LineRow line, Runnable refresh) {
@@ -531,21 +546,22 @@ public final class RailSection {
 	private static void newLine(Theme theme, RealmView view, FlowLayout list, Runnable refresh) {
 		ViewPart.LinesPart part = view.lines();
 		List<ViewPart.StationRow> stations = part.stations();
+		List<ViewPart.StationRow> targets = Stream.concat(stations.stream(), part.abroad().stream()).toList();
 		list.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.new_line_hint"),
 			Sections.ROW_WIDTH));
-		if (stations.size() < 2) {
+		if (stations.isEmpty() || targets.size() < 2) {
 			list.child(Sections.cell(theme, "negative", Component.translatable("civilizations.rail.need_stations",
 				stations.size()), Sections.ROW_WIDTH));
 			return;
 		}
 		ViewPart.StationRow from = choose(stations, fromVillage, home(view, stations));
-		ViewPart.StationRow to = choose(stations, toVillage, firstOther(stations, from));
+		ViewPart.StationRow to = choose(targets, toVillage, firstOther(targets, from));
 		fromVillage = from.villageId();
 		toVillage = to.villageId();
 		list.child(Sections.text(theme, "head", "civilizations.rail.from"));
 		stationButtons(stations, from, true, list, refresh);
 		list.child(Sections.text(theme, "head", "civilizations.rail.to"));
-		stationButtons(stations, to, false, list, refresh);
+		stationButtons(targets, to, false, list, refresh);
 		list.child(summary(theme, part, from, to, refresh));
 	}
 
@@ -573,14 +589,18 @@ public final class RailSection {
 			ViewPart.StationRow to, Runnable refresh) {
 		FlowLayout card = card(theme);
 		card.child(Sections.text(theme, "ink", "civilizations.rail.route", from.name(), to.name()));
-		Optional<RailForms.LineProblem> problem = RailForms.problem(part, from, to);
+		boolean isAbroad = part.abroad().contains(to);
+		Optional<RailForms.LineProblem> problem = isAbroad ? Optional.empty() : RailForms.problem(part, from, to);
 		problem.ifPresentOrElse(
 			p -> card.child(Sections.text(theme, "negative",
 				"civilizations.rail.problem." + p.name().toLowerCase(Locale.ROOT))),
 			() -> card.child(Sections.cell(theme, "ink_muted",
 				Component.translatable("civilizations.rail.plan_note", RailForms.distance(from, to)), INNER)));
-		ButtonComponent order = Sections.button(Component.translatable("civilizations.rail.order"), 120, 20, () -> {
-			ClientPlayNetworking.send(new OrderLine(from.villageId(), to.villageId()));
+		ButtonComponent order = Sections.button(Component.translatable(
+				isAbroad ? "civilizations.rail.deal.propose" : "civilizations.rail.order"), 120, 20, () -> {
+			ClientPlayNetworking.send(isAbroad
+				? new DealAction(0, ViewPart.DealVerb.PROPOSE, to.villageId(), from.villageId())
+				: new OrderLine(from.villageId(), to.villageId()));
 			page = Page.LINES;
 			refresh.run();
 		});

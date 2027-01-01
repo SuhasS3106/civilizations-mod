@@ -25,7 +25,6 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which lines go from one settlement to another? | `sim/rail/RailPaths` `find`, `from`, `reachable` | A search over `Link` or `RailEdge` |
 | Which railway orders does a king give? | `sim/kingdom/KingRail` `order`, `purchases` | A second check of the reserve, delay or goods in the server |
 | Can a king risk a base on foreign land? | `sim/kingdom/war/KingWar` `canEstablishBase` | A second estimate of the chance of victory |
-| Does a king propose or accept a railway deal? | `sim/kingdom/KingDeals` `propose`, `decide` | An answer in a screen or in the payment code |
 | Can a train go to the next station, and on which track? | `sim/rail/train/RailTraffic` `nextLeg`, `clearance`, `track` | A rule in the train loop or in a screen |
 | Do the stations have sufficient tracks for one more train or for new stops? | `sim/rail/train/RailTraffic` `hasRoom`, `everyoneArrives` | A count of trains on a line |
 | Which sections does a train hold? | `sim/rail/train/TrainSections` `take`, `release`, `holdBody` | A write to `sectionHolder` in a train class |
@@ -36,6 +35,9 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Which ports set the gate and its reserve? | `rail/StationPorts` `gate` | A fixed station level |
 | Which kingdom can use a line after a capture? Can builders repair it? | `sim/rail/RailMaintenance` `capture`, `checkLand`, `safe` and `sim/rail/RailEdge` `open` | A second check of the land or nearby soldiers |
 | Where is track broken? How far can a train go? | `sim/rail/RailMaintenance` `hit`, `sim/rail/train/Lookahead` `gap` | A second search for a hit on a curve |
+| What does a deal between kingdoms allow? Who pays, who stops, and who carries soldiers? | `sim/rail/RailDeals` `mayStop`, `isPartnerLine`, `carriesSoldiers` | A look at the parties of a deal in a train class or a screen |
+| Which railway deal does a computer king propose? What does it answer to a proposal, a vote or a request for passage? | `sim/kingdom/KingDeals` `propose`, `decide`, `answer`, `vote`, `passage` | A rule for a computer king in `RailDeals`, in the payment code or in a screen |
+| Can a train go into the land of an enemy? | `sim/rail/train/BorderWatch` `limit`, `watch` | A check for war in the train loop |
 | How far along a line is this place? | `sim/rail/RailSpline` `distanceNear` | A loop with `sampleAt` |
 | Which way is right on a line? Where is a second track? | `sim/rail/RailSpline` `right`, `beside` | An offset from `sampleAt` for a track |
 | Where is track number n of a line? | `sim/rail/RailEdge` `spline` | A multiplication with 4 |

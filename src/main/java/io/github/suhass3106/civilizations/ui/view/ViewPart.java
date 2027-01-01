@@ -155,8 +155,35 @@ public sealed interface ViewPart {
 	record RailTerms(long coinsPerBlock, int maxRouteLength, long wagonItems, int coachSeats) {
 	}
 
-	record LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms, List<TrainRow> withoutLine)
-			implements ViewPart {
+	enum DealVerb {
+		PROPOSE,
+		ACCEPT,
+		REFUSE,
+		SHARE,
+		TRACKS,
+		FEE,
+		SOLDIERS,
+		STATION,
+		OPEN,
+		ALLOW_PASSAGE,
+		REFUSE_PASSAGE
+	}
+
+	record Words(String key, List<String> words) {
+	}
+
+	record DealButton(Words label, DealVerb verb, int target, long value) {
+	}
+
+	record DealRow(int dealId, List<Words> info, List<DealButton> buttons, List<Pos> route) {
+	}
+
+	record LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms, List<TrainRow> withoutLine,
+			List<StationRow> abroad, List<DealRow> deals) implements ViewPart {
+		public LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms, List<TrainRow> withoutLine) {
+			this(lines, stations, terms, withoutLine, List.of(), List.of());
+		}
+
 		public long trainCount() {
 			return Stream.concat(withoutLine.stream(), lines.stream().flatMap(line -> line.trains().stream()))
 				.mapToInt(TrainRow::trainId).distinct().count();

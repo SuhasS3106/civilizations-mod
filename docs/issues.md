@@ -1,9 +1,20 @@
 # Issues
 
+## Speed of a near battle (2027-01-01)
+
+- **`twelveAgainstTwelveTakesLessThanFiveMilliseconds` fails on a busy machine.** Commit `a9b9ee1f` (before step 6) has a mean of 5.2 ms, and `f25c3f98` (step 6) has 5.5 ms. The limit is 5 ms. Step 6 was slower in each of six pairs, but the battle code did not change, and the cause is not known. Next step: measure the two commits on a quiet machine.
+
 ## Military complex (2027-01-01)
 
 - **The larger area of a complex can touch the area of a settlement.** `Complexes.enlarge` changes the radius from 112 to 144 blocks and does not compare it with other building areas. The nearest place gets a new building. Next step: refuse an enlargement that overlaps.
 - **The anger of a player kingdom stays after a removal.** `Removals` keeps no record for a kingdom with a player as its ruler. The anger about a base becomes smaller each day only.
+
+## Shared railways (2027-01-01)
+
+- **A shared line cannot get more tracks or branches.** The price of the new work needs a second agreement. Next step: let the deal ask the partners for each new order.
+- **An armoured train does not stop at an enemy border.** It is a military vehicle. Next step: decide with the user if a treaty must stop it.
+- **A deal has no command.** Only the rail screen makes and answers proposals.
+- **The client does not check the distance of a proposal.** The server refuses a line that is too long, but the button is active. Next step: use `RailForms.problem` for foreign stations, without the check for a second line.
 
 ## Rail crossing test (2027-01-01)
 

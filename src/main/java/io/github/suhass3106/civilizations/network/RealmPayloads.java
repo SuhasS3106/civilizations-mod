@@ -267,6 +267,25 @@ public final class RealmPayloads {
 		}
 	}
 
+	public record DealAction(int dealId, ViewPart.DealVerb verb, int target, long value)
+			implements CustomPacketPayload {
+		public static final Type<DealAction> TYPE = CivPayloads.typeOf("deal_action");
+		public static final StreamCodec<RegistryFriendlyByteBuf, DealAction> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.dealId());
+				buf.writeEnum(p.verb());
+				buf.writeVarInt(p.target());
+				buf.writeVarLong(p.value());
+			},
+			buf -> new DealAction(buf.readVarInt(), buf.readEnum(ViewPart.DealVerb.class), buf.readVarInt(),
+				buf.readVarLong()));
+
+		@Override
+		public Type<DealAction> type() {
+			return TYPE;
+		}
+	}
+
 	public enum LineVerb {
 		RESUME,
 		CANCEL,
@@ -631,6 +650,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(RepairAllRequest.TYPE, RepairAllRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(OrderLine.TYPE, OrderLine.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(LineAction.TYPE, LineAction.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DealAction.TYPE, DealAction.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BuyTrain.TYPE, BuyTrain.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTrainOrder.TYPE, SetTrainOrder.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTrainStops.TYPE, SetTrainStops.CODEC);

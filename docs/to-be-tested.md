@@ -1212,6 +1212,22 @@ Put the files of Waystones, Balm and Shogi in `run/mods` for these tests.
 - [ ] Start from a carrier and roll between its parked aircraft. Expected: the deck and the island do not damage the aircraft.
 - [ ] Two players: drive two tanks into each other at full speed. Expected: the two lose health one time.
 
+## Rail network, part 7: shared railways (2027-01-01)
+
+Use a world with your kingdom and one computer kingdom that has a train station.
+
+- [ ] Open the Rail panel, New line. Select your station and the foreign station. Press Propose line. Expected: after the survey, a proposal card shows the price and the share of each kingdom.
+- [ ] Wait. Expected: the computer king accepts, changes or refuses, and you get the news.
+- [ ] Change your share on the card. Expected: the price for each kingdom changes, and the partner must agree again.
+- [ ] After the two agree, look at the treasuries. Expected: each pays its share one time, and the work starts.
+- [ ] When the line is open, buy a train with a wagon. Set the stops to your village and the foreign town. Put surplus wood in your village. Expected: the train takes the surplus, and you get money at the foreign town.
+- [ ] Add a coach and keep one citizen without a job. Expected: the citizen rides to the foreign town, you get the fare, and a later train takes the citizen home.
+- [ ] Declare war while your train is near the border. Expected: the train stops at the border and goes back. No train goes into the land of the enemy.
+- [ ] Make peace and propose the line again. Expected: it opens without a price.
+- [ ] Propose a line through the land of a third kingdom. Expected: the third kingdom is on the card, and it can ask a fee.
+- [ ] Permit soldiers on a deal and send an army to a place near the foreign station. Expected: the army can use a troop train.
+- [ ] Look at the proposal card and the line card at a small window size. Expected: all text and buttons are readable. Tell the agent if a line of text is cut.
+
 ## Rail network, part 3: more tracks (2026-12-31)
 
 - [ ] Build a train station of level 4 and one of level 5. Look at the tracks and the platforms. Expected: there is more space between the tracks, and the two stations still look good. The platform behind the tracks (level 4) and the platform in the middle (level 5) are narrower than before. Approve the two models, or tell the agent what to change.
