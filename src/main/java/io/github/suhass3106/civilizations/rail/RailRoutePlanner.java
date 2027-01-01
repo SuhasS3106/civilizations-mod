@@ -12,7 +12,6 @@ import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.RailDeal;
 import io.github.suhass3106.civilizations.sim.rail.RailDeals;
-import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -324,9 +323,7 @@ public final class RailRoutePlanner {
 	private static void offerToThePartners(MinecraftServer server, CivServer civ, int edgeId) {
 		CivWorldState state = civ.state();
 		Optional<RailEdge> edge = state.rail.edge(edgeId).filter(e -> state.rail.dealOn(edgeId).isPresent());
-		civ.territory().territory(civ, server.overworld()).ifPresent(land -> edge.ifPresent(line -> {
-			RailMaintenance.checkLand(state, chunk -> kingdomAt(land, chunk).orElse(RailEdge.NONE));
-			RailDeals.routed(state, edgeId, crossed(land, line.spline()));
-		}));
+		civ.territory().territory(civ, server.overworld()).ifPresent(land -> edge.ifPresent(
+			line -> RailDeals.routed(state, edgeId, crossed(land, line.spline()))));
 	}
 }

@@ -278,12 +278,14 @@ public final class RailCodecs {
 		Codec.LONG.optionalFieldOf("waitingTicks", 0L).forGetter(t -> t.waitingTicks),
 		Codec.INT.optionalFieldOf("goodsAt", TrainState.NONE).forGetter(t -> t.goodsAt),
 		Codec.LONG.optionalFieldOf("goodsSince", 0L).forGetter(t -> t.goodsSince),
-		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops)
-	).apply(i, (t, turn, exitPlace, siding, serviceTicks, waitingTicks, goodsAt, goodsSince, troops) -> {
+		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops),
+		Codec.LONG.optionalFieldOf("homeBy", TrainState.NOT_EXPELLED).forGetter(t -> t.homeBy)
+	).apply(i, (t, turn, exitPlace, siding, serviceTicks, waitingTicks, goodsAt, goodsSince, troops, homeBy) -> {
 		t.serviceTicks = serviceTicks;
 		t.waitingTicks = waitingTicks;
 		t.goodsAt = goodsAt;
 		t.goodsSince = goodsSince;
+		t.homeBy = homeBy;
 		t.siding = siding;
 		t.troops = troops;
 		t.exitPlace = exitPlace;

@@ -19,8 +19,11 @@ public final class TrainState {
 	public Optional<Troops> troops = Optional.empty();
 	public static final int NONE = -1;
 
+	public static final long NOT_EXPELLED = -1;
+
 	public final int id;
 	public int villageId;
+	public long homeBy = NOT_EXPELLED;
 	public Service service;
 	public int atNode;
 	public List<DirectedEdge> route = new ArrayList<>();
@@ -94,6 +97,7 @@ public final class TrainState {
 		t.waitingTicks = waitingTicks;
 		t.goodsAt = goodsAt;
 		t.goodsSince = goodsSince;
+		t.homeBy = homeBy;
 		return t;
 	}
 
@@ -107,12 +111,12 @@ public final class TrainState {
 			&& passengers.equals(t.passengers) && orders.equals(t.orders) && maxDistance == t.maxDistance
 			&& platformEdgeId == t.platformEdgeId && turn == t.turn && exitPlace == t.exitPlace
 			&& siding == t.siding && serviceTicks == t.serviceTicks && waitingTicks == t.waitingTicks
-			&& goodsAt == t.goodsAt && goodsSince == t.goodsSince;
+			&& goodsAt == t.goodsAt && goodsSince == t.goodsSince && homeBy == t.homeBy;
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, villageId, service, atNode, route, distance, velocity, phase, phaseTicks, cars,
-			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn, exitPlace, siding, troops);
+			cargo, food, passengers, orders, maxDistance, platformEdgeId, turn, exitPlace, siding, troops, homeBy);
 	}
 }

@@ -5,6 +5,8 @@ import io.github.suhass3106.civilizations.military.craft.WreckDisplay;
 import io.github.suhass3106.civilizations.military.news.TelegraphPoles;
 import io.github.suhass3106.civilizations.military.news.WireSync;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.kingdom.Territory;
+import net.minecraft.server.level.ServerLevel;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
@@ -39,8 +41,7 @@ public final class TimeDriver {
 		if (TickSlot.RAIL_REPAIR.isDue(server.getTickCount(), RAIL_REPAIR_INTERVAL)) {
 			Map<ChunkKey, Integer> owners = new HashMap<>();
 			RailMaintenance.checkLand(state, chunk -> owners.computeIfAbsent(chunk, key ->
-				civ.territory().holderAt(civ, server.overworld(), key.x(), key.z())
-					.map(holder -> holder.kingdomId()).orElse(RailEdge.NONE)));
+				kingdomAt(civ, server.overworld(), key)));
 			if (RailMaintenance.repairBrokenBeds(state) > 0) {
 				civ.markDirty();
 			}
@@ -49,5 +50,14 @@ public final class TimeDriver {
 			civ.knownVillages().update(state);
 			civ.markDirty();
 		}
+	}
+
+	private static int kingdomAt(CivServer civ, ServerLevel level, ChunkKey chunk) {
+		TerritoryService land = civ.territory();
+		return land.at(civ, level, chunk.x(), chunk.z())
+			.filter(district -> land.holderReady(civ, level, district.key()))
+			.map(district -> land.holder(civ, level, district.key()).map(Territory.Holder::kingdomId)
+				.orElse(RailEdge.NONE))
+			.orElse(RailMaintenance.NOT_READY);
 	}
 }

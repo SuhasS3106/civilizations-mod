@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public final class RailPaths {
@@ -61,14 +62,20 @@ public final class RailPaths {
 
 	public static Optional<Path> find(RailNetwork network, int fromVillage, int toVillage) {
 		return search(network, network.nodes.stream().filter(node -> node.villageId() == fromVillage).toList(),
-			toVillage);
+			toVillage, RailEdge::open);
 	}
 
 	public static Optional<Path> from(RailNetwork network, RailNode track, int toVillage) {
-		return search(network, List.of(track), toVillage);
+		return from(network, track, toVillage, RailEdge::open);
 	}
 
-	private static Optional<Path> search(RailNetwork network, List<RailNode> starts, int toVillage) {
+	public static Optional<Path> from(RailNetwork network, RailNode track, int toVillage,
+			Predicate<RailEdge> isPassable) {
+		return search(network, List.of(track), toVillage, isPassable);
+	}
+
+	private static Optional<Path> search(RailNetwork network, List<RailNode> starts, int toVillage,
+			Predicate<RailEdge> isPassable) {
 		PriorityQueue<Arrival> open = new PriorityQueue<>(ORDER);
 		starts.forEach(node -> open.add(new Arrival(node, 0, null, null)));
 		Set<Integer> done = new HashSet<>();
@@ -80,7 +87,7 @@ public final class RailPaths {
 			if (done.add(at.node.id())) {
 				exits(network, at.node).forEach(exit -> {
 					double station = at.leg == null ? 0 : throughStation(network, at.node, exit);
-					legs(network, exit).forEach(leg -> open.add(arrive(network, at, station, leg)));
+					legs(network, exit, isPassable).forEach(leg -> open.add(arrive(network, at, station, leg)));
 				});
 			}
 		}
@@ -104,9 +111,9 @@ public final class RailPaths {
 			.sorted(Comparator.comparingInt(RailNode::id));
 	}
 
-	private static Stream<Leg> legs(RailNetwork network, RailNode exit) {
+	private static Stream<Leg> legs(RailNetwork network, RailNode exit, Predicate<RailEdge> isPassable) {
 		return network.edges.stream()
-			.filter(line -> line.kind == EdgeKind.MAIN && line.open())
+			.filter(line -> line.kind == EdgeKind.MAIN && isPassable.test(line))
 			.filter(line -> line.fromNode == exit.id() || line.toNode == exit.id())
 			.sorted(Comparator.comparingInt(line -> line.id))
 			.map(line -> new Leg(line.id, line.toNode == exit.id()));

@@ -394,7 +394,7 @@ public final class RailDeals {
 	}
 
 	private static void answerOrExpire(CivWorldState state, RailDeal deal, RailSettings settings, long tick) {
-		if (tick - deal.proposedAt >= settings.deals().proposalDays() * Time.DAY) {
+		if (tick - deal.proposedAt >= settings.deals().proposalDays() * Time.DAY || hasLostItsStation(state, deal)) {
 			tellAll(state, deal, REFUSED);
 			drop(state, deal);
 		} else if (isAnswerable(state, deal)) {
@@ -440,7 +440,8 @@ public final class RailDeals {
 			if (owner.filter(kingdom -> kingdom.id == party.kingdomId()).isPresent()) {
 				continue;
 			}
-			if (owner.filter(kingdom -> deal.party(kingdom.id).isPresent()).isPresent()) {
+			if (deal.ends().stream().anyMatch(end -> end != party
+					&& owner.filter(kingdom -> kingdom.id == end.kingdomId()).isPresent())) {
 				state.rail.deals.remove(deal);
 				return false;
 			}
@@ -450,8 +451,24 @@ public final class RailDeals {
 				return false;
 			}
 			deal.replaceHolder(party, owner.get().id);
+			mergeTheThirdPlace(deal, owner.get().id);
 		}
 		return true;
+	}
+
+	private static void mergeTheThirdPlace(RailDeal deal, int kingdomId) {
+		List<Party> places = deal.parties.stream().filter(party -> party.kingdomId() == kingdomId).toList();
+		if (places.size() > 1) {
+			Party end = places.getFirst();
+			Party third = places.getLast();
+			deal.parties.remove(third);
+			deal.replace(end.withShare(end.share() + third.share()).withPaid(end.paid() + third.paid()));
+		}
+	}
+
+	private static boolean hasLostItsStation(CivWorldState state, RailDeal deal) {
+		return deal.ends().stream().anyMatch(party -> Kingdoms.of(state, party.villageId())
+			.filter(owner -> owner.id == party.kingdomId()).isEmpty());
 	}
 
 	private static boolean isEnemy(CivWorldState state, int first, int second) {
