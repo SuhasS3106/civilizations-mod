@@ -131,6 +131,18 @@ public class CivConfigModel {
 	public int vehiclesPerWagon = 1;
 	@RangeConstraint(min = 1, max = 128)
 	public int troopCars = 24;
+	@RangeConstraint(min = 1, max = 100)
+	public int dealProposalDays = 3;
+	@RangeConstraint(min = 0, max = 100)
+	public int dealHostileDays = 3;
+	@RangeConstraint(min = 0, max = 100)
+	public int dealTrainHomeDays = 1;
+	@RangeConstraint(min = 0, max = 100000)
+	public long visitorFare = 1;
+	@RangeConstraint(min = 0, max = 64)
+	public int visitorsPerStop = 4;
+	@RangeConstraint(min = 0, max = 100000)
+	public long dealCrossingFee = 200;
 
 	public boolean structureAnimation = true;
 	public boolean structureSound = true;

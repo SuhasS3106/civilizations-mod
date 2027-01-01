@@ -145,9 +145,11 @@ public final class RailCodecs {
 		Codec.DOUBLE.listOf().optionalFieldOf("gaps", List.of()).forGetter(e -> e.gaps),
 		Codec.BOOL.optionalFieldOf("divided", false).forGetter(e -> e.divided),
 		Codec.INT.listOf().optionalFieldOf("landOwners", List.of()).forGetter(e -> e.landOwners),
-		Codec.DOUBLE.listOf().optionalFieldOf("changedBeds", List.of()).forGetter(e -> e.changedBeds)
-	).apply(i, (edge, gaps, divided, owners, beds) -> {
+		Codec.DOUBLE.listOf().optionalFieldOf("changedBeds", List.of()).forGetter(e -> e.changedBeds),
+		Codec.BOOL.optionalFieldOf("closed", false).forGetter(e -> e.closed)
+	).apply(i, (edge, gaps, divided, owners, beds, closed) -> {
 		edge.gaps.addAll(gaps);
+		edge.closed = closed;
 		edge.divided = divided;
 		edge.landOwners.addAll(owners);
 		edge.changedBeds.addAll(beds);
@@ -352,9 +354,11 @@ public final class RailCodecs {
 		HOLDERS.optionalFieldOf("holders", List.of()).forGetter(Hold::of),
 		CROSSING.listOf().optionalFieldOf("crossings", List.of()).forGetter(n -> n.crossings),
 		SIDING.listOf().optionalFieldOf("sidings", List.of()).forGetter(n -> n.sidings),
-		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId)
-	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId) -> {
+		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId),
+		RailDealCodecs.DEAL.listOf().optionalFieldOf("deals", List.of()).forGetter(n -> n.deals)
+	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId, deals) -> {
 		RailNetwork n = new RailNetwork();
+		n.deals.addAll(deals);
 		n.nodes.addAll(nodes);
 		n.edges.addAll(edges);
 		n.reservedByNode.putAll(reserved);
