@@ -134,6 +134,12 @@ public final class PlacementValidator {
 
 	public static List<Invalid> validateUpgrade(Village village, Building building, BuildingDefinition definition,
 			Set<Pos> newFootprint, Pos entrance, Set<Pos> network, Collection<Village> allVillages) {
+		return validateUpgrade(village, village, building, definition, newFootprint, entrance, network, allVillages);
+	}
+
+	public static List<Invalid> validateUpgrade(Village village, Village funds, Building building,
+			BuildingDefinition definition, Set<Pos> newFootprint, Pos entrance, Set<Pos> network,
+			Collection<Village> allVillages) {
 		if (building.level() >= definition.levels().size()) {
 			return List.of(Invalid.NOT_UPGRADABLE);
 		}
@@ -155,7 +161,7 @@ public final class PlacementValidator {
 		if (next.requires().stream().anyMatch(r -> !r.isMet(village))) {
 			problems.add(Invalid.REQUIREMENTS);
 		}
-		if (!Cost.canPayAll(next.cost(), village)) {
+		if (!Cost.canPayAll(next.cost(), funds)) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		if (village.buildings.stream().anyMatch(b -> b.id() != building.id() && overlaps(columns, b.footprint()))) {

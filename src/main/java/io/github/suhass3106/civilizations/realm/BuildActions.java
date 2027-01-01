@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.kingdom.Claims;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -109,8 +110,9 @@ public final class BuildActions {
 		}
 		WorldTerrain terrain = new WorldTerrain(level);
 		Set<Pos> network = civ.roads().network(level, village);
+		Village funds = Claims.payer(civ.state(), village).orElse(village);
 		ConstructionOrders.Result result = upgradeOrigin(civ, definition.get(), building, standing.get())
-			.map(origin -> ConstructionOrders.upgrade(village, building, definition.get(), from.get(), to.get(), origin,
+			.map(origin -> ConstructionOrders.upgrade(village, funds, building, definition.get(), from.get(), to.get(), origin,
 				terrain, network, civ.state().villages, civ.state().rail))
 			.orElseGet(() -> ConstructionOrders.upgrade(village, building, definition.get(), from.get(), to.get(),
 				terrain, network, civ.state().villages, civ.config(), civ.state().rail));
@@ -128,7 +130,8 @@ public final class BuildActions {
 		if (!PlacementService.loaded(level, building.footprint(), buffer)) {
 			return fail("civilizations.message.site_not_loaded");
 		}
-		ConstructionOrders.Result result = ConstructionOrders.demolish(village, building,
+		ConstructionOrders.Result result = ConstructionOrders.demolish(village,
+			Claims.payer(civ.state(), village).orElse(village), building,
 			BuildingModels.blocks(level, building), civ.config(), civ.state().rail);
 		return ordered(civ, result, "civilizations.command.demolish_ordered", building.id());
 	}

@@ -26,6 +26,7 @@ import io.github.suhass3106.civilizations.sim.economy.OutpostLinks;
 import io.github.suhass3106.civilizations.sim.economy.TownWork;
 import io.github.suhass3106.civilizations.sim.economy.WaterSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.LandNews;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
@@ -233,6 +234,7 @@ public final class Simulation {
 					} else {
 						TownWork.daily(v);
 					}
+					Complexes.daily(state, v, config);
 					StationTowns.daily(state, v, Time.day(tick));
 					v.factoryShare = Occupation.factoryShare(state, v, Time.day(tick));
 					DailyStep.run(v, payer, config, new NameGenerator(v.seed), Time.day(tick),

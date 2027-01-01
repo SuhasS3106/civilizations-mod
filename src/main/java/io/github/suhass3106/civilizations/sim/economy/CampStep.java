@@ -8,8 +8,6 @@ import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
-import java.util.Comparator;
-import java.util.List;
 
 public final class CampStep {
 	static final int RICH_WOOD_PERCENT = 150;
@@ -73,13 +71,7 @@ public final class CampStep {
 			}
 			long open = Math.max(0, effects.jobSlots() - workersAt(outpost, building));
 			long beds = Math.max(0, DailyStep.freeBeds(outpost));
-			List<Citizen> idle = parent.citizens.stream()
-				.filter(c -> c.livingAdult() && c.job == Job.IDLE)
-				.sorted(Comparator.comparingInt(c -> c.id))
-				.limit(Math.min(open, beds))
-				.toList();
-			for (Citizen c : idle) {
-				Citizen moved = Citizens.move(c, parent, outpost);
+			for (Citizen moved : Citizens.moveIdle(parent, outpost, Math.min(open, beds))) {
 				moved.jobOverride = Job.CAMP_WORKER;
 				moved.workplaceOverride = building.id();
 			}

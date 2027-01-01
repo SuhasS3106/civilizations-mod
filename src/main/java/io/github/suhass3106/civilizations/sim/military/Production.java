@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Staffing;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.CraftOrder;
@@ -87,9 +88,8 @@ public final class Production {
 		if (parked(state, catalog, village, unit.cost().madeIn()) >= parking(village, unit.cost().madeIn())) {
 			return Optional.of(NO_PARKING);
 		}
-		boolean paid = unit.cost().goods().entrySet().stream()
-			.allMatch(e -> village.stockpile.count(e.getKey()) >= e.getValue());
-		return paid ? Optional.empty() : Optional.of(Recruitment.NO_GOODS);
+		return Complexes.gather(state, village, unit.cost().goods(), 1)
+			? Optional.empty() : Optional.of(Recruitment.NO_GOODS);
 	}
 
 	private static Optional<Building> workshop(Village village, int buildingId, UnitType unit) {
