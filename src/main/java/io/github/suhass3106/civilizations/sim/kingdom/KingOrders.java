@@ -7,6 +7,11 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.kingdom.war.KingWar;
+import io.github.suhass3106.civilizations.sim.military.battle.BattleRules;
+import io.github.suhass3106.civilizations.sim.military.news.PlayerPlaces;
+import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
@@ -31,11 +36,12 @@ public final class KingOrders {
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
 			TopicTree topics, LandNews news) {
-		daily(state, day, config, settings, topics, news, RailSettings.defaults());
+		daily(state, day, config, settings, topics, news, RailSettings.defaults(), BattleRules.NONE.catalog(),
+			PlayerPlaces.NOBODY);
 	}
 
 	public static void daily(CivWorldState state, long day, SimConfig config, KingdomSettings settings,
-			TopicTree topics, LandNews news, RailSettings rail) {
+			TopicTree topics, LandNews news, RailSettings rail, MilitaryCatalog catalog, PlayerPlaces players) {
 		state.villages.stream().filter(v -> v.need != null && v.need.fromTheKing).forEach(v -> v.need = null);
 		state.kingdoms.stream()
 			.sorted(Comparator.comparingInt(k -> k.id))
@@ -43,13 +49,17 @@ public final class KingOrders {
 			.forEach(k -> {
 				KingSupply.daily(state, k);
 				KingRail.recordGoods(state, k, day, rail);
-				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics), day, settings)
-					.forEach(order -> apply(state, k, order, day, settings, topics, rail));
+				var sites = news.foreignSites(k.id);
+				Optional<Pos> base = sites.keySet().stream().sorted().flatMap(id -> Kingdoms.byId(state, id).stream())
+					.filter(enemy -> KingWar.canEstablishBase(state, catalog, players, k, enemy, day))
+					.map(enemy -> sites.get(enemy.id)).findFirst();
+				KingAi.decide(state, k, new KingView(news.flagSpot(k.id), config, topics, base), day, settings)
+					.forEach(order -> apply(state, k, order, day, settings, topics, rail, config));
 			});
 	}
 
 	private static void apply(CivWorldState state, Kingdom kingdom, KingOrder order, long day,
-			KingdomSettings settings, TopicTree topics, RailSettings rail) {
+			KingdomSettings settings, TopicTree topics, RailSettings rail, SimConfig config) {
 		if (order instanceof KingOrder.SetTax tax) {
 			Villages.byId(state, tax.villageId()).ifPresent(v -> v.taxRate = tax.rate());
 		} else if (order instanceof KingOrder.SetTargets work) {
@@ -58,7 +68,7 @@ public final class KingOrders {
 				JobAssigner.assign(v);
 			});
 		} else if (order instanceof KingOrder.PlantFlag flag) {
-			plantFlag(state, kingdom, flag, day, settings);
+			plantFlag(state, kingdom, flag, day, settings, config);
 		} else if (order instanceof KingOrder.AskFor wish) {
 			Villages.byId(state, wish.villageId()).ifPresent(v -> {
 				v.need = wish.need();
@@ -96,9 +106,11 @@ public final class KingOrders {
 	}
 
 	private static void plantFlag(CivWorldState state, Kingdom kingdom, KingOrder.PlantFlag flag, long day,
-			KingdomSettings settings) {
+			KingdomSettings settings, SimConfig config) {
 		int perSlot = settings.flagPerSlotKing();
-		Flags.PlantOrder order = new Flags.PlantOrder(null, kingdom.id, flag.pos(), flag.sourceVillageId(), perSlot, day);
+		int radius = flag.kind() == VillageKind.COMPLEX ? config.complex().radius() : config.initialBuildRadius();
+		Flags.PlantOrder order = new Flags.PlantOrder(null, kingdom.id, flag.pos(), flag.sourceVillageId(), perSlot,
+			day, flag.kind(), radius);
 		List<Cost> price = List.of(new CoinsCost(perSlot * COINS_FOR_A_SLOT));
 		Villages.byId(state, flag.sourceVillageId()).filter(payer -> Cost.canPayAll(price, payer)).ifPresent(payer -> {
 			if (Flags.plant(state, order) instanceof FlagResult.Planted) {

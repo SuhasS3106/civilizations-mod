@@ -2,7 +2,10 @@ package io.github.suhass3106.civilizations.growth;
 
 import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.construction.PlacementService;
-import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.construction.DockPaths;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
+import io.github.suhass3106.civilizations.sim.placement.PathPlan;
+import io.github.suhass3106.civilizations.village.FlagPlanting;
 import io.github.suhass3106.civilizations.sim.kingdom.KingSupply;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.rail.Stations;
@@ -97,11 +100,25 @@ public final class OutpostService {
 		return Cost.canPayAll(definition.levels().getFirst().cost(), payer);
 	}
 
-	static boolean station(ServerLevel level, CivServer civ, Village place) {
-		if (Stations.isBuiltOrOrdered(place) || !place.constructionQueue.isEmpty()) {
+	static boolean kingBuilding(ServerLevel level, CivServer civ, Village place) {
+		if (!place.constructionQueue.isEmpty() || place.hasBuilding(place.wantedBuilding)) {
 			return false;
 		}
-		return civ.definitions().get(Building.TRAIN_STATION).filter(definition -> hasTemplate(civ, definition))
+		if (Complexes.isComplex(place)) {
+			if (WorldRoads.loadScanArea(level, place)) {
+				return false;
+			}
+			if (place.paths.isEmpty()) {
+				FlagPlanting.prepare(level, place);
+				civ.markDirty();
+			}
+			if (!place.backlog.isEmpty()) {
+				return false;
+			}
+		} else if (Stations.isBuiltOrOrdered(place)) {
+			return false;
+		}
+		return civ.definitionFor(place, place.wantedBuilding).filter(definition -> hasTemplate(civ, definition))
 			.flatMap(definition -> Claims.payer(civ.state(), place).map(payer -> {
 				KingSupply.payForTheWishOfTheKing(civ.state(), payer, definition.levels().getFirst().cost(), civ.config());
 				return canPay(payer, definition) && order(level, civ, place, payer, definition);
@@ -120,9 +137,14 @@ public final class OutpostService {
 			}
 		}
 		Set<Pos> network = civ.roads().network(level, search);
+		WorldTerrain terrain = new WorldTerrain(level);
 		Optional<SiteSearch.Site> found = SiteSearch.find(search, payer, first, definition.buffer(),
 			GrowthService.rotations(civ, first), network, civ.config().growthSiteTries(), civ.state().villages,
 			civ.state().rail, Set.of(), (site, template) -> {
+				if (Complexes.isComplex(outpost) && PlacementValidator.isTooSteep(site.placed().footprint(), terrain,
+						civ.config().complex().maxHeightDifference())) {
+					return Optional.empty();
+				}
 				if (definition.isStation()) {
 					Set<Pos> throat = new HashSet<>();
 					PlacementService.stationThroatStrips(civ, definition, site.rotation(), site.origin()).forEach(throat::addAll);
@@ -136,9 +158,17 @@ public final class OutpostService {
 			return false;
 		}
 		SiteSearch.Site site = found.get();
+		PathPlan path = PathPlan.NONE;
+		if (Complexes.isComplex(outpost)) {
+			DockPaths.Answer answer = DockPaths.plan(level, civ, outpost, site.placed(), network);
+			if (answer.problem().isPresent() || answer.surveying()) {
+				return false;
+			}
+			path = answer.path();
+		}
 		ConstructionOrders.Result result = ConstructionOrders.build(outpost, payer, definition, 1, site.placed(),
 			site.origin(), site.rotation(), network, false,
-			building -> BuildingModels.blocks(level, building), new WorldTerrain(level), civ.config());
+			building -> BuildingModels.blocks(level, building), terrain, civ.config(), civ.state().rail, path);
 		civ.markDirty();
 		return result instanceof ConstructionOrders.Ordered;
 	}

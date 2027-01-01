@@ -123,6 +123,18 @@ class KingRailTest {
 	}
 
 	@Test
+	void theKingOrdersAFlagThenBuildingsForTheBase() {
+		king.personality = Personality.AGGRESSIVE;
+		KingView view = new KingView(Optional.empty(), SimConfig.defaults(),
+			io.github.suhass3106.civilizations.sim.research.TopicTree.EMPTY, Optional.of(post.centre));
+		assertTrue(KingAi.decide(state, king, view, 50).contains(
+			new KingOrder.PlantFlag(1, post.centre, VillageKind.COMPLEX)));
+		post.kind = VillageKind.COMPLEX;
+		assertTrue(KingAi.decide(state, king, view, 51).contains(
+			new KingOrder.AskFor(post.id, Need.WANTED_BUILDING, "civilizations:bunkhouse")));
+	}
+
+	@Test
 	void tenDaysMustPassAfterPayment() {
 		king.lastLineDay = 4;
 		assertTrue(order(13).isEmpty());

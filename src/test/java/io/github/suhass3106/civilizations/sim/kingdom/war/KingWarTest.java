@@ -65,6 +65,16 @@ class KingWarTest {
 	}
 
 	@Test
+	void aForeignBaseNeedsAnAggressiveKingAndAWinningArmy() {
+		arden.personality = io.github.suhass3106.civilizations.sim.kingdom.Personality.AGGRESSIVE;
+		assertFalse(KingWar.canEstablishBase(state, TestCatalogs.real(), players, arden, brenn, DAY));
+		army(arden, 50);
+		assertTrue(KingWar.canEstablishBase(state, TestCatalogs.real(), players, arden, brenn, DAY));
+		arden.personality = io.github.suhass3106.civilizations.sim.kingdom.Personality.DEFENSIVE;
+		assertFalse(KingWar.canEstablishBase(state, TestCatalogs.real(), players, arden, brenn, DAY));
+	}
+
+	@Test
 	void armyWithoutALandRouteStaysAtHome() {
 		Army army = army(arden, 20);
 		hate();

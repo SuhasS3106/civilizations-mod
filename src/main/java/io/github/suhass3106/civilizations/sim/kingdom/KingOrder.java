@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import java.util.Map;
@@ -13,7 +14,10 @@ public sealed interface KingOrder {
 	record SetTargets(int villageId, Map<Job, Integer> targets) implements KingOrder {
 	}
 
-	record PlantFlag(int sourceVillageId, Pos pos) implements KingOrder {
+	record PlantFlag(int sourceVillageId, Pos pos, VillageKind kind) implements KingOrder {
+		PlantFlag(int sourceVillageId, Pos pos) {
+			this(sourceVillageId, pos, VillageKind.SETTLEMENT);
+		}
 	}
 
 	record AskFor(int villageId, Need need, String building) implements KingOrder {

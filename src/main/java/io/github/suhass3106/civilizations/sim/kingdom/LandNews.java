@@ -10,4 +10,8 @@ public interface LandNews {
 	Relations.Borders borders();
 
 	Optional<Pos> flagSpot(int kingdomId);
+
+	default Map<Integer, Pos> foreignSites(int kingdomId) {
+		return Map.of();
+	}
 }
