@@ -37,7 +37,8 @@ public record SimConfig(
 	int growthFoodBufferDays,
 	long growthReserve,
 	int growthSiteTries,
-	long refineryWoodReserve
+	long refineryWoodReserve,
+	int outpostStationRadius
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double services, double events) {
 	}
@@ -80,7 +81,8 @@ public record SimConfig(
 			3,
 			50,
 			2000,
-			64
+			64,
+			96
 		);
 	}
 }

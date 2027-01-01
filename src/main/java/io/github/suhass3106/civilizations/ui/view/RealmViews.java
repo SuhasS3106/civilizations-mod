@@ -174,7 +174,8 @@ public final class RealmViews {
 	private static ViewPart.CatalogueEntry entry(Village village, Village funds, BuildingDefinition definition,
 			LevelDefinition level) {
 		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), costRows(funds, level),
-			requirements(village, level), affordable(funds, level), level.effects());
+			requirements(PlacementValidator.whoNeedsTheBuildings(village, funds, level), level), affordable(funds, level),
+			level.effects());
 	}
 
 	private static ViewPart.JobRow jobRow(ConstructionJob job) {
