@@ -209,7 +209,7 @@ public final class TrainRiders {
 		if (train.route.isEmpty()) {
 			return 0;
 		}
-		double end = TrainBodies.chain(network, train).map(c -> TrainDispatch.stopDistance(network, train, c))
+		double end = TrainDispatch.chain(network, train).map(c -> TrainDispatch.stopDistance(network, train, c))
 			.orElse(train.distance);
 		return Math.max(0, Math.min(end, train.maxDistance) - train.distance);
 	}
@@ -238,8 +238,8 @@ public final class TrainRiders {
 			return;
 		}
 		Optional<TrainState> train = civ.state().rail.train(spot.trainId());
-		train.flatMap(t -> TrainBodies.chain(civ.state().rail, t).map(chain -> {
-			double s = TrainBodies.front(civ.state().rail, t) - t.length() - BEHIND_LAST_CAR;
+		train.flatMap(t -> TrainDispatch.chain(civ.state().rail, t).map(chain -> {
+			double s = TrainDispatch.front(civ.state().rail, t) - t.length() - BEHIND_LAST_CAR;
 			return CarPose.pointAt(chain, s);
 		})).ifPresent(p -> anchor.dismountAt(new Vec3(p.x(), p.y() + STEP_DOWN, p.z())));
 		player.stopRiding();

@@ -86,14 +86,12 @@ public final class RailMaintenance {
 					|| !Wars.isAtWarWithOwner(state, attacker, train.villageId)) {
 				continue;
 			}
-			var chain = TrainDispatch.chain(state.rail, train.route.isEmpty()
-				? TrainDispatch.dockedParts(state.rail, train) : train.route);
+			var chain = TrainDispatch.chain(state.rail, train);
 			if (chain.isEmpty()) {
 				continue;
 			}
-			double front = train.route.isEmpty() ? TrainDispatch.dockedFront(state.rail, train) : train.distance;
 			for (int car = 0; car < train.cars.size(); car++) {
-				double centre = train.carCentre(car) + front - train.distance;
+				double centre = TrainDispatch.carCentre(state.rail, train, car);
 				if (chain.get().sampleAt(centre).subtract(at).length() <= radius + train.cars.get(car).length() / 2) {
 					TrainHit.on(state, train, 1.0 / train.cars.size());
 					changed = true;

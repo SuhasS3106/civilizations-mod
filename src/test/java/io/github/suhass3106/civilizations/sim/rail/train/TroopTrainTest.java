@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -53,10 +54,10 @@ class TroopTrainTest {
 		return army;
 	}
 
-	private void run(Army army, boolean live) {
+	private void run(CivWorldState state, Army army, boolean live) {
 		for (int tick = 0; tick < 16000 && army.march.ride().isPresent(); tick += 20) {
-			TrainMarch.step(scene.state, settings);
-			Trains.advance(scene.state, tick, tick + 20, SimConfig.defaults(), settings, live);
+			TrainMarch.step(state, settings);
+			Trains.advance(state, tick, tick + 20, SimConfig.defaults(), settings, live);
 		}
 		assertTrue(army.march.ride().isEmpty());
 	}
@@ -82,7 +83,7 @@ class TroopTrainTest {
 		var train = scene.network.trains.getFirst();
 		assertEquals(train.count(CarKind.COACH) * settings.coachSeats(), train.troops.get().soldiers());
 		assertTrue(train.troops.get().soldiers() < 41);
-		run(army, false);
+		run(scene.state, army, false);
 		assertTrue(scene.network.trains.isEmpty());
 		assertTrue(Armies.soldiers(army).stream().allMatch(s -> s.position.horizontalDistance(end) < 1));
 	}
@@ -97,7 +98,7 @@ class TroopTrainTest {
 		TrainMarch.step(scene.state, settings);
 		assertTrue(free.troops.isPresent());
 		assertTrue(craft.stowed);
-		run(army, true);
+		run(scene.state, army, true);
 		assertFalse(craft.stowed);
 		assertTrue(craft.motion.position().horizontalDistance(end) < 1);
 		assertTrue(free.troops.isEmpty());
@@ -111,7 +112,12 @@ class TroopTrainTest {
 		TrainHit.on(scene.state, scene.network.trains.getFirst(), 0.25);
 		assertEquals(6, Armies.soldiers(army).size());
 		line.gaps.add(400.0);
-		run(army, true);
+		var far = scene.state.copy();
+		run(scene.state, army, true);
+		Army distant = Armies.byId(far, army.id).orElseThrow();
+		run(far, distant, false);
+		assertEquals(army.march, distant.march);
+		assertEquals(scene.network, far.rail);
 		assertTrue(army.march.start().x() < 470 && army.march.start().x() > 460);
 		assertEquals(end, army.march.end());
 	}

@@ -54,6 +54,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Where are the signals of a line, and which are red? | `sim/rail/train/Signals` `of`, `isRed` | A read of `sectionHolder` in a block or in a screen |
 | Which of the four directions is nearest to this one? | `sim/rail/CardinalDir` `nearest` | A loop over `CardinalDir.values()` with `dot` |
 | What are the stops of a train? | `sim/rail/train/Service` `nextStop`, `previousStop`, `refusal`, `listProblem` | The two ends of a line |
+| Where is a car on the track, at a station or on a line? | `sim/rail/train/TrainDispatch` `chain`, `front`, `carCentre` | A second calculation for a hit or a rider |
 | Does a train have no way to its next stop? | `sim/rail/train/RailTraffic` `hasNoWay` | A route search in a screen |
 | Must an armoured train brake for a red signal? | `sim/military/craft/SignalBrake` `obey`, `control` | A look at the red signal in a driver or in the client |
 | Which train holds a line or a part of a line? | `sim/rail/RailNetwork` `hold`, `holdIfFree`, `isHeld`, `isHeldBy`, `isFreeFor`, `releaseEdge` | A read of `sectionHolder` |

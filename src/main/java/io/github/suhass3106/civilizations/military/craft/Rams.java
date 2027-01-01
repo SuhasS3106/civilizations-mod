@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.military.craft;
 
-import io.github.suhass3106.civilizations.rail.TrainBodies;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftKind;
 import io.github.suhass3106.civilizations.sim.military.craft.HullBoxes;
 import io.github.suhass3106.civilizations.sim.military.craft.Ramming;
@@ -10,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.train.TrainEntity;
 import io.github.suhass3106.civilizations.world.CivServer;
@@ -64,7 +64,7 @@ final class Rams {
 	}
 
 	private static Vec3d velocity(RailNetwork network, TrainState train) {
-		return TrainBodies.chain(network, train)
-			.map(chain -> chain.tangentAt(TrainBodies.front(network, train)).scale(train.velocity)).orElse(Vec3d.ZERO);
+		return TrainDispatch.chain(network, train)
+			.map(chain -> chain.tangentAt(TrainDispatch.front(network, train)).scale(train.velocity)).orElse(Vec3d.ZERO);
 	}
 }

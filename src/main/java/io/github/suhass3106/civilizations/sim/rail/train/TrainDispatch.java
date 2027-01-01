@@ -266,6 +266,18 @@ public final class TrainDispatch {
 		return other.isPresent();
 	}
 
+	public static Optional<RouteChain> chain(RailNetwork network, TrainState train) {
+		return chain(network, train.route.isEmpty() ? dockedParts(network, train) : train.route);
+	}
+
+	public static double front(RailNetwork network, TrainState train) {
+		return train.route.isEmpty() ? dockedFront(network, train) : train.distance;
+	}
+
+	public static double carCentre(RailNetwork network, TrainState train, int car) {
+		return train.carCentre(car) + (front(network, train) - train.distance);
+	}
+
 	public static Optional<RouteChain> chain(RailNetwork network, List<DirectedEdge> route) {
 		List<RailSpline> splines = new ArrayList<>();
 		List<Boolean> reversed = new ArrayList<>();
