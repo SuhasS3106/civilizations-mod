@@ -81,7 +81,7 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 
 ## Plan 7 (flags and politics)
 
-- [ ] **author** Flag texture: `assets/civilizations/textures/item/settlement_flag.png`. The item uses the iron ingot as a placeholder.
+- [ ] **author** Flag texture: `assets/civilizations/textures/item/settlement_flag.png`. The item uses the iron ingot as a placeholder. The military flag also needs its own texture.
 - [ ] **author** Royal screen: show the flag layout and the amount for the player in `RealmSection` and `PreCrownScreen` (Plan 7 Task 1, Ruling 72). A placeholder text line is planned.
 - [ ] **author** Settlement structures for flag villages, if they must be different from the usual town hall.
 - [x] **code** Plan 7 Task 2: right-click planting, the place rule, the flag block and its return (`FlagPlanting`, `FlagGround`, ADR 0064).

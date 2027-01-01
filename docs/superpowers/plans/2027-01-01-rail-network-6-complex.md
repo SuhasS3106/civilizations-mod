@@ -37,43 +37,43 @@
 
 **Files:** Flags, FlagRefusal, FlagPlanting, FlagPreviews, FlagItem, block, item, recipe, models and text.
 
-- [ ] Test planting on own, free and foreign land, near a settlement, without a town, and a restart.
-- [ ] Commit: `feat(complex): a military flag starts a military complex`
+- [x] Test planting on own, free and foreign land, near a settlement, without a town, and a restart.
+- [x] Commit: `feat(complex): a military flag starts a military complex`
 
 ### Task 3: People, food and pay
 
 **Files:** Complexes, StationTowns, Simulation, Recruitment, Production and ConstructionOrders.
 
-- [ ] Test workers from the parent, the limit of beds and jobs, food, pay, recruits and craft goods.
-- [ ] Commit: `feat(complex): the nearest town sends workers and food, and it pays`
+- [x] Test workers from the parent, the limit of beds and jobs, food, pay, recruits and craft goods.
+- [x] Commit: `feat(complex): the nearest town sends workers and food, and it pays`
 
 ### Task 4: Buildings
 
 **Files:** BuildingDefinition, its codec, five data files, CivServer, PlacementService, PlacementValidator and ConstructionPlanner.
 
-- [ ] Test the permitted buildings, steep ground and the path to the flag.
-- [ ] Commit: `feat(complex): military buildings on flat ground with their own path`
+- [x] Test the permitted buildings, steep ground and the path to the flag.
+- [x] Commit: `feat(complex): military buildings on flat ground with their own path`
 
 ### Task 5: The demand and the war
 
 **Files:** WarRecords, WarCodecs, Raids, LandTaken, WarReason, KingWar and PeaceCommands.
 
-- [ ] Test an old save, the demand, the limit, a refusal, a removal in time and the reason for war.
-- [ ] Commit: `feat(complex): a kingdom demands the removal of a base on its land`
+- [x] Test an old save, the demand, the limit, a refusal, a removal in time and the reason for war.
+- [x] Commit: `feat(complex): a kingdom demands the removal of a base on its land`
 
 ### Task 6: Capture, removal and enlargement
 
 **Files:** TownHallClock, Occupation, Complexes and FlagPlanting.
 
-- [ ] Test the clock at a flag, the vehicles that stay, the return of the land, and the 144 blocks.
-- [ ] Commit: `feat(complex): capture, remove and enlarge a complex`
+- [x] Test the clock at a flag, the vehicles that stay, the return of the land, and the 144 blocks.
+- [x] Commit: `feat(complex): capture, remove and enlarge a complex`
 
 ### Task 7: The realm screen
 
 **Files:** ViewPart, RealmViews, RealmPartCodec, RealmPayloads, RealmRequests, RealmSection and BuildSection.
 
-- [ ] Test the codec, the rights and the two requests.
-- [ ] Commit: `feat(complex): remove and enlarge a complex in the realm screen`
+- [x] Test the codec, the rights and the two requests.
+- [x] Commit: `feat(complex): remove and enlarge a complex in the realm screen`
 
 ### Task 8: Documents and the full check
 

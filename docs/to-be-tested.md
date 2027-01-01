@@ -2,6 +2,21 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Rail network, step 6: military complex (branch `rail-step-6`, 2027-01-01)
+
+- [ ] Craft a military flag and plant it on free land, far from each settlement. Expected: the flag stands, the land has the colour of your kingdom, and the place is in the realm screen. (`c91f0099`)
+- [ ] Look at the military flag in the world and in the hand. **Approve the model or say what to change.** (`c91f0099`)
+- [ ] Plant a military flag inside the building area of a settlement. Expected: a text gives the reason, and the flag stays in your hand. (`c91f0099`)
+- [ ] Place a camp in the complex. Expected: the nearest town pays, builders come, and a path goes from the camp to the flag. (`f167a6fd`)
+- [ ] Open the building list in the complex. Expected: it has no house and no town hall. (`f167a6fd`)
+- [ ] Try to place a building on a steep slope in the complex. Expected: a red text says that the ground is too steep. On a small slope, the builders make the ground flat. (`f167a6fd`)
+- [ ] Place a camp, a bunkhouse and a works, and wait for some days. Expected: workers and food come from the nearest town, and recruits come to the camp. (`120e70b3`)
+- [ ] Press Enlarge in the realm screen with less than three buildings, and again with three. Expected: a refusal, and then a radius of 144 blocks for 1,500 coins and 100 steel. (`09cb50f5`)
+- [ ] Put a vehicle in the complex. Press Remove two times. Expected: the flag and the land go away, the buildings stay, the people and the goods are in the town, and the vehicle is still yours. (`09cb50f5`)
+- [ ] Plant a military flag on the land of a kingdom with a computer king. Expected: a message demands the removal in 3 days. `/civ peace` shows the demand. Remove the complex in time. Expected: no war because of it. (`09cb50f5`)
+- [ ] Do the same again and let the 3 days end with a weak army. Expected: the king can start a war, and the message names the base as the reason. (`09cb50f5`)
+- [ ] In a war, hold the flag of an enemy complex for a full day. Expected: you get the complex, its buildings, its land and the empty vehicles in it. (`09cb50f5`)
+
 ## Rail network, step 4: outpost stations (branch `t3/rail-network-step-4-outpost-stations`, 2027-01-01)
 
 - [ ] Look at the loading platform and at the new rails of the lumber camp. **Approve the two models or say what to change.** (`4a338f03`)

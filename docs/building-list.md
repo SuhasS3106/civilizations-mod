@@ -99,7 +99,7 @@ The gunpowder factory and the gunsmith shop are used early, in steps 5c and 14. 
 ## Not on the list
 
 - These have files today: bunkhouse, gate, house, large field, lumber camp, mining camp, outpost, refinery, town hall, town square, train station, wall, wall corner, warehouse and wheat field.
-- The military complex has only a flag. The player places the camp, the airfield and the works in it.
+- The military complex has only a flag. The player places the military buildings, the works, the arsenal, the bunkhouse and the warehouse in it ([ADR 0132](adr/0132-the-military-complex.md)).
 - The messenger works in the town hall.
 - Vehicles, ships, aircraft and guns are models and not buildings. Agents make them, and the author approves them.
 - Minefields and barbed wire are blocks.

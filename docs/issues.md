@@ -1,5 +1,10 @@
 # Issues
 
+## Military complex (2027-01-01)
+
+- **The larger area of a complex can touch the area of a settlement.** `Complexes.enlarge` changes the radius from 112 to 144 blocks and does not compare it with other building areas. The nearest place gets a new building. Next step: refuse an enlargement that overlaps.
+- **The anger of a player kingdom stays after a removal.** `Removals` keeps no record for a kingdom with a player as its ruler. The anger about a base becomes smaller each day only.
+
 ## Rail crossing test (2027-01-01)
 
 - On `a1d810bf` and `31317992`, `routeCrossingMiddleOfExistingLineFails` expects FAILED and gets QUOTED on tick 5. The lines meet at 90 degrees. Step 3 permits a safe crossing. Check the height and the reservation of the crossing in the fixture before changing the test.

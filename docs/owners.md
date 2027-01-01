@@ -99,6 +99,14 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Does this settlement have this building? Which building has this number? How many citizens live in it? | `sim/Village` `hasBuilding`, `building`, `livingCitizens` | A filter on `buildings` or `citizens` |
 | Is this text in the chronicle already? Add it one time only. | `sim/Village` `logOnce` | `chronicle.contains` and then `log` |
 | How does a citizen move to a different settlement? | `sim/Citizens` `move` | `remove` and `add` on two lists |
+| How do idle citizens of a town go to an outpost or a complex? | `sim/Citizens` `moveIdle` | A loop over idle citizens that calls `move` |
+| How do all people and soldiers of a place move to a different place? | `sim/military/Relocation` `moveEverybody` | A change of `SoldierId` in one list |
+| Does this kind of place have civilians, pay, grow or have a flag? | `sim/VillageKind` `has`, and its centre | A comparison with `OUTPOST` or `COMPLEX` |
+| Is this place a military complex? Which town supplies it? Which goods can it use? How does it become larger, or go away? | `sim/kingdom/Complexes` `isComplex`, `home`, `gather`, `enlarge`, `remove` | A search for the nearest town |
+| Must a kingdom remove a complex? Does the other king still wait? | `sim/kingdom/war/Removals` | A look at `records.removals` |
+| How does a settlement go out of the world and out of its kingdom? | `sim/kingdom/Kingdoms` `removeVillage` | `state.villages.remove` |
+| Can this building stand in this kind of place? | `sim/construction/BuildingDefinition` `canStandIn` | A comparison with the category "military" |
+| Is the ground too steep for a building? | `sim/construction/PlacementValidator` `isTooSteep` | The highest block minus the lowest block |
 | Are we at war with the owner of this settlement? | `sim/military/Wars` `isAtWarWithOwner` | A private `isEnemy` |
 | Which stores can an army or a craft use here? | `sim/military/march/Supply` `stores` | A search through the links |
 | Can this settlement pay? Pay it. Give it back. | `sim/construction/Cost` `canPayAll`, `payAll`, `giveBackAll` | `withdraw` without a look at the balance |

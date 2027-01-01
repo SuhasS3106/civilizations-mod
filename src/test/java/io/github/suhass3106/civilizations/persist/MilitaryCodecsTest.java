@@ -209,6 +209,16 @@ class MilitaryCodecsTest {
 	}
 
 	@Test
+	void aSaveFromBeforeTheMilitaryComplexLoads() {
+		var records = full().military.records;
+		CompoundTag old = (CompoundTag) WarCodecs.RECORDS.encodeStart(NbtOps.INSTANCE, records).getOrThrow();
+		old.remove("removals");
+		var loaded = WarCodecs.RECORDS.parse(NbtOps.INSTANCE, old).getOrThrow();
+		assertEquals(records.demands, loaded.demands);
+		assertEquals(List.of(), loaded.removals);
+	}
+
+	@Test
 	void aMarchKeepsItsGoalAndTheLoadsThatArrived() {
 		var state = full();
 		var army = state.military.armies.getFirst();
