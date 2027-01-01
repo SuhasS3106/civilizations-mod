@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.Personality;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands;
 import java.util.Comparator;
 import java.util.List;
@@ -25,7 +26,8 @@ public enum WarReason {
 	ALLIANCE("alliance"),
 	SHORTAGE("shortage"),
 	LAND("land"),
-	WEAKNESS("weakness");
+	WEAKNESS("weakness"),
+	PASSAGE("passage");
 
 	public static final double LAND_DISTANCE = 1500;
 	public static final int REVENGE_AT = -20;
@@ -53,6 +55,9 @@ public enum WarReason {
 		}
 		if (attacksAnAlly(state, king, enemy)) {
 			return Optional.of(ALLIANCE);
+		}
+		if (RailDeals.gavePassageAgainst(state, king.id, enemy.id)) {
+			return Optional.of(PASSAGE);
 		}
 		if (Relations.state(king, enemy) == RelationState.TRADE) {
 			return Optional.empty();

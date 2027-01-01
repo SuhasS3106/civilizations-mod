@@ -11,12 +11,17 @@ import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Members;
 import io.github.suhass3106.civilizations.sim.kingdom.RelationState;
 import io.github.suhass3106.civilizations.sim.kingdom.Relations;
+import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.rail.RailDeal.Answer;
 import io.github.suhass3106.civilizations.sim.rail.RailDeal.Party;
+import io.github.suhass3106.civilizations.sim.rail.RailDeal.Passage;
 import io.github.suhass3106.civilizations.sim.rail.RailDeal.Stage;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.OrderResult;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Refused;
+import io.github.suhass3106.civilizations.sim.rail.train.Service;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +37,7 @@ public final class RailDeals {
 	public static final String CANNOT_PAY = "deal_cannot_pay";
 	public static final String HOSTILE = "deal_hostile";
 	public static final String CLOSED = "deal_closed";
+	public static final String PASSAGE = "deal_passage";
 	private static final int WHOLE = 100;
 
 	private RailDeals() {
@@ -329,9 +335,84 @@ public final class RailDeals {
 				deal.openStations.add(villageId);
 			} else {
 				deal.openStations.remove(villageId);
+				state.rail.trains.stream().filter(train -> train.troops.isEmpty())
+					.filter(train -> !mayStop(state, train.villageId, villageId))
+					.forEach(train -> dropStop(train, villageId));
 			}
 		});
 		return found.isPresent();
+	}
+
+	private static void dropStop(TrainState train, int villageId) {
+		if (!train.service.stops().contains(villageId)) {
+			return;
+		}
+		List<Integer> left = train.service.stops().stream().filter(stop -> stop != villageId).toList();
+		List<Integer> stops = left.isEmpty() ? List.of(train.villageId) : left;
+		train.service = new Service(stops, train.service.next() % stops.size());
+	}
+
+	public static boolean mayStop(CivWorldState state, int trainVillage, int stop) {
+		return trainVillage == stop || Kingdoms.of(state, trainVillage).filter(own -> own.villageIds.contains(stop)
+			|| state.rail.deals.stream().anyMatch(deal -> deal.stage == Stage.RUNNING && deal.party(own.id).isPresent()
+				&& deal.openStations.contains(stop))).isPresent();
+	}
+
+	public static boolean isPartnerLine(CivWorldState state, RailEdge edge, int villageId) {
+		return Kingdoms.of(state, villageId).filter(own -> state.rail.dealOn(edge.id)
+			.filter(deal -> deal.stage != Stage.PROPOSED && deal.party(own.id).isPresent()).isPresent()).isPresent();
+	}
+
+	public static boolean carriesSoldiers(CivWorldState state, RailEdge edge, int guestId) {
+		Optional<RailDeal> found = state.rail.dealOn(edge.id)
+			.filter(deal -> deal.stage == Stage.RUNNING && deal.soldiers && deal.party(guestId).isPresent());
+		if (found.isEmpty()) {
+			return false;
+		}
+		RailDeal deal = found.get();
+		List<War> wars = state.military.wars.stream()
+			.filter(war -> war.attackers.contains(guestId) || war.defenders.contains(guestId)).toList();
+		List<Answer> answers = new ArrayList<>();
+		for (War war : wars) {
+			for (Party host : deal.ends()) {
+				if (host.kingdomId() != guestId) {
+					answers.add(passage(state, deal, war.id, guestId, host.kingdomId()));
+				}
+			}
+		}
+		return answers.stream().allMatch(answer -> answer == Answer.ALLOWED);
+	}
+
+	private static Answer passage(CivWorldState state, RailDeal deal, int warId, int guestId, int hostId) {
+		Optional<Passage> known = deal.passages.stream()
+			.filter(asked -> asked.warId() == warId && asked.guestId() == guestId && asked.hostId() == hostId).findFirst();
+		if (known.isPresent()) {
+			return known.get().answer();
+		}
+		Optional<Kingdom> host = Kingdoms.byId(state, hostId);
+		Answer answer = host.filter(kingdom -> !kingdom.playerRuled())
+			.map(kingdom -> KingDeals.allowsPassage(kingdom, guestId) ? Answer.ALLOWED : Answer.REFUSED)
+			.orElse(Answer.ASKED);
+		deal.passages.add(new Passage(warId, guestId, hostId, answer));
+		if (answer == Answer.ASKED) {
+			host.ifPresent(kingdom -> Members.tell(state, kingdom, state.lastTick, PASSAGE,
+				List.of(lineName(state, deal))));
+		}
+		return answer;
+	}
+
+	public static boolean answerPassage(CivWorldState state, int dealId, int hostId, int warId, boolean allowed) {
+		Optional<RailDeal> found = state.rail.deal(dealId);
+		found.ifPresent(deal -> deal.passages.replaceAll(asked -> asked.warId() == warId && asked.hostId() == hostId
+			? new Passage(warId, asked.guestId(), hostId, allowed ? Answer.ALLOWED : Answer.REFUSED) : asked));
+		return found.isPresent();
+	}
+
+	public static boolean gavePassageAgainst(CivWorldState state, int kingId, int hostId) {
+		return state.rail.deals.stream().flatMap(deal -> deal.passages.stream())
+			.filter(given -> given.hostId() == hostId && given.answer() == Answer.ALLOWED)
+			.anyMatch(given -> state.military.wars.stream()
+				.anyMatch(war -> war.id == given.warId() && war.opposes(kingId, given.guestId())));
 	}
 
 	public static long cancel(CivWorldState state, RailEdge edge) {
@@ -510,12 +591,16 @@ public final class RailDeals {
 		}
 	}
 
+	private static String lineName(CivWorldState state, RailDeal deal) {
+		return state.rail.edge(deal.edgeId).map(edge -> RailOrders.lineName(state, edge)).orElse("?");
+	}
+
 	private static void tellAll(CivWorldState state, RailDeal deal, String event) {
 		tellOthers(state, deal, RailEdge.NONE, event);
 	}
 
 	private static void tellOthers(CivWorldState state, RailDeal deal, int author, String event) {
-		List<String> line = List.of(state.rail.edge(deal.edgeId).map(edge -> RailOrders.lineName(state, edge)).orElse("?"));
+		List<String> line = List.of(lineName(state, deal));
 		deal.parties.stream().filter(party -> party.kingdomId() != author)
 			.flatMap(party -> Kingdoms.byId(state, party.kingdomId()).stream())
 			.forEach(kingdom -> Members.tell(state, kingdom, state.lastTick, event, line));

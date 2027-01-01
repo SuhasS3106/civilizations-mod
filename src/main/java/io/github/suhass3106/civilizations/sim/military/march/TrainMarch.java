@@ -11,6 +11,8 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.march.March.Ride;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
@@ -40,9 +42,14 @@ public final class TrainMarch {
 
 	private static Optional<RailPaths.Path> path(CivWorldState state, Army army, int from, int to) {
 		return RailPaths.find(state.rail, from, to).filter(route -> !route.legs().isEmpty())
-			.filter(route -> route.villages(state.rail).stream().allMatch(id -> owns(state, army, id)))
 			.filter(route -> route.legs().stream().allMatch(leg ->
-				owns(state, army, state.rail.edge(leg.edgeId()).orElseThrow().ownerVillageId)));
+				mayRide(state, army, state.rail.edge(leg.edgeId()).orElseThrow())));
+	}
+
+	private static boolean mayRide(CivWorldState state, Army army, RailEdge line) {
+		return state.rail.dealOn(line.id).isPresent() ? RailDeals.carriesSoldiers(state, line, army.kingdomId)
+			: owns(state, army, line.ownerVillageId) && owns(state, army, state.rail.villageOf(line.fromNode))
+				&& owns(state, army, state.rail.villageOf(line.toNode));
 	}
 
 	public static Optional<March> planTroopTrain(CivWorldState state, Army army, Vec3d from, Vec3d goal,
@@ -57,7 +64,7 @@ public final class TrainMarch {
 				continue;
 			}
 			for (Village end : state.villages) {
-				if (end == start || !Stations.has(end, Stop.ARMY) || !owns(state, army, end.id)) {
+				if (end == start || !Stations.has(end, Stop.ARMY) || !RailDeals.mayStop(state, start.id, end.id)) {
 					continue;
 				}
 				var route = path(state, army, start.id, end.id);
@@ -190,7 +197,7 @@ public final class TrainMarch {
 			: TrainDispatch.chain(state.rail, train.route)
 				.map(chain -> Lookahead.gap(state.rail, train.route, chain, train.distance) <= train.distance)
 				.orElse(true);
-		if (!arrived && !blocked && owns(state, army, ride.to()) && owns(state, army, ride.from())) {
+		if (!arrived && !blocked && owns(state, army, ride.from()) && RailDeals.mayStop(state, ride.from(), ride.to())) {
 			return;
 		}
 		release(state, train, load, at);
