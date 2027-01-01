@@ -8,15 +8,44 @@ import io.github.suhass3106.civilizations.sim.rail.RailDeal;
 import io.github.suhass3106.civilizations.sim.rail.RailDeal.Party;
 import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.RailPaths;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 public final class KingDeals {
-	private static final int FAIR_SHARE = 50;
-	private static final int WHOLE = 100;
-
 	private KingDeals() {
+	}
+
+	static Optional<KingOrder> propose(CivWorldState state, Kingdom king, KingdomSettings settings) {
+		if (state.rail.deals.stream().anyMatch(deal -> deal.stage == RailDeal.Stage.PROPOSED
+				&& deal.party(king.id).isPresent())) {
+			return Optional.empty();
+		}
+		for (int id : king.villageIds) {
+			Optional<Village> mine = Villages.byId(state, id);
+			if (mine.isEmpty() || mine.get().treasury.balance() <= KingTrade.RESERVE
+					|| RailOrders.stationNodes(state, id).isEmpty()) {
+				continue;
+			}
+			for (Kingdom other : state.kingdoms) {
+				if (other.id == king.id || Relations.lower(king, other) < settings.proposalRelation()
+						|| Relations.state(king, other) == RelationState.HOSTILE || Wars.atWar(state, king.id, other.id)) {
+					continue;
+				}
+				for (int target : other.villageIds) {
+					if (!RailOrders.stationNodes(state, target).isEmpty()
+							&& Villages.byId(state, target).filter(town -> canTrade(mine.get(), town)).isPresent()
+							&& !RailPaths.reachable(state.rail, id, target)
+							&& (!RailOrders.hasDirectLine(state, id, target) || RailDeals.lineBetween(state, id, target).isPresent())) {
+						return Optional.of(new KingOrder.Propose(id, target));
+					}
+				}
+			}
+		}
+		return Optional.empty();
 	}
 
 	public static void answer(CivWorldState state, RailDeal deal, RailSettings settings) {
@@ -24,27 +53,30 @@ public final class KingDeals {
 		for (Party party : waiting) {
 			Optional<Kingdom> king = Kingdoms.byId(state, party.kingdomId()).filter(kingdom -> !kingdom.playerRuled());
 			if (king.isPresent() && state.rail.deals.contains(deal)) {
-				answer(state, deal, king.get(), settings);
+				KingOrders.reply(state, deal, king.get(), decide(state, deal, king.get(), settings), settings);
 			}
 		}
 	}
 
-	private static void answer(CivWorldState state, RailDeal deal, Kingdom king, RailSettings settings) {
+	static KingOrder.Reply decide(CivWorldState state, RailDeal deal, Kingdom king, RailSettings settings) {
 		Party party = deal.party(king.id).orElseThrow();
 		boolean isCrossed = !deal.ends().contains(party);
-		if (others(state, deal, king).anyMatch(other -> Relations.state(king, other) == RelationState.HOSTILE)) {
-			RailDeals.refuse(state, deal.id, king.id);
-		} else if (isCrossed && party.fee() == 0 && !isFriendlyToAll(state, deal, king)) {
-			RailDeals.askFee(state, deal.id, king.id, settings.deals().crossingFee());
-		} else if (!isCrossed && !canTrade(state, deal, party)) {
-			RailDeals.refuse(state, deal.id, king.id);
-		} else if (canPay(state, deal, party) && (isCrossed || party.share() <= FAIR_SHARE)) {
-			RailDeals.accept(state, deal.id, king.id, settings);
-		} else if (!isCrossed && highestShare(state, deal, party) > 0 && highestShare(state, deal, party) < party.share()) {
-			RailDeals.setShare(state, deal.id, king.id, king.id, highestShare(state, deal, party));
-		} else {
-			RailDeals.refuse(state, deal.id, king.id);
+		if (RailDeals.hasWar(state, deal) || RailDeals.hasHostility(state, deal)
+				|| !isCrossed && !canTrade(state, deal, party)) {
+			return new KingOrder.Refuse();
 		}
+		if (isCrossed && party.fee() == 0 && !isFriendlyToAll(state, deal, king)) {
+			return new KingOrder.CrossingFee(settings.deals().crossingFee());
+		}
+		long available = spare(state, party);
+		if (RailDeals.due(state, deal, king.id) <= available) {
+			return new KingOrder.Accept();
+		}
+		int highest = RailDeals.affordableShare(state, deal, party, available);
+		boolean impossible = deal.ends().stream().filter(end -> end.kingdomId() != king.id && end.agreed())
+			.anyMatch(end -> Kingdoms.byId(state, end.kingdomId()).filter(other -> !other.playerRuled()).isPresent()
+				&& spare(state, end) + available < RailDeals.total(state, deal));
+		return isCrossed || impossible ? new KingOrder.Refuse() : new KingOrder.Counter(highest);
 	}
 
 	public static boolean isFriendlyToAll(CivWorldState state, RailDeal deal, Kingdom king) {
@@ -61,20 +93,14 @@ public final class KingDeals {
 			.map(village -> Math.max(0, village.treasury.balance() - KingTrade.RESERVE)).orElse(0L);
 	}
 
-	private static boolean canPay(CivWorldState state, RailDeal deal, Party party) {
-		return RailDeals.due(state, deal, party.kingdomId()) <= spare(state, party);
-	}
-
-	private static int highestShare(CivWorldState state, RailDeal deal, Party party) {
-		long total = RailDeals.total(state, deal);
-		return total == 0 ? FAIR_SHARE : (int) Math.min(FAIR_SHARE, spare(state, party) * WHOLE / total);
+	private static boolean canTrade(Village mine, Village theirs) {
+		return KingTrade.canSupply(theirs, mine) || KingTrade.canSupply(mine, theirs);
 	}
 
 	private static boolean canTrade(CivWorldState state, RailDeal deal, Party own) {
 		Optional<Village> mine = Villages.byId(state, own.villageId());
 		Optional<Village> theirs = deal.ends().stream().filter(party -> party.kingdomId() != own.kingdomId())
 			.findFirst().flatMap(party -> Villages.byId(state, party.villageId()));
-		return mine.isPresent() && theirs.isPresent()
-			&& (KingTrade.canSupply(theirs.get(), mine.get()) || KingTrade.canSupply(mine.get(), theirs.get()));
+		return mine.isPresent() && theirs.isPresent() && canTrade(mine.get(), theirs.get());
 	}
 }

@@ -46,4 +46,22 @@ public sealed interface KingOrder {
 
 	record SurveyTracks(int edgeId) implements KingOrder {
 	}
+
+	record Propose(int from, int to) implements KingOrder {
+	}
+
+	sealed interface Reply extends KingOrder {
+	}
+
+	record Accept() implements Reply {
+	}
+
+	record Refuse() implements Reply {
+	}
+
+	record Counter(int percent) implements Reply {
+	}
+
+	record CrossingFee(long coins) implements Reply {
+	}
 }

@@ -77,7 +77,8 @@ final class KingRail {
 					|| line.status.isDead()) {
 				continue;
 			}
-			if (line.status == EdgeStatus.QUOTED && line.ownerVillageId == capital.id && line.ordered.isEmpty()) {
+			if (line.status == EdgeStatus.QUOTED && line.ownerVillageId == capital.id && line.ordered.isEmpty()
+					&& state.rail.dealOn(line.id).isEmpty()) {
 				offer = line;
 			} else if (line.status != EdgeStatus.ACTIVE || line.isUnderWork() || line.waitsForAClearPlace()
 					|| line.ordered.isPresent()) {
@@ -117,7 +118,8 @@ final class KingRail {
 			}
 		}
 		return Occupation.towns(state, king).stream().filter(town -> town.id != capital.id)
-			.flatMap(town -> connect(state, capital, town).stream()).findFirst();
+			.flatMap(town -> connect(state, capital, town).stream()).findFirst()
+			.or(() -> KingDeals.propose(state, king, settings));
 	}
 
 	private static Optional<KingOrder> connect(CivWorldState state, Village from, Village to) {

@@ -15,6 +15,8 @@ import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
+import io.github.suhass3106.civilizations.sim.rail.RailDeal;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
@@ -85,6 +87,11 @@ public final class KingOrders {
 					KingTrade.tradeGood(state, kingdom, v, purchase.good(), maxAmount, purchase.unitPrice());
 				}
 			});
+		} else if (order instanceof KingOrder.Propose offer) {
+			if (RailDeals.propose(state, offer.from(), offer.to(), false) instanceof RailOrders.Ordered line
+					&& state.rail.edge(line.edgeId()).filter(RailDeals::isReopening).isEmpty()) {
+				state.rail.surveys.add(line.edgeId());
+			}
 		} else if (order instanceof KingOrder.Survey survey) {
 			if (RailOrders.orderBetween(state, kingdom.capitalId, survey.from(), survey.to()) instanceof RailOrders.Ordered line) {
 				state.rail.surveys.add(line.edgeId());
@@ -102,6 +109,15 @@ public final class KingOrders {
 			}
 		} else if (order instanceof KingOrder.Research research) {
 			Research.start(state, topics, kingdom.id, research.topicId());
+		}
+	}
+
+	static void reply(CivWorldState state, RailDeal deal, Kingdom king, KingOrder.Reply reply, RailSettings settings) {
+		switch (reply) {
+			case KingOrder.Accept accepted -> RailDeals.accept(state, deal.id, king.id, settings);
+			case KingOrder.Refuse refused -> RailDeals.refuse(state, deal.id, king.id);
+			case KingOrder.CrossingFee fee -> RailDeals.askFee(state, deal.id, king.id, fee.coins());
+			case KingOrder.Counter counter -> RailDeals.setShare(state, deal.id, king.id, king.id, counter.percent());
 		}
 	}
 

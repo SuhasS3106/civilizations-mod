@@ -57,7 +57,7 @@ public final class RailDeals {
 		OrderResult laid = RailOrders.lay(state, ownVillage, nodes.get().from(), nodes.get().to());
 		if (laid instanceof Ordered ordered) {
 			RailDeal deal = new RailDeal(state.rail.newId(), ordered.edgeId());
-			deal.parties.add(new Party(own.get().id, ownVillage, WHOLE - WHOLE / 2, 0, 0, true));
+			deal.parties.add(new Party(own.get().id, ownVillage, WHOLE - WHOLE / 2, 0, 0, own.get().playerRuled()));
 			deal.parties.add(new Party(their.get().id, theirVillage, WHOLE / 2, 0, 0, false));
 			deal.soldiers = soldiers;
 			deal.proposedAt = state.lastTick;
@@ -66,7 +66,7 @@ public final class RailDeals {
 		return laid;
 	}
 
-	private static Optional<RailEdge> lineBetween(CivWorldState state, int first, int second) {
+	public static Optional<RailEdge> lineBetween(CivWorldState state, int first, int second) {
 		return state.rail.edges.stream().filter(edge -> {
 			int from = state.rail.villageOf(edge.fromNode);
 			int to = state.rail.villageOf(edge.toNode);
@@ -196,7 +196,20 @@ public final class RailDeals {
 	}
 
 	public static Optional<String> setShare(CivWorldState state, int dealId, int author, int target, int percent) {
-		return change(state, dealId, author, deal -> {
+		return change(state, dealId, author, deal -> split(deal, target, percent));
+	}
+
+	public static int affordableShare(CivWorldState state, RailDeal deal, Party party, long available) {
+		RailDeal offer = deal.copy();
+		for (int percent = party.share(); percent > 0; percent--) {
+			if (split(offer, party.kingdomId(), percent) && due(state, offer, party.kingdomId()) <= available) {
+				return percent;
+			}
+		}
+		return 0;
+	}
+
+	private static boolean split(RailDeal deal, int target, int percent) {
 			Optional<Party> changed = deal.party(target);
 			Optional<Party> other = deal.ends().stream().filter(party -> party.kingdomId() != target).findFirst();
 			if (changed.isEmpty() || other.isEmpty() || percent < 0 || percent > WHOLE) {
@@ -211,7 +224,6 @@ public final class RailDeals {
 			deal.replace(changed.get().withShare(percent));
 			deal.replace(other.get().withShare(rest));
 			return true;
-		});
 	}
 
 	public static Optional<String> setTracks(CivWorldState state, int dealId, int author, int tracks) {

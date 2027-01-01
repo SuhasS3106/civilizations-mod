@@ -77,11 +77,15 @@ public final class Relations {
 		return a.relationEvents.getOrDefault(otherId, Map.of()).values().stream().mapToInt(Integer::intValue).sum();
 	}
 
+	static int lower(Kingdom a, Kingdom b) {
+		return Math.min(a.relations.getOrDefault(b.id, 0), b.relations.getOrDefault(a.id, 0));
+	}
+
 	public static RelationState state(Kingdom a, Kingdom b) {
 		if (a.id == b.id) {
 			return RelationState.NEUTRAL;
 		}
-		int low = Math.min(a.relations.getOrDefault(b.id, 0), b.relations.getOrDefault(a.id, 0));
+		int low = lower(a, b);
 		if (low <= HOSTILE_AT) {
 			return RelationState.HOSTILE;
 		}
