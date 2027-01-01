@@ -20,6 +20,7 @@ public record Building(
 	public static final String LARGE_FIELD = "civilizations:large_field";
 	public static final String WAREHOUSE = "civilizations:warehouse";
 	public static final String TRAIN_STATION = "civilizations:train_station";
+	public static final String LOADING_PLATFORM = "civilizations:loading_platform";
 	public static final String TOWN_SQUARE = "civilizations:town_square";
 	public static final String ARMY_CAMP = "civilizations:army_camp";
 	public static final String STABLE = "civilizations:stable";

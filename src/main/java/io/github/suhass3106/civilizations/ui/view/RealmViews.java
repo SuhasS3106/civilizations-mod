@@ -158,6 +158,7 @@ public final class RealmViews {
 	private static ViewPart.BuildPart buildPart(Village village, Village funds, SimConfig config,
 			Collection<BuildingDefinition> definitions, Map<String, BuildingDefinition> byId) {
 		List<ViewPart.CatalogueEntry> catalogue = definitions.stream()
+			.filter(d -> !d.id().equals(Building.LOADING_PLATFORM))
 			.sorted(Comparator.comparing(BuildingDefinition::id))
 			.flatMap(d -> d.level(1).stream().map(level -> entry(village, funds, d, level)))
 			.toList();

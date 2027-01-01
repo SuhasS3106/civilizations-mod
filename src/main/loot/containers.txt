@@ -196,6 +196,16 @@ usual minecraft:bread 1 4 6
 chance 12
 rare minecraft:iron_pickaxe 1 1 1
 
+building loading_platform
+stacks 1 4
+usual minecraft:coal 2 10 10
+usual minecraft:oak_log 2 8 8
+usual minecraft:raw_iron 1 5 5
+usual minecraft:bread 1 4 5
+usual minecraft:rail 1 6 5
+chance 10
+rare minecraft:minecart 1 1 1
+
 building lumber_camp
 stacks 1 5
 usual minecraft:oak_log 2 10 14
