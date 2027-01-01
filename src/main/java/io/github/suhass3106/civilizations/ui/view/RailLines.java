@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
@@ -29,7 +30,8 @@ public final class RailLines {
 		Set<Integer> realm = realm(state, villageId);
 		Map<Integer, String> names = state.villages.stream().collect(Collectors.toMap(v -> v.id, v -> v.name));
 		List<ViewPart.LineRow> rows = state.rail.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ABANDONED && realm.contains(e.ownerVillageId))
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status != EdgeStatus.ABANDONED
+				&& (realm.contains(e.ownerVillageId) || RailDeals.isPartnerLine(state, e, villageId)))
 			.sorted(Comparator.comparingInt(e -> e.id))
 			.map(e -> row(state, e, names))
 			.toList();
@@ -51,7 +53,8 @@ public final class RailLines {
 
 	private static ViewPart.TrainRow train(CivWorldState state, TrainState train, Map<Integer, String> names) {
 		int from = train.route.isEmpty() ? state.rail.villageOf(train.atNode) : train.service.nextStop();
-		List<Integer> choices = realm(state, train.villageId).stream()
+		List<Integer> choices = state.villages.stream().map(village -> village.id)
+			.filter(village -> RailDeals.mayStop(state, train.villageId, village))
 			.filter(village -> RailPaths.reachable(state.rail, from, village)).sorted().toList();
 		Optional<String> noWayTo = Optional.of(train).filter(t -> RailTraffic.hasNoWay(state.rail, t))
 			.map(t -> names.getOrDefault(t.service.nextStop(), ""));

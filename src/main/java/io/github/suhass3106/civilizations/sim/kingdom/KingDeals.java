@@ -47,6 +47,10 @@ public final class KingDeals {
 		}
 	}
 
+	public static boolean allowsPassage(Kingdom host, int guestId) {
+		return host.relations.getOrDefault(guestId, 0) >= Relations.TRADE_AT;
+	}
+
 	public static boolean isFriendlyToAll(CivWorldState state, RailDeal deal, Kingdom king) {
 		return others(state, deal, king).allMatch(other -> king.relations.getOrDefault(other.id, 0) >= 0);
 	}

@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.Gate;
+import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths.Leg;
@@ -53,7 +54,9 @@ public final class TrainDispatch {
 			long locomotivePrice, long carPrice) {
 		RailNetwork network = state.rail;
 		Optional<RailEdge> found = network.edge(mainEdgeId)
-			.filter(e -> e.kind == EdgeKind.MAIN && e.open() && e.ownerVillageId == villageId);
+			.filter(e -> e.kind == EdgeKind.MAIN && e.open() && (e.ownerVillageId == villageId
+				|| RailDeals.isPartnerLine(state, e, villageId) && (network.villageOf(e.fromNode) == villageId
+					|| network.villageOf(e.toNode) == villageId)));
 		if (found.isEmpty()) {
 			return new Refused("The line is not finished or not owned by this village");
 		}
@@ -77,7 +80,9 @@ public final class TrainDispatch {
 				"The train is %.1f blocks long. The longest train that fits the platforms is %.1f blocks",
 				length, longest));
 		}
-		Optional<RailEdge> platform = RailRules.freePlatform(network, main.fromNode);
+		int start = network.villageOf(main.fromNode) != villageId && network.villageOf(main.toNode) == villageId
+			? main.toNode : main.fromNode;
+		Optional<RailEdge> platform = RailRules.freePlatform(network, start);
 		if (platform.isEmpty()) {
 			return new Refused("The station has no free platform");
 		}
@@ -92,7 +97,8 @@ public final class TrainDispatch {
 			}
 			buyer.get().treasury.withdrawUpTo(cost);
 		}
-		TrainState train = new TrainState(network.newId(), villageId, RailTraffic.service(network, main), main.fromNode, cars);
+		Service service = Service.from(network.villageOf(start), RailTraffic.service(network, main).stops());
+		TrainState train = new TrainState(network.newId(), villageId, service, start, cars);
 		train.platformEdgeId = platform.get().id;
 		train.turn = RailTraffic.nextTurn(network);
 		RailRules.hold(network, platform.get(), train.id);
