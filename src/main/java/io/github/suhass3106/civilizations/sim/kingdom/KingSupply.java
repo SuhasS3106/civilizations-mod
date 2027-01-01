@@ -28,13 +28,14 @@ public final class KingSupply {
 			}));
 	}
 
-	public static void payForTheWishOfTheKing(CivWorldState state, Village town, List<Cost> costs, SimConfig config) {
-		if (town.need == null || !town.need.fromTheKing) {
+	public static void payForTheWishOfTheKing(CivWorldState state, Village place, List<Cost> costs, SimConfig config) {
+		if (place.need == null || !place.need.fromTheKing) {
 			return;
 		}
-		Kingdoms.of(state, town.id).filter(kingdom -> !kingdom.playerRuled() && kingdom.capitalId != town.id)
-			.flatMap(kingdom -> Villages.byId(state, kingdom.capitalId))
-			.ifPresent(capital -> sendWhatIsMissing(capital, town, costs, config.growthReserve()));
+		Claims.payer(state, place).ifPresent(town ->
+			Kingdoms.of(state, town.id).filter(kingdom -> !kingdom.playerRuled() && kingdom.capitalId != town.id)
+				.flatMap(kingdom -> Villages.byId(state, kingdom.capitalId))
+				.ifPresent(capital -> sendWhatIsMissing(capital, town, costs, config.growthReserve())));
 	}
 
 	public static long wantsFromACamp(CivWorldState state, Village parent, String good) {

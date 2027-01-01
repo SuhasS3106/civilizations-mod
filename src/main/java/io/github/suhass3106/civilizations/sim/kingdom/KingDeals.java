@@ -72,11 +72,18 @@ public final class KingDeals {
 		if (RailDeals.due(state, deal, king.id) <= available) {
 			return new KingOrder.Accept();
 		}
-		int highest = RailDeals.affordableShare(state, deal, party, available);
-		boolean impossible = deal.ends().stream().filter(end -> end.kingdomId() != king.id && end.agreed())
+		if (isCrossed) {
+			return new KingOrder.Refuse();
+		}
+		Optional<RailDeal> possible = RailDeals.affordableOffer(state, deal, party, available);
+		if (possible.isEmpty()) {
+			return new KingOrder.Refuse();
+		}
+		RailDeal offer = possible.get();
+		boolean impossible = offer.ends().stream().filter(end -> end.kingdomId() != king.id && end.agreed())
 			.anyMatch(end -> Kingdoms.byId(state, end.kingdomId()).filter(other -> !other.playerRuled()).isPresent()
-				&& spare(state, end) + available < RailDeals.total(state, deal));
-		return isCrossed || impossible ? new KingOrder.Refuse() : new KingOrder.Counter(highest);
+				&& spare(state, end) < RailDeals.due(state, offer, end.kingdomId()));
+		return impossible ? new KingOrder.Refuse() : new KingOrder.Counter(offer.party(king.id).orElseThrow().share());
 	}
 
 	public static boolean isFriendlyToAll(CivWorldState state, RailDeal deal, Kingdom king) {

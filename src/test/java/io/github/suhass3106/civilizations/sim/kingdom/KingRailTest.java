@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.construction.CoinsCost;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
@@ -69,6 +70,14 @@ class KingRailTest {
 		DailyStep.run(post, town, SimConfig.defaults(), new NameGenerator(post.seed), 1);
 		assertEquals(Need.WANTED_BUILDING, post.need);
 		assertEquals(Building.TRAIN_STATION, post.wantedBuilding);
+	}
+
+	@Test
+	void theCapitalSendsTheMissingCoinsToTheParent() {
+		post.need = Need.WANTED_BUILDING;
+		KingSupply.payForTheWishOfTheKing(state, post, List.of(new CoinsCost(100)), SimConfig.defaults());
+		assertEquals(100 + SimConfig.defaults().growthReserve(), town.treasury.balance());
+		assertEquals(0, post.treasury.balance());
 	}
 
 	@Test

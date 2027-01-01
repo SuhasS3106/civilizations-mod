@@ -42,6 +42,19 @@ class KingDealsTest {
 	}
 
 	@Test
+	void twoKingsDoNotKeepSendingBackAnImpossibleSplit() {
+		scene.us.rulers.clear();
+		scene.them.rulers.clear();
+		scene.village(scene.own).stockpile.add(Goods.STEEL, 500);
+		RailDeal deal = scene.propose();
+		scene.route(deal, Set.of());
+		scene.village(scene.own).treasury.withdrawUpTo(DealScene.COINS - KingTrade.RESERVE - 1);
+		scene.village(scene.theirs).treasury.withdrawUpTo(DealScene.COINS - KingTrade.RESERVE - 1);
+		RailDeals.step(scene.state, DealScene.SETTINGS, 0);
+		assertTrue(scene.state.rail.deals.isEmpty());
+	}
+
+	@Test
 	void aKingOffersTheHighestPercentageHeCanPayEvenAboveHalf() {
 		scene.them.rulers.clear();
 		scene.village(scene.own).stockpile.add(Goods.STEEL, 500);

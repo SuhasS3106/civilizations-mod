@@ -199,14 +199,14 @@ public final class RailDeals {
 		return change(state, dealId, author, deal -> split(deal, target, percent));
 	}
 
-	public static int affordableShare(CivWorldState state, RailDeal deal, Party party, long available) {
+	public static Optional<RailDeal> affordableOffer(CivWorldState state, RailDeal deal, Party party, long available) {
 		RailDeal offer = deal.copy();
-		for (int percent = party.share(); percent > 0; percent--) {
+		for (int percent = party.share(); percent >= 0; percent--) {
 			if (split(offer, party.kingdomId(), percent) && due(state, offer, party.kingdomId()) <= available) {
-				return percent;
+				return Optional.of(offer);
 			}
 		}
-		return 0;
+		return Optional.empty();
 	}
 
 	private static boolean split(RailDeal deal, int target, int percent) {
