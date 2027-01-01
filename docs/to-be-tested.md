@@ -2,9 +2,9 @@
 
 Each item has steps, an expected result and the commit SHA.
 
-## Not played yet: the full rail network (branch `rail-step-6`, `886f2783`, 2027-01-01)
+## Not played yet: the full rail network (`main`, `886f2783`, 2027-01-01)
 
-On 2027-01-01, the user has not played a part of the rail network. Steps 6, 7 and 8 are together on the branch `rail-step-6`. The branch goes into `main` after these play checks.
+On 2027-01-01, the user has not played a part of the rail network. All steps are in `main`. The user decided to merge them before the play checks.
 
 - [ ] Do the checks of step 6, "military complex". Start with the model of the military flag, because it needs an approval.
 - [ ] Do the checks of step 7, "Rail network, part 7: shared railways".
