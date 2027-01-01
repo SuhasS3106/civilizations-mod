@@ -35,9 +35,13 @@ public final class DebugCraftGameTest {
 	private static final String TRAIN = "civilizations:armoured_train";
 	private static final String BUILD_TRAIN = "civ army build " + TRAIN;
 
-	private static void run(GameTestHelper h, ServerPlayer player, String command) throws CommandSyntaxException {
+	private static void run(GameTestHelper h, ServerPlayer player, String command) {
 		CommandSourceStack source = player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.GAMEMASTER);
-		h.getLevel().getServer().getCommands().getDispatcher().execute(command, source);
+		try {
+			h.getLevel().getServer().getCommands().getDispatcher().execute(command, source);
+		} catch (CommandSyntaxException exception) {
+			throw new IllegalStateException(exception);
+		}
 	}
 
 	private static ServerPlayer player(GameTestHelper h) {
@@ -62,7 +66,7 @@ public final class DebugCraftGameTest {
 	}
 
 	@GameTest
-	public void armouredTrainNeedsATrack(GameTestHelper h) throws CommandSyntaxException {
+	public void armouredTrainNeedsATrack(GameTestHelper h) {
 		ServerPlayer player = player(h);
 		CivServer civ = CivServer.get(h.getLevel().getServer());
 		run(h, player, "civ debug everything");
@@ -89,23 +93,27 @@ public final class DebugCraftGameTest {
 	@GameTest(maxTicks = 200)
 	public void debugVehiclesGivesEachVehicleOnce(GameTestHelper h) {
 		ServerPlayer player = player(h);
-		List<BlockPos> middle = Stream.of(-16, 0, 16).map(across -> player.blockPosition().offset(across, 0, 14)).toList();
-		middle.forEach(pos -> ForcedChunks.force(h.getLevel(), pos.getX() >> 4, pos.getZ() >> 4));
+		whenActive(h, Stream.of(-16, 0, 16).map(across -> player.blockPosition().offset(across, 0, 14)).toList(),
+			() -> assertLine(h, player));
+	}
+
+	private static void whenActive(GameTestHelper h, List<BlockPos> places, Runnable check) {
+		places.forEach(pos -> ForcedChunks.force(h.getLevel(), pos.getX() >> 4, pos.getZ() >> 4));
 		h.startSequence()
-			.thenWaitUntil(() -> h.assertTrue(middle.stream().allMatch(h.getLevel()::isPositionEntityTicking),
+			.thenWaitUntil(() -> h.assertTrue(places.stream().allMatch(h.getLevel()::isPositionEntityTicking),
 				"the chunks are not active"))
-			.thenExecute(() -> assertLine(h, player))
+			.thenExecute(check)
 			.thenSucceed();
+	}
+
+	private static List<BlockPos> inFrontOf(ServerPlayer player) {
+		return List.of(player.blockPosition(), player.blockPosition().south(16));
 	}
 
 	private static void assertLine(GameTestHelper h, ServerPlayer player) {
 		CivServer civ = CivServer.get(h.getLevel().getServer());
 		List<Craft> before = List.copyOf(civ.state().military.crafts);
-		try {
-			run(h, player, "civ debug vehicles");
-		} catch (CommandSyntaxException exception) {
-			throw new IllegalStateException(exception);
-		}
+		run(h, player, "civ debug vehicles");
 		List<Craft> made = civ.state().military.crafts.stream().filter(craft -> !before.contains(craft)).toList();
 		List<Craft> line = made.stream().filter(craft -> craft.homeShipId == null).toList();
 		boolean hasBodies = line.stream().anyMatch(craft -> civ.craftBodies().body(craft.id).isPresent());
@@ -120,21 +128,28 @@ public final class DebugCraftGameTest {
 		h.assertTrue(hasBodies, "no vehicle is in the world");
 	}
 
-	@GameTest
-	public void debugEverythingGivesAJetWithoutAKingdom(GameTestHelper h) throws CommandSyntaxException {
+	@GameTest(maxTicks = 200)
+	public void debugEverythingGivesAJetWithoutAKingdom(GameTestHelper h) {
 		ServerPlayer player = player(h);
+		whenActive(h, inFrontOf(player), () -> assertJetWithoutAKingdom(h, player));
+	}
+
+	private static void assertJetWithoutAKingdom(GameTestHelper h, ServerPlayer player) {
 		run(h, player, "civ debug everything");
 		run(h, player, BUILD_JET);
 		long jets = jetsNear(h, player);
 		run(h, player, "civ debug everything");
 		removeJets(h, player);
 		h.assertValueEqual(jets, 1L, "jets without a kingdom");
-		h.succeed();
 	}
 
-	@GameTest
-	public void debugEverythingGivesAJetTheRulerMayFly(GameTestHelper h) throws CommandSyntaxException {
+	@GameTest(maxTicks = 200)
+	public void debugEverythingGivesAJetTheRulerMayFly(GameTestHelper h) {
 		ServerPlayer player = player(h);
+		whenActive(h, inFrontOf(player), () -> assertRulerBoardsTheJet(h, player));
+	}
+
+	private static void assertRulerBoardsTheJet(GameTestHelper h, ServerPlayer player) {
 		CivServer civ = CivServer.get(h.getLevel().getServer());
 		Village village = new Village(VILLAGE, "Debug", Positions.toPos(h.absolutePos(new BlockPos(1, 1, 1))), 1L);
 		var kingdom = TestKingdoms.ruled(civ.state(), village, new PlayerRef(player.getUUID()));
@@ -151,6 +166,5 @@ public final class DebugCraftGameTest {
 		TestKingdoms.remove(civ.state(), village);
 		h.assertValueEqual(crafts.size(), 1, "craft records");
 		h.assertTrue(boards, "the ruler can sit in the jet");
-		h.succeed();
 	}
 }
