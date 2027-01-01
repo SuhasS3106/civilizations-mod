@@ -106,7 +106,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Must a kingdom remove a complex? Does the other king still wait? | `sim/kingdom/war/Removals` | A look at `records.removals` |
 | How does a settlement go out of the world and out of its kingdom? | `sim/kingdom/Kingdoms` `removeVillage` | `state.villages.remove` |
 | Can this building stand in this kind of place? | `sim/construction/BuildingDefinition` `canStandIn` | A comparison with the category "military" |
-| Is the ground too steep for a building? | `sim/construction/PlacementValidator` `isTooSteep` | The highest block minus the lowest block |
+| Is the ground too steep for a building? | `sim/placement/PlacementValidator` `isTooSteep` | The highest block minus the lowest block |
 | Are we at war with the owner of this settlement? | `sim/military/Wars` `isAtWarWithOwner` | A private `isEnemy` |
 | Which stores can an army or a craft use here? | `sim/military/march/Supply` `stores` | A search through the links |
 | Can this settlement pay? Pay it. Give it back. | `sim/construction/Cost` `canPayAll`, `payAll`, `giveBackAll` | `withdraw` without a look at the balance |
