@@ -37,6 +37,7 @@ public final class Trains {
 		List<TrainState> trains = state.rail.trains.stream().sorted(Comparator.comparingInt(t -> t.id)).toList();
 		for (long tick = fromTick + 1; tick <= toTick; tick++) {
 			for (TrainState train : trains) {
+				BorderWatch.watch(state, train, settings, tick);
 				step(state, train, config, settings, live);
 			}
 			depart(state, trains, settings, live);
@@ -78,7 +79,7 @@ public final class Trains {
 					train.phase = TrainPhase.ACCELERATING;
 				}
 			}
-			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
+			case ACCELERATING, CRUISING, BRAKING -> move(state, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
 					int moved = train.troops.isPresent() ? 0 : moveGoods(state, train, config, settings);
@@ -107,7 +108,8 @@ public final class Trains {
 			() -> TrainRecovery.recover(network, train));
 	}
 
-	private static void move(RailNetwork network, TrainState train, RailSettings settings, boolean live) {
+	private static void move(CivWorldState state, TrainState train, RailSettings settings, boolean live) {
+		RailNetwork network = state.rail;
 		Optional<RouteChain> known = TrainDispatch.chain(network, train.route);
 		if (known.isEmpty()) {
 			TrainRecovery.recover(network, train);
@@ -120,7 +122,7 @@ public final class Trains {
 		double reach = TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN;
 		TrainSections.take(network, train, chain, reach);
 		double limit = Math.min(TrainSections.signal(network, train, chain),
-			Lookahead.gap(network, train.route, chain, train.distance));
+			Math.min(Lookahead.gap(network, train.route, chain, train.distance), BorderWatch.limit(state, train, chain)));
 		TrainMotion.tick(train, new Way(TrainDispatch.stopDistance(network, train, chain),
 			limit, PassingSpeed.slowParts(network, train, chain)), settings, live);
 		TrainSections.release(network, train, chain, reach);

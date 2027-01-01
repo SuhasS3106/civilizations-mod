@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.military.Wars;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders.Ordered;
 import io.github.suhass3106.civilizations.sim.rail.plan.FitResult;
 import io.github.suhass3106.civilizations.sim.rail.plan.TrackWork;
@@ -83,6 +84,14 @@ public final class DealScene {
 		edge.builtDistance = edge.length();
 		RailDeals.step(state, SETTINGS, state.lastTick);
 		return edge;
+	}
+
+	public void war() {
+		Wars.declare(state, us, them, "test", state.lastTick);
+	}
+
+	public void step() {
+		RailDeals.step(state, SETTINGS, state.lastTick);
 	}
 
 	public RailDeal deal(RailEdge edge) {

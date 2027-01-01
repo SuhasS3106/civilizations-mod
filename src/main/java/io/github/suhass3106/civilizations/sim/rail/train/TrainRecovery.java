@@ -33,6 +33,15 @@ final class TrainRecovery {
 		}
 	}
 
+	static void turnBack(RailNetwork network, TrainState train) {
+		TrainDispatch.chain(network, train.route).ifPresent(chain -> {
+			int part = chain.partAt(train.distance);
+			if (isLine(network, train.route.get(part))) {
+				goBack(network, train, part, chain.startOf(part));
+			}
+		});
+	}
+
 	private static boolean stopsAtAnEarlierStation(RailNetwork network, TrainState train, List<DirectedEdge> known) {
 		for (int size = known.size(); size > 0; size--) {
 			boolean station = !isLine(network, known.get(size - 1))

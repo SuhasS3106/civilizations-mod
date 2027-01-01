@@ -274,8 +274,10 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn),
 		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace),
 		Codec.INT.optionalFieldOf("siding", TrainState.NONE).forGetter(t -> t.siding),
-		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops)
-	).apply(i, (t, turn, exitPlace, siding, troops) -> {
+		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops),
+		Codec.LONG.optionalFieldOf("homeBy", TrainState.NOT_EXPELLED).forGetter(t -> t.homeBy)
+	).apply(i, (t, turn, exitPlace, siding, troops, homeBy) -> {
+		t.homeBy = homeBy;
 		t.siding = siding;
 		t.troops = troops;
 		t.exitPlace = exitPlace;
