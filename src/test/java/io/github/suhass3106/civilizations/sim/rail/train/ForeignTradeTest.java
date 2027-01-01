@@ -1,6 +1,5 @@
 package io.github.suhass3106.civilizations.sim.rail.train;
 
-import static io.github.suhass3106.civilizations.sim.rail.DealScene.COINS;
 import static io.github.suhass3106.civilizations.sim.rail.DealScene.SETTINGS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,6 +27,8 @@ class ForeignTradeTest {
 
 	@Test
 	void goodsThatTheKingdomDoesNotNeedAreSoldAbroad() {
+		long seller = scene.coins(scene.own);
+		long buyer = scene.coins(scene.theirs);
 		long surplus = KingSupply.enough(home) + 20;
 		home.stockpile.add(Goods.WOOD, surplus);
 		long carried = TrainCargo.goodsToLoad(scene.state, home, train, SETTINGS).getOrDefault(Goods.WOOD, 0L);
@@ -38,8 +39,8 @@ class ForeignTradeTest {
 
 		long sold = abroad.stockpile.count(Goods.WOOD);
 		assertTrue(sold > 0);
-		assertEquals(COINS + sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.own));
-		assertEquals(COINS - sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.theirs));
+		assertEquals(seller + sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.own));
+		assertEquals(buyer - sold * KingTrade.marketPrice(Goods.WOOD), scene.coins(scene.theirs));
 	}
 
 	@Test
@@ -54,6 +55,7 @@ class ForeignTradeTest {
 
 	@Test
 	void aVisitorPaysTheFareAndComesHome() {
+		long before = scene.coins(scene.own);
 		TrainState coaches = new TrainState(99, scene.own, train.service, train.atNode,
 			java.util.List.of(CarKind.LOCOMOTIVE, CarKind.COACH));
 		Citizen idle = new Citizen(home.newId(), "Ash", false, false);
@@ -64,7 +66,7 @@ class ForeignTradeTest {
 		TrainPassengers.arrive(scene.state, abroad, coaches, SETTINGS);
 
 		assertEquals(1, scene.state.rail.visitors.size());
-		assertEquals(COINS + SETTINGS.deals().visitorFare(), scene.coins(scene.own));
+		assertEquals(before + SETTINGS.deals().visitorFare(), scene.coins(scene.own));
 
 		scene.state.rail.trains.add(coaches);
 		TrainPassengers.boardAt(scene.state, abroad, home, coaches, SETTINGS);
