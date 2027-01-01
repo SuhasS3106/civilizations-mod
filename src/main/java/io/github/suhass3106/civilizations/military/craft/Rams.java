@@ -7,6 +7,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.Ramming;
 import io.github.suhass3106.civilizations.sim.military.craft.Ramming.Mover;
 import io.github.suhass3106.civilizations.sim.military.craft.TrainHit;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
+import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
 import io.github.suhass3106.civilizations.train.TrainEntity;
@@ -51,6 +53,10 @@ final class Rams {
 				if (Ramming.touches(one, two) && body.startsToTouch(car)) {
 					double speed = Ramming.hitSpeed(one, two);
 					TrainHit.on(train, Ramming.lostShare(two.shape(), one.shape(), speed));
+					CivServer civ = CivServer.get(level.getServer());
+					RailMaintenance.hit(civ.state(), RailEdge.NONE, new Vec3d(car.getX(), car.getY(), car.getZ()),
+						RailMaintenance.GAP_RADIUS);
+					civ.markDirty();
 					CraftHits.ram(level, body, car, Ramming.lostShare(one.shape(), two.shape(), speed));
 				}
 			});

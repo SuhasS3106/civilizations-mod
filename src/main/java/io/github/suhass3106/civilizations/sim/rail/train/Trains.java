@@ -100,8 +100,10 @@ public final class Trains {
 		RouteChain chain = TrainDispatch.chain(network, train.route).orElseThrow();
 		double reach = TrainMotion.brakingDistance(train.velocity, settings) + SIGNAL_MARGIN;
 		TrainSections.take(network, train, chain, reach);
+		double limit = Math.min(TrainSections.signal(network, train, chain),
+			Lookahead.gap(network, train.route, chain, train.distance));
 		TrainMotion.tick(train, new Way(TrainDispatch.stopDistance(network, train, chain),
-			TrainSections.signal(network, train, chain), PassingSpeed.slowParts(network, train, chain)), settings, live);
+			limit, PassingSpeed.slowParts(network, train, chain)), settings, live);
 		TrainSections.release(network, train, chain, reach);
 		dropPassedParts(train, chain);
 	}

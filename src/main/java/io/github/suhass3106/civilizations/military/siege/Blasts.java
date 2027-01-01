@@ -21,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.military.siege.StructureHealth;
 import io.github.suhass3106.civilizations.sim.military.siege.StructureId;
 import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.Positions;
 import java.util.ArrayDeque;
@@ -153,6 +154,10 @@ public final class Blasts {
 
 	private static void hitTheGate(Request request, CivServer civ, int kingdomId) {
 		Vec3d place = new Vec3d(request.place().x, request.place().y, request.place().z);
+		if (request.level() == request.level().getServer().overworld() && request.blast().maxBlocks() > 0
+				&& RailMaintenance.hit(civ.state(), kingdomId, place, radius(request.blast()))) {
+			civ.markDirty();
+		}
 		Gates.enemyNear(civ.state(), kingdomId, place, request.blast().blockRadius() + GATE_MARGIN).ifPresent(gate -> {
 			Gates.damage(civ.state(), gate.id(), Bombardment.damage(request.blast()));
 			civ.markDirty();

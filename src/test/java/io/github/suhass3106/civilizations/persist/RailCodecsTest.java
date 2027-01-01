@@ -130,9 +130,11 @@ class RailCodecsTest {
 		edge.fromPlace = 2;
 		edge.toPlace = -2;
 		edge.places = List.of(-1, 0, 2);
+		edge.gaps.addAll(List.of(4.0, 13.0));
 		n.edges.add(edge);
 		RailEdge read = roundTrip(NbtOps.INSTANCE, n).edges.getFirst();
 		assertEquals(List.of(-1, 0, 2), read.places);
+		assertEquals(edge.gaps, read.gaps);
 		assertEquals(2, read.fromPlace);
 		assertEquals(-2, read.toPlace);
 		assertEquals(3, read.tracks);

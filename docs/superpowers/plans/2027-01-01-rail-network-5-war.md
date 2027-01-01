@@ -28,8 +28,8 @@
 
 **Files:** RailEdge, RailCodecs, RailMaintenance, Lookahead, TrainDispatch, Blasts and the collision and soldier rules.
 
-- [ ] Test hits on the bed and bridge, a miss, save and load, and a stop in both directions.
-- [ ] Commit: `feat(rail): break track and stop trains before gaps`
+- [x] Test hits on the bed and bridge, a miss, save and load, and a stop in both directions.
+- [x] Commit: `feat(rail): break track and stop trains before gaps`
 
 ### Task 2: Repairs
 

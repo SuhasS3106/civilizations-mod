@@ -106,7 +106,7 @@ public final class RailPaths {
 
 	private static Stream<Leg> legs(RailNetwork network, RailNode exit) {
 		return network.edges.stream()
-			.filter(line -> line.kind == EdgeKind.MAIN && line.status == EdgeStatus.ACTIVE)
+			.filter(line -> line.kind == EdgeKind.MAIN && line.status == EdgeStatus.ACTIVE && line.gaps.isEmpty())
 			.filter(line -> line.fromNode == exit.id() || line.toNode == exit.id())
 			.sorted(Comparator.comparingInt(line -> line.id))
 			.map(line -> new Leg(line.id, line.toNode == exit.id()));

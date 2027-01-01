@@ -139,8 +139,16 @@ public final class RailCodecs {
 		Codec.INT.optionalFieldOf("bridgeTracks", RailEdge.NARROWEST_BRIDGE).forGetter(LineQuote::bridgeTracks)
 	).apply(i, LineQuote::new));
 
-	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
+	private static final MapCodec<RailEdge> EDGE_WITH_DAMAGE = RecordCodecBuilder.mapCodec(i -> i.group(
 		EDGE_CORE.forGetter(e -> e),
+		Codec.DOUBLE.listOf().optionalFieldOf("gaps", List.of()).forGetter(e -> e.gaps)
+	).apply(i, (edge, gaps) -> {
+		edge.gaps.addAll(gaps);
+		return edge;
+	}));
+
+	public static final Codec<RailEdge> EDGE = RecordCodecBuilder.create(i -> i.group(
+		EDGE_WITH_DAMAGE.forGetter(e -> e),
 		BRIDGE_SPAN.listOf().optionalFieldOf("bridges", List.of()).forGetter(e -> e.bridges),
 		QUOTE.optionalFieldOf("quote").forGetter(e -> Optional.empty()),
 		QUOTE.listOf().optionalFieldOf("quotes", List.of()).forGetter(e -> e.quotes),

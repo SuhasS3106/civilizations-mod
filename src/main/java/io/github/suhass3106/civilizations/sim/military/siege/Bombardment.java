@@ -13,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.military.type.Blast;
 import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.WeaponType;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import java.util.Comparator;
 import java.util.Optional;
 
@@ -29,6 +30,7 @@ public final class Bombardment {
 
 	public static void daily(CivWorldState state, MilitaryCatalog catalog) {
 		for (Army army : state.military.armies) {
+			RailMaintenance.sabotage(state, army);
 			if (!army.garrison && Battles.battleOf(state, army.id).isEmpty()) {
 				besieged(state, army).ifPresent(town -> bombard(state, catalog, army, town));
 			}

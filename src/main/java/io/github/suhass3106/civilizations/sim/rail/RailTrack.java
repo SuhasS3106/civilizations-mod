@@ -4,7 +4,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-public record RailTrack(List<List<CubicBezier3D>> lines) {
+public record RailTrack(List<List<CubicBezier3D>> lines, List<Vec3d> gaps) {
+	public RailTrack(List<List<CubicBezier3D>> lines) {
+		this(lines, List.of());
+	}
+
 	public static final RailTrack NONE = new RailTrack(List.of());
 	private static final int SAMPLES = 16;
 	private static final int REFINEMENTS = 36;
@@ -21,7 +25,10 @@ public record RailTrack(List<List<CubicBezier3D>> lines) {
 	}
 
 	public static RailTrack of(RailNetwork network) {
-		return new RailTrack(network.openCurves().stream().map(curve -> curve.spline().segments()).toList());
+		var curves = network.openCurves();
+		return new RailTrack(curves.stream().map(curve -> curve.spline().segments()).toList(),
+			curves.stream().flatMap(curve -> curve.edge().gaps.stream()
+				.map(s -> curve.spline().sampleAt(curve.edge().distanceOn(curve.lane(), s)))).toList());
 	}
 
 	public Optional<Spot> nearest(Vec3d at, double reach) {
@@ -42,7 +49,9 @@ public record RailTrack(List<List<CubicBezier3D>> lines) {
 				.min(Comparator.comparingDouble(line -> away(line, turn == 0 ? ahead : chosen)))
 				.flatMap(line -> nearest(line, ahead, hop + TOUCH));
 			double progress = next.map(spot -> spot.place().subtract(here).length()).orElse(0.0);
-			if (progress < SMALLEST || next.get().place().subtract(here).dot(way) <= 0) {
+			if (progress < SMALLEST || next.get().place().subtract(here).dot(way) <= 0
+					|| gaps.stream().anyMatch(gap -> gap.subtract(next.get().place()).length() < RailMaintenance.GAP_RADIUS
+						&& gap.subtract(next.get().place()).length() < gap.subtract(here).length())) {
 				return new Walk(place, way, true);
 			}
 			way = next.get().way().dot(way) < 0 ? next.get().way().scale(-1) : next.get().way();
@@ -63,7 +72,7 @@ public record RailTrack(List<List<CubicBezier3D>> lines) {
 		return new Vec3d(way.x() * cos - way.z() * sin, way.y(), way.x() * sin + way.z() * cos);
 	}
 
-	private static Optional<Spot> nearest(List<CubicBezier3D> line, Vec3d at, double reach) {
+	static Optional<Spot> nearest(List<CubicBezier3D> line, Vec3d at, double reach) {
 		return line.stream().filter(segment -> isNear(segment, at, reach)).map(segment -> nearest(segment, at))
 			.filter(spot -> spot.distance() <= reach).min(Comparator.comparingDouble(Spot::distance));
 	}
