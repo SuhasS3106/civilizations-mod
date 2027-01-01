@@ -25,22 +25,22 @@ RailPaths finds routes. KingWar estimates the chance of success.
 
 **Files:** KingAi, KingOrder, KingOrders, KingRail and settings.
 
-- [ ] Test priorities, the reserve, current work and the interval.
+- [x] Test priorities, the reserve, current work and the interval.
 
 ### Task 2: Trains and tracks
 
 **Files:** KingRail, train statistics and settings.
 
-- [ ] Test goods, delays and many days of orders.
+- [x] Test goods, delays and many days of orders.
 
 ### Task 3: Bases
 
 **Files:** KingWar, KingOrders and Complexes.
 
-- [ ] Test the character of the king, strength and construction.
+- [x] Test the character of the king, strength and construction.
 
 ### Task 4: Deals
 
 **Files:** KingRail and RailDeals.
 
-- [ ] Test proposals, refusals, agreement and changes to shares.
+- [x] Test proposals, refusals, agreement and changes to shares.
