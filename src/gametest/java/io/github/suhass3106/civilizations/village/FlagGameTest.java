@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.village;
 
 import io.github.suhass3106.civilizations.block.CivBlocks;
 import io.github.suhass3106.civilizations.citizen.CitizenEntity;
+import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.FlagTownService;
 import io.github.suhass3106.civilizations.growth.GrowthService;
@@ -14,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -234,6 +236,31 @@ public final class FlagGameTest {
 		area.level.destroyBlock(area.spot, true);
 		context.succeedWhen(() -> context.assertTrue(
 			area.level.getBlockState(area.spot).is(CivBlocks.MILITARY_FLAG), "the military flag returns"));
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void aCampInAComplexGetsAPathToTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 17);
+		area.home(area.ref(), 12);
+		Village town = area.settlements().getFirst();
+		town.treasury.deposit(10_000);
+		town.stockpile.setCapacity(100_000);
+		town.stockpile.add(Goods.WOOD, 1_000);
+		town.stockpile.add(Goods.METAL, 1_000);
+		area.useMilitaryFlag();
+		Village complex = area.planted().getFirst();
+		BlockPos site = area.spot.offset(24, -1, 24);
+		context.succeedWhen(() -> {
+			if (complex.constructionQueue.isEmpty()) {
+				String problem = PlacementService.confirm(area.player, "civilizations:army_camp", 1, site, 0, false).left()
+					.orElse("");
+				context.assertTrue(problem.isEmpty(), problem);
+			}
+			context.assertValueEqual(complex.constructionQueue.size(), 1, "jobs in the complex");
+			context.assertTrue(town.treasury.balance() < 10_000, "the town pays");
+			context.assertTrue(PlacementService.evaluate(area.player, "civilizations:house", 1, site, 0, false).right()
+				.map(house -> house.village() == town).orElse(true), "a house belongs to the town");
+		});
 	}
 
 	@GameTest(setupTicks = 0)

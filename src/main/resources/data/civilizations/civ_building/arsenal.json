@@ -1,6 +1,7 @@
 {
   "id": "civilizations:arsenal",
   "category": "industry",
+  "serves_soldiers": true,
   "levels": [
     {
       "template": "civilizations:arsenal/level_1",

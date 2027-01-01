@@ -165,7 +165,7 @@ public final class RealmViews {
 		List<ViewPart.JobRow> jobs = village.constructionQueue.stream().map(RealmViews::jobRow).toList();
 		List<ViewPart.BuildingRow> buildings = village.buildings.stream()
 			.sorted(Comparator.comparingInt(Building::id))
-			.map(b -> buildingRow(village, b, byId.get(b.definitionId())))
+			.map(b -> buildingRow(village, funds, b, byId.get(b.definitionId())))
 			.toList();
 		ViewPart.GrowthRow growth = new ViewPart.GrowthRow(village.autoGrowth, Optional.ofNullable(village.need),
 			Optional.ofNullable(village.growthJobId), config.growthReserve());
@@ -184,18 +184,19 @@ public final class RealmViews {
 			JobStage.of(job), job.nextIndex(), job.items().size());
 	}
 
-	private static ViewPart.BuildingRow buildingRow(Village village, Building building, BuildingDefinition definition) {
+	private static ViewPart.BuildingRow buildingRow(Village village, Village funds, Building building,
+			BuildingDefinition definition) {
 		boolean busy = village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id());
 		Optional<LevelDefinition> nextLevel = definition == null
 			? Optional.empty()
 			: definition.level(building.level() + 1);
 		Optional<ViewPart.NextLevel> next = nextLevel.map(level ->
-			new ViewPart.NextLevel(costRows(village, level), requirements(village, level), affordable(village, level),
+			new ViewPart.NextLevel(costRows(funds, level), requirements(village, level), affordable(funds, level),
 				level.effects().workers()));
 		boolean upgradable = !busy
 			&& nextLevel.isPresent()
 			&& PlacementValidator.requirementsMet(village, nextLevel.get())
-			&& affordable(village, nextLevel.get());
+			&& affordable(funds, nextLevel.get());
 		Effects currentEffects = village.buildingEffects.get(building.id());
 		int staffRequired = currentEffects != null ? currentEffects.workers()
 			: definition == null ? 0 : definition.level(building.level()).map(l -> l.effects().workers()).orElse(0);

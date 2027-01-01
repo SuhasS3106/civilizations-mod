@@ -348,6 +348,7 @@
 	"civilizations.invalid.too_far": "Too far from the town. A waterside building can stand at most 200 blocks from the town centre",
 	"civilizations.invalid.no_path": "No path can go to the town: water, a cliff, a building or the land of another kingdom is in the way",
 	"civilizations.invalid.foreign_land": "This is the land of another kingdom",
+	"civilizations.invalid.too_steep": "The ground is too steep to make flat",
 	"civilizations.placement.blocker": "In the way: %s #%s at x %s, z %s",
 	"civilizations.placement.blocker_site": "In the way: construction site of %s #%s at x %s, z %s. It is not built yet",
 	"civilizations.command.overlay_on": "village overlay on",

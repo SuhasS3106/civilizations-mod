@@ -4,7 +4,7 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
-import io.github.suhass3106.civilizations.sim.Job;
+import io.github.suhass3106.civilizations.sim.DailyStep;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
@@ -82,13 +82,7 @@ public final class StationTowns {
 		if (parent.isEmpty() || parent.get() == outpost) {
 			return;
 		}
-		long beds = Math.max(0, freeBeds(outpost));
-		parent.get().citizens.stream()
-			.filter(c -> c.livingAdult() && c.job == Job.IDLE)
-			.sorted(Comparator.comparingInt(c -> c.id))
-			.limit(Math.min(MOVE_IN_PER_DAY, beds))
-			.toList()
-			.forEach(c -> Citizens.move(c, parent.get(), outpost));
+		Citizens.moveIdle(parent.get(), outpost, Math.min(MOVE_IN_PER_DAY, DailyStep.freeBeds(outpost)));
 	}
 
 	private static void leaveToParent(CivWorldState state, Village outpost) {
@@ -135,10 +129,5 @@ public final class StationTowns {
 		return state.villages.stream()
 			.filter(v -> v.kind == VillageKind.SETTLEMENT)
 			.allMatch(v -> v.centre.horizontalDistance(outpost.centre) >= HAMLET_DISTANCE);
-	}
-
-	private static long freeBeds(Village outpost) {
-		long beds = outpost.buildings.stream().mapToLong(Building::beds).sum();
-		return beds - outpost.livingCitizens();
 	}
 }

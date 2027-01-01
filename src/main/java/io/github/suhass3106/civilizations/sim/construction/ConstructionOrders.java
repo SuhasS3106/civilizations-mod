@@ -76,7 +76,7 @@ public final class ConstructionOrders {
 		if (overlapped.stream().anyMatch(b -> RailRules.stationBusy(rail, village.id, b.id()))) {
 			problems.add(Invalid.STATION_BUSY);
 		}
-		if (!problems.contains(Invalid.CANNOT_AFFORD) && !canAffordAfterDemolition(village, funds, levelDefinition, overlapped, config)) {
+		if (!problems.contains(Invalid.CANNOT_AFFORD) && !canAffordAfterDemolition(funds, levelDefinition, overlapped, config)) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		if (!problems.isEmpty()) {
@@ -85,7 +85,7 @@ public final class ConstructionOrders {
 
 		List<Integer> jobIds = new ArrayList<>();
 		for (Building b : overlapped) {
-			jobIds.add(queueDemolition(village, b, blocksOf.apply(b), config));
+			jobIds.add(queueDemolition(village, funds, b, blocksOf.apply(b), config));
 		}
 		payLevel(funds, levelDefinition);
 		jobIds.add(queueNew(village, definition, level, site, origin, rotation, network,
@@ -140,7 +140,7 @@ public final class ConstructionOrders {
 		Pos targetOrigin = building.definitionId().equals(Building.TOWN_SQUARE)
 			? shiftedOrigin(building.origin(), from.footprint(), to.footprint())
 			: building.origin();
-		return upgrade(village, building, definition, from, to, targetOrigin, terrain, network, allVillages, rail);
+		return upgrade(village, village, building, definition, from, to, targetOrigin, terrain, network, allVillages, rail);
 	}
 
 	public static Pos upgradeOrigin(Building building, Template from, Template to) {
@@ -149,8 +149,8 @@ public final class ConstructionOrders {
 			: building.origin().offset(from.entrance().x() - to.entrance().x(), 0, from.entrance().z() - to.entrance().z());
 	}
 
-	public static Result upgrade(Village village, Building building, BuildingDefinition definition, PlacedTemplate from,
-			PlacedTemplate to, Pos targetOrigin, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
+	public static Result upgrade(Village village, Village funds, Building building, BuildingDefinition definition,
+			PlacedTemplate from, PlacedTemplate to, Pos targetOrigin, TerrainView terrain, Set<Pos> network, Collection<Village> allVillages,
 			RailNetwork rail) {
 		if (building.level() >= definition.levels().size()) {
 			return new Rejected(List.of(Invalid.NOT_UPGRADABLE));
@@ -159,13 +159,13 @@ public final class ConstructionOrders {
 		if (RailRules.stationBusy(rail, village.id, building.id())) {
 			problems.add(Invalid.STATION_BUSY);
 		}
-		problems.addAll(PlacementValidator.validateUpgrade(village, building, definition, to.footprint(),
+		problems.addAll(PlacementValidator.validateUpgrade(village, funds, building, definition, to.footprint(),
 			to.entrance(), network, allVillages));
 		if (!problems.isEmpty()) {
 			return new Rejected(problems);
 		}
 		LevelDefinition next = definition.levels().get(building.level());
-		payLevel(village, next);
+		payLevel(funds, next);
 
 		List<WorkItem> items = ConstructionPlanner.planUpgrade(from.blocks(), to.blocks(), to.footprint(),
 			from.footprint(), definition.buffer(), targetOrigin.y(), network,
@@ -182,6 +182,11 @@ public final class ConstructionOrders {
 
 	public static Result demolish(Village village, Building building, StandingBlocks blocks, SimConfig config,
 			RailNetwork rail) {
+		return demolish(village, village, building, blocks, config, rail);
+	}
+
+	public static Result demolish(Village village, Village funds, Building building, StandingBlocks blocks,
+			SimConfig config, RailNetwork rail) {
 		List<Invalid> problems = new ArrayList<>();
 		if (RailRules.stationBusy(rail, village.id, building.id())) {
 			problems.add(Invalid.STATION_BUSY);
@@ -189,17 +194,18 @@ public final class ConstructionOrders {
 		if (village.constructionQueue.stream().anyMatch(j -> j.target.id() == building.id())) {
 			problems.add(Invalid.BUSY);
 		}
-		if (village.treasury.balance() < config.demolitionCoins()) {
+		if (funds.treasury.balance() < config.demolitionCoins()) {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		if (!problems.isEmpty()) {
 			return new Rejected(problems);
 		}
-		return new Ordered(List.of(queueDemolition(village, building, blocks, config)));
+		return new Ordered(List.of(queueDemolition(village, funds, building, blocks, config)));
 	}
 
-	private static int queueDemolition(Village village, Building building, StandingBlocks blocks, SimConfig config) {
-		village.treasury.withdraw(config.demolitionCoins());
+	private static int queueDemolition(Village village, Village funds, Building building, StandingBlocks blocks,
+			SimConfig config) {
+		funds.treasury.withdraw(config.demolitionCoins());
 		village.approval.set(village.approval.value() - config.demolitionApprovalDrop());
 		village.approval.addEvent("demolition", config.demolitionApprovalEvent(), config);
 		ConstructionJob job = new ConstructionJob(village.newId(), ConstructionJob.Type.DEMOLISH, building, Effects.NONE,
@@ -224,15 +230,14 @@ public final class ConstructionOrders {
 		}
 	}
 
-	private static boolean canAffordAfterDemolition(Village village, Village funds, LevelDefinition level,
-			List<Building> overlapped, SimConfig config) {
+	private static boolean canAffordAfterDemolition(Village funds, LevelDefinition level, List<Building> overlapped,
+			SimConfig config) {
 		if (overlapped.isEmpty()) {
 			return true;
 		}
-		Village probe = village.copy();
-		Village fundsProbe = funds == village ? probe : funds.copy();
+		Village probe = funds.copy();
 		return probe.treasury.withdraw(config.demolitionCoins() * overlapped.size())
-			&& Cost.canPayAll(level.cost(), fundsProbe);
+			&& Cost.canPayAll(level.cost(), probe);
 	}
 
 	private static Set<Pos> otherFootprints(Village village, List<Building> excluded) {

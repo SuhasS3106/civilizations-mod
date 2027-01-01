@@ -1,6 +1,7 @@
 {
   "id": "civilizations:warehouse",
   "category": "storage",
+  "serves_soldiers": true,
   "levels": [
     {
       "template": "civilizations:warehouse/level_1",

@@ -10,6 +10,7 @@ import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.economy.Power;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Sieges;
 import io.github.suhass3106.civilizations.sim.military.Army;
@@ -86,7 +87,7 @@ public final class Posts {
 
 	private static Optional<Craft> buy(CivWorldState state, Kingdom owner, Village village, Building building,
 			UnitType type) {
-		if (!CraftHome.has(village, type.cost().goods())) {
+		if (!Complexes.gather(state, village, type.cost().goods(), 1)) {
 			return Optional.empty();
 		}
 		CraftHome.take(village, type.cost().goods());

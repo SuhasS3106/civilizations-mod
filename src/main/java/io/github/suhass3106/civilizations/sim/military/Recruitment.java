@@ -5,10 +5,12 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.military.air.AirDrop;
@@ -66,7 +68,8 @@ public final class Recruitment {
 		if (unit.isEmpty() || count < 1) {
 			return new Refused(UNKNOWN_UNIT);
 		}
-		List<Citizen> able = able(village.get());
+		Village home = Complexes.home(state, village.get());
+		List<Citizen> able = able(home);
 		int trainedHere = trainedIn(state, catalog, village.get(), unit.get().cost().madeIn());
 		Optional<String> refusal = refusal(state, topics, kingdom.get(), village.get(), unit.get(), count, able.size(),
 			trainedHere);
@@ -75,7 +78,8 @@ public final class Recruitment {
 		}
 		equipment(unit.get()).forEach((good, amount) ->
 			village.get().stockpile.remove(good, (long) amount * count));
-		List<Citizen> recruits = able.subList(0, count);
+		List<Citizen> recruits = able.subList(0, count).stream()
+			.map(citizen -> home == village.get() ? citizen : Citizens.move(citizen, home, village.get())).toList();
 		recruits.forEach(Recruitment::leaveTheJob);
 		int days = Math.max(1, (int) Math.round(TRAINING_DAYS / MilitaryDistrict.trainingBonus(village.get())));
 		Training training = new Training(state.military.newId(), villageId, unitId,
@@ -105,9 +109,7 @@ public final class Recruitment {
 		if (able < count) {
 			return Optional.of(NO_PEOPLE);
 		}
-		boolean paid = equipment(unit).entrySet().stream()
-			.allMatch(e -> village.stockpile.count(e.getKey()) >= (long) e.getValue() * count);
-		return paid ? Optional.empty() : Optional.of(NO_GOODS);
+		return Complexes.gather(state, village, equipment(unit), count) ? Optional.empty() : Optional.of(NO_GOODS);
 	}
 
 	public static Map<String, Integer> equipment(UnitType unit) {

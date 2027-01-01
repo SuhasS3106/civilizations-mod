@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders.Re
 import io.github.suhass3106.civilizations.sim.placement.PathGround.Column;
 import io.github.suhass3106.civilizations.sim.placement.PathPlan;
 import io.github.suhass3106.civilizations.sim.placement.PathPlanner;
+import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator.Invalid;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import java.util.HashMap;
@@ -33,7 +34,7 @@ class FarDockOrdersTest {
 	private static final List<LevelDefinition> LEVELS = List.of(new LevelDefinition("civilizations:dock/level_1",
 		List.of(new CoinsCost(30)), List.of(), new Effects(0, 4, 0, 0, false, 0)));
 	private static final BuildingDefinition DOCK = new BuildingDefinition("civilizations:dock", "military", LEVELS, 0,
-		Optional.of(new BuildingDefinition.Waterside(3, 3, 200)));
+		Optional.of(new BuildingDefinition.Waterside(3, 3, 200)), false);
 	private static final BuildingDefinition HOUSE = new BuildingDefinition(Building.HOUSE, "housing", LEVELS, 0);
 
 	private final FlatTerrain terrain = new FlatTerrain(Y);
@@ -155,6 +156,15 @@ class FarDockOrdersTest {
 		assertEquals(Optional.of(town), Villages.containing(state, new Pos(90, Y, 3)));
 		assertTrue(Villages.containing(state, new Pos(90, Y, 40)).isEmpty());
 		assertTrue(Villages.containing(state, new Pos(250, Y, 0)).isEmpty());
+	}
+
+	@Test
+	void groundIsTooSteepWhenItsHeightDifferenceIsLarge() {
+		Set<Pos> site = Set.of(new Pos(0, Y, 0), new Pos(1, Y, 0));
+		terrain.setSurface(1, 0, Y + 10);
+		assertFalse(PlacementValidator.isTooSteep(site, terrain, 10));
+		terrain.setSurface(1, 0, Y + 11);
+		assertTrue(PlacementValidator.isTooSteep(site, terrain, 10));
 	}
 
 	@Test

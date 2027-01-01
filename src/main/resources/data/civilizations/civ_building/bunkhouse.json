@@ -1,6 +1,7 @@
 {
   "id": "civilizations:bunkhouse",
   "category": "housing",
+  "serves_soldiers": true,
   "levels": [
     {
       "template": "civilizations:bunkhouse/level_1",

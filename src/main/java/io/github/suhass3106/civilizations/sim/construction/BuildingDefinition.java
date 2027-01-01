@@ -2,16 +2,18 @@ package io.github.suhass3106.civilizations.sim.construction;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.rail.Stations;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 public record BuildingDefinition(String id, String category, List<LevelDefinition> levels, int buffer,
-		Optional<Waterside> waterside) {
+		Optional<Waterside> waterside, boolean servesSoldiers) {
 	public static final String CAMP = "camp";
 	public static final double WORKS_STRENGTH = 1.5;
-	private static final Set<String> STRONGER = Set.of(CAMP, "industry", "transport", "military");
+	private static final String MILITARY = "military";
+	private static final Set<String> STRONGER = Set.of(CAMP, "industry", "transport", MILITARY);
 
 	public record Waterside(int waterLine, int depth, int reach) {
 	}
@@ -21,7 +23,11 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 	}
 
 	public BuildingDefinition(String id, String category, List<LevelDefinition> levels, int buffer) {
-		this(id, category, levels, buffer, Optional.empty());
+		this(id, category, levels, buffer, Optional.empty(), false);
+	}
+
+	public boolean canStandIn(VillageKind kind) {
+		return kind != VillageKind.COMPLEX || servesSoldiers || category.equals(MILITARY);
 	}
 
 	public int reach(Village village) {
@@ -47,7 +53,7 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 
 	public BuildingDefinition withTopics(Set<String> finished) {
 		return new BuildingDefinition(id, category, levels.stream().map(level -> level.withTopics(finished)).toList(), buffer,
-			waterside);
+			waterside, servesSoldiers);
 	}
 
 	public Optional<LevelDefinition> level(int number) {
