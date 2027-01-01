@@ -19,6 +19,7 @@ public final class WarRecords {
 	public final Map<Integer, Holding> holdings = new TreeMap<>();
 
 	public final List<Demand> demands = new ArrayList<>();
+	public final List<Removal> removals = new ArrayList<>();
 	public final List<Raid> raids = new ArrayList<>();
 	public final List<RaidCount> raidCounts = new ArrayList<>();
 
@@ -90,6 +91,9 @@ public final class WarRecords {
 	public record Demand(int from, int to, String good, long amount, long lastDay) {
 	}
 
+	public record Removal(int from, int to, int villageId, long lastDay) {
+	}
+
 	public record Raid(int armyId, int from, int to, int villageId, String good, long loot, boolean goesHome) {
 	}
 
@@ -132,6 +136,7 @@ public final class WarRecords {
 		r.offers.addAll(offers);
 		r.holdings.putAll(holdings);
 		r.demands.addAll(demands);
+		r.removals.addAll(removals);
 		r.raids.addAll(raids);
 		r.raidCounts.addAll(raidCounts);
 		r.prisoners.addAll(prisoners);
@@ -159,6 +164,7 @@ public final class WarRecords {
 			&& offers.equals(r.offers)
 			&& holdings.equals(r.holdings)
 			&& demands.equals(r.demands)
+			&& removals.equals(r.removals)
 			&& raids.equals(r.raids)
 			&& raidCounts.equals(r.raidCounts)
 			&& prisoners.equals(r.prisoners)
@@ -178,7 +184,7 @@ public final class WarRecords {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, raids, raidCounts,
+		return Objects.hash(clocks, truces, tributes, offers, holdings, demands, removals, raids, raidCounts,
 			prisoners, weaponLimits, moods, sieges, captureDays, craftOrders, siegeDamage, upgrades,
 			minefields, wrecks, stalemates, votes, savedReports);
 	}

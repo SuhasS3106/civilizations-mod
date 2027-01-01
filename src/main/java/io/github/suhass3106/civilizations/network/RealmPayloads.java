@@ -173,6 +173,26 @@ public final class RealmPayloads {
 		}
 	}
 
+	public enum ComplexChange {
+		ENLARGE,
+		REMOVE
+	}
+
+	public record ChangeComplex(int villageId, ComplexChange change) implements CustomPacketPayload {
+		public static final Type<ChangeComplex> TYPE = CivPayloads.typeOf("change_complex");
+		public static final StreamCodec<RegistryFriendlyByteBuf, ChangeComplex> CODEC = StreamCodec.of(
+			(buf, p) -> {
+				buf.writeVarInt(p.villageId());
+				buf.writeEnum(p.change());
+			},
+			buf -> new ChangeComplex(buf.readVarInt(), buf.readEnum(ComplexChange.class)));
+
+		@Override
+		public Type<ChangeComplex> type() {
+			return TYPE;
+		}
+	}
+
 	public record BuildRequest(String definitionId) implements CustomPacketPayload {
 		public static final Type<BuildRequest> TYPE = CivPayloads.typeOf("build_request");
 		public static final StreamCodec<RegistryFriendlyByteBuf, BuildRequest> CODEC = StreamCodec.of(
@@ -603,6 +623,7 @@ public final class RealmPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(SetJobOverride.TYPE, SetJobOverride.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetTaxRate.TYPE, SetTaxRate.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetAutoGrowth.TYPE, SetAutoGrowth.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ChangeComplex.TYPE, ChangeComplex.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(BuildRequest.TYPE, BuildRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(UpgradeRequest.TYPE, UpgradeRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DemolishRequest.TYPE, DemolishRequest.CODEC);

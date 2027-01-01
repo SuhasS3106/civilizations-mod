@@ -20,7 +20,7 @@ public final class TrainState {
 	public static final int NONE = -1;
 
 	public final int id;
-	public final int villageId;
+	public int villageId;
 	public Service service;
 	public int atNode;
 	public List<DirectedEdge> route = new ArrayList<>();

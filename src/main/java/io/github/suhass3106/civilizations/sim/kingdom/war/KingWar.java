@@ -151,6 +151,7 @@ public final class KingWar {
 		Vec3d home = place(capital.get());
 		state.kingdoms.stream()
 			.filter(enemy -> enemy.id != king.id && mayBeAttacked(state, players, king, enemy, day))
+			.filter(enemy -> !Removals.isWaiting(state, king.id, enemy.id, day))
 			.filter(enemy -> nearestTown(state, enemy, home).isPresent())
 			.sorted(Comparator.comparingInt(enemy -> enemy.id))
 			.forEach(enemy -> {

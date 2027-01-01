@@ -16,6 +16,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Mood;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Prisoner;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Raid;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.RaidCount;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Removal;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Siege;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Tribute;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Truce;
@@ -80,6 +81,13 @@ final class WarCodecs {
 		Codec.LONG.fieldOf("amount").forGetter(Demand::amount),
 		Codec.LONG.fieldOf("last_day").forGetter(Demand::lastDay)
 	).apply(i, Demand::new));
+
+	private static final Codec<Removal> REMOVAL = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("from").forGetter(Removal::from),
+		Codec.INT.fieldOf("to").forGetter(Removal::to),
+		Codec.INT.fieldOf("village").forGetter(Removal::villageId),
+		Codec.LONG.fieldOf("last_day").forGetter(Removal::lastDay)
+	).apply(i, Removal::new));
 
 	private static final Codec<Raid> RAID = RecordCodecBuilder.create(i -> i.group(
 		Codec.INT.fieldOf("army").forGetter(Raid::armyId),
@@ -199,7 +207,9 @@ final class WarCodecs {
 		TRIBUTE.listOf().optionalFieldOf("tributes", List.of()).forGetter(r -> r.tributes),
 		OFFER.listOf().optionalFieldOf("offers", List.of()).forGetter(r -> r.offers),
 		HOLDING.listOf().optionalFieldOf("holdings", List.of()).forGetter(r -> List.copyOf(r.holdings.values())),
-		DEMAND.listOf().optionalFieldOf("demands", List.of()).forGetter(r -> r.demands),
+		Codec.mapPair(
+			DEMAND.listOf().optionalFieldOf("demands", List.of()),
+			REMOVAL.listOf().optionalFieldOf("removals", List.of())).forGetter(r -> Pair.of(r.demands, r.removals)),
 		RAID.listOf().optionalFieldOf("raids", List.of()).forGetter(r -> r.raids),
 		RAID_COUNT.listOf().optionalFieldOf("raid_counts", List.of()).forGetter(r -> r.raidCounts),
 		PRISONER.listOf().optionalFieldOf("prisoners", List.of()).forGetter(r -> r.prisoners),
@@ -230,7 +240,8 @@ final class WarCodecs {
 		records.tributes.addAll(tributes);
 		records.offers.addAll(offers);
 		holdings.forEach(holding -> records.holdings.put(holding.villageId(), holding));
-		records.demands.addAll(demands);
+		records.demands.addAll(demands.getFirst());
+		records.removals.addAll(demands.getSecond());
 		records.raids.addAll(raids);
 		records.raidCounts.addAll(raidCounts);
 		records.prisoners.addAll(prisoners);

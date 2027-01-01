@@ -53,8 +53,15 @@ public sealed interface ViewPart {
 		int beds,
 		int radius,
 		Optional<JobStage> stage,
-		List<String> chronicle
+		List<String> chronicle,
+		ComplexSize complex
 	) implements ViewPart {
+	}
+
+	enum ComplexSize {
+		NO_COMPLEX,
+		SMALL,
+		LARGE
 	}
 
 	record CitizenRow(int id, String name, Job job, Optional<Job> override, boolean child, boolean striking,

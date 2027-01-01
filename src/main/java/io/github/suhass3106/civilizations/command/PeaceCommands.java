@@ -10,7 +10,9 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.realm.ComplexActions;
 import io.github.suhass3106.civilizations.sim.Time;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -21,8 +23,10 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.Peace;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer;
 import io.github.suhass3106.civilizations.sim.kingdom.war.PeaceOffer.Term;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Raids;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Removals;
 import io.github.suhass3106.civilizations.sim.kingdom.war.TownHallClock;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Demand;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Removal;
 import io.github.suhass3106.civilizations.sim.kingdom.war.WarScore;
 import io.github.suhass3106.civilizations.sim.military.War;
 import io.github.suhass3106.civilizations.sim.military.Wars;
@@ -35,6 +39,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
 
 final class PeaceCommands {
 	private static final String TEXT = "civilizations.command.peace.";
@@ -173,6 +178,10 @@ final class PeaceCommands {
 			if (!ArmyCommands.hasRight(context.getSource(), state, own.id, Right.DIPLOMACY)) {
 				return ArmyCommands.noRight(context, Right.DIPLOMACY);
 			}
+			Optional<Removal> removal = Removals.between(state, from, own.id);
+			if (removal.isPresent()) {
+				return pays ? removeTheComplex(context, own, removal.get()) : keepTheComplex(context, state, removal.get());
+			}
 			Optional<Demand> demand = state.military.records.demands.stream()
 				.filter(d -> d.from() == from && d.to() == own.id).findFirst();
 			if (demand.isEmpty()) {
@@ -187,6 +196,27 @@ final class PeaceCommands {
 			CivCommands.civ(context).markDirty();
 			return succeed(context, Component.translatable(TEXT + (pays ? "paid" : "defied")));
 		});
+	}
+
+	private static int removeTheComplex(CommandContext<CommandSourceStack> context, Kingdom own, Removal removal) {
+		if (context.getSource().getEntity() instanceof ServerPlayer player
+				&& !own.rulers.contains(new PlayerRef(player.getUUID()))) {
+			return fail(context, TEXT + "only_the_ruler");
+		}
+		CivServer civ = CivCommands.civ(context);
+		Village complex = Villages.byId(civ.state(), removal.villageId()).orElseThrow();
+		Optional<String> refusal = ComplexActions.remove(context.getSource().getServer().overworld(), civ, complex);
+		if (refusal.isPresent()) {
+			return fail(context, refusal.get());
+		}
+		civ.markDirty();
+		return succeed(context, Component.translatable("civilizations.complex.removed", complex.name));
+	}
+
+	private static int keepTheComplex(CommandContext<CommandSourceStack> context, CivWorldState state, Removal removal) {
+		Removals.refuse(state, removal, Time.day(state.lastTick));
+		CivCommands.civ(context).markDirty();
+		return succeed(context, Component.translatable(TEXT + "base_stays"));
 	}
 
 	private static int show(CommandContext<CommandSourceStack> context) {
@@ -205,6 +235,13 @@ final class PeaceCommands {
 					shown += succeed(context, Component.translatable(TEXT + "demand", name(state, demand.from()),
 						demand.from(), demand.amount(), demand.good(),
 						Math.max(0, demand.lastDay() - Time.day(state.lastTick))));
+				}
+			}
+			for (Removal removal : state.military.records.removals) {
+				if (removal.to() == own.id) {
+					shown += succeed(context, Component.translatable(TEXT + "removal", name(state, removal.from()),
+						removal.from(), Villages.byId(state, removal.villageId()).map(v -> v.name).orElse(""),
+						Math.max(0, removal.lastDay() - Time.day(state.lastTick))));
 				}
 			}
 			state.military.records.offers.stream().filter(offer -> offer.to() == own.id)

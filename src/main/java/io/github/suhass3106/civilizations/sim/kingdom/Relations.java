@@ -20,6 +20,7 @@ public final class Relations {
 	public static final int EVENT_DECAY = 1;
 	public static final int COINS_PER_TEN_CITIZENS = 2;
 	public static final String LAND_TAKEN = "land_taken";
+	public static final String BASE = "base";
 	public static final int LAND_TAKEN_POINTS = -40;
 	private static final int COMMON_BORDER_CHUNKS = 8;
 	private static final int COMMON_BORDER_CAP = 20;
@@ -66,6 +67,10 @@ public final class Relations {
 			return;
 		}
 		a.relationEvents.computeIfAbsent(otherId, id -> new TreeMap<>()).merge(cause, amount, Integer::sum);
+	}
+
+	public static void forgive(Kingdom a, int otherId, String cause) {
+		a.relationEvents.getOrDefault(otherId, new TreeMap<>()).remove(cause);
 	}
 
 	public static int eventsTotal(Kingdom a, int otherId) {

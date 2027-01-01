@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public enum WarReason {
+	BASE("base"),
 	REVENGE("revenge"),
 	ALLIANCE("alliance"),
 	SHORTAGE("shortage"),
@@ -43,6 +44,9 @@ public enum WarReason {
 	public static Optional<WarReason> of(CivWorldState state, Kingdom king, Kingdom enemy, double chance) {
 		if (Relations.state(king, enemy) == RelationState.ALLIANCE) {
 			return Optional.empty();
+		}
+		if (Removals.between(state, king.id, enemy.id).isPresent()) {
+			return Optional.of(BASE);
 		}
 		if (Relations.eventsTotal(king, enemy.id) <= REVENGE_AT) {
 			return Optional.of(REVENGE);

@@ -28,7 +28,11 @@ public final class Soldier {
 	}
 
 	public Soldier copy() {
-		Soldier s = new Soldier(id, unitId);
+		return withId(id);
+	}
+
+	Soldier withId(SoldierId newId) {
+		Soldier s = new Soldier(newId, unitId);
 		s.healthPart = healthPart;
 		s.position = position;
 		s.experience = experience;

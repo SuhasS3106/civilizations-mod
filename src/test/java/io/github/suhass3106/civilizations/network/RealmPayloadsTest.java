@@ -179,6 +179,8 @@ class RealmPayloadsTest {
 		roundTripPayload(RealmPayloads.ResourceBar.CODEC, new RealmPayloads.ResourceBar(Optional.of(
 			new ResourceTally(1, 2, 3, 4, 5, 6, 7, 8))));
 		roundTripPayload(RealmPayloads.SelectSettlement.CODEC, new RealmPayloads.SelectSettlement(5));
+		roundTripPayload(RealmPayloads.ChangeComplex.CODEC,
+			new RealmPayloads.ChangeComplex(5, RealmPayloads.ComplexChange.REMOVE));
 		roundTripPayload(RealmPayloads.ClaimLand.CODEC, new RealmPayloads.ClaimLand("r:1:2:0"));
 		roundTripPayload(RealmPayloads.RenameKingdom.CODEC, new RealmPayloads.RenameKingdom("Ardenia"));
 		roundTripPayload(RealmPayloads.SetKingdomColour.CODEC, new RealmPayloads.SetKingdomColour(0xC0392B));

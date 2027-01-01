@@ -16,8 +16,16 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
+import io.github.suhass3106.civilizations.sim.military.Armies;
+import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.ArmyScene;
+import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Recruitment;
+import io.github.suhass3106.civilizations.sim.military.SoldierId;
+import io.github.suhass3106.civilizations.sim.military.Squad;
+import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
+import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.List;
 import java.util.Map;
@@ -107,6 +115,76 @@ class ComplexesTest {
 		assertEquals(5, fort.citizens.stream().filter(Citizen::soldier).count());
 		assertEquals(985, town.stockpile.count(Goods.METAL));
 		assertEquals(0, fort.stockpile.count(Goods.METAL));
+	}
+
+	@Test
+	void theTownPaysForALargerComplex() {
+		fort.buildRadius = CONFIG.complex().radius();
+		town.stockpile.setCapacity(5000);
+		town.stockpile.add(Goods.STEEL, 100);
+		town.treasury.deposit(1500);
+		assertTrue(Complexes.enlarge(scene.state, fort, CONFIG.complex()).isPresent());
+		for (int id = 1; id <= 3; id++) {
+			fort.buildings.add(new Building(id, "civilizations:bunkhouse", 1, fort.centre, 0, Set.of(), 0, 0));
+		}
+		assertTrue(Complexes.enlarge(scene.state, fort, CONFIG.complex()).isEmpty());
+		assertEquals(CONFIG.complex().enlargedRadius(), fort.buildRadius);
+		assertEquals(0, town.stockpile.count(Goods.STEEL));
+		assertTrue(Complexes.enlarge(scene.state, fort, CONFIG.complex()).isPresent());
+	}
+
+	@Test
+	void removalSendsPeopleGoodsAndVehiclesToTheTown() {
+		for (int i = 0; i < 4; i++) {
+			fort.citizens.add(new Citizen(fort.newId(), "S" + i, false, false));
+		}
+		Army army = Armies.create(scene.state, arden.id, "Fort army");
+		army.homeVillageId = fort.id;
+		Squad squad = Armies.addSquad(scene.state, army, ArmyScene.SWORDSMAN, Vec3d.ZERO);
+		fort.citizens.forEach(citizen -> Armies.enlist(scene.state, squad.id, new SoldierId(fort.id, citizen.id),
+			ArmyScene.SWORDSMAN).orElseThrow());
+		Craft tank = new Craft(scene.state.military.newId(), "Tank", "tank", arden.id, CraftMotion.at(Vec3d.ZERO, 0));
+		tank.homeVillageId = fort.id;
+		tank.crew.put("driver", squad.members.getFirst().id);
+		scene.state.military.crafts.add(tank);
+		fort.stockpile.setCapacity(100);
+		fort.stockpile.add(Goods.STEEL, 7);
+		fort.food = 9;
+		long food = town.food;
+
+		assertTrue(Complexes.remove(scene.state, fort).isEmpty());
+
+		assertEquals(List.of(town.id), arden.villageIds);
+		assertEquals(104, town.citizens.size());
+		assertEquals(4, squad.members.size());
+		assertTrue(squad.members.stream().allMatch(soldier -> soldier.id.villageId() == town.id));
+		assertEquals(4, town.citizens.stream().filter(Citizen::soldier).count());
+		assertEquals(squad.members.getFirst().id, tank.crew.get("driver"));
+		assertEquals(town.id, tank.homeVillageId);
+		assertEquals(town.id, army.homeVillageId);
+		assertEquals(7, town.stockpile.count(Goods.STEEL));
+		assertEquals(food + 9, town.food);
+	}
+
+	@Test
+	void theWinnerGetsOnlyVehiclesThatStandInTheComplex() {
+		Kingdom brack = scene.kingdom("Brack", 20);
+		fort.buildRadius = CONFIG.complex().radius();
+		Craft parked = craft(fort.centre.middle());
+		Craft away = craft(town.centre.middle());
+		Occupation.capture(scene.state, new TopicTree(List.of(), era -> null), brack, fort, 0);
+		assertTrue(brack.villageIds.contains(fort.id));
+		assertEquals(brack.id, parked.kingdomId);
+		assertEquals(arden.id, away.kingdomId);
+		assertEquals(scene.capital(brack).id, fort.parentId);
+		assertTrue(scene.state.military.records.holdings.isEmpty());
+	}
+
+	private Craft craft(Vec3d place) {
+		Craft craft = new Craft(scene.state.military.newId(), "Tank", "tank", arden.id, CraftMotion.at(place, 0));
+		craft.homeVillageId = fort.id;
+		scene.state.military.crafts.add(craft);
+		return craft;
 	}
 
 	@Test

@@ -117,6 +117,7 @@ public final class Raids {
 
 	public static void daily(CivWorldState state, RoutePlanner routes) {
 		WarRecords records = state.military.records;
+		Removals.dropSettled(state);
 		records.demands.removeIf(demand -> Peace.gone(state, demand.from()) || Peace.gone(state, demand.to()));
 		records.raidCounts.removeIf(count -> Peace.gone(state, count.from()) || Peace.gone(state, count.to()));
 		records.raids.forEach(raid -> march(state, routes, raid));

@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import io.github.suhass3106.civilizations.sim.VillageKind;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarReason;
+import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Removal;
 import org.junit.jupiter.api.Test;
 
 class LandTakenTest {
@@ -47,7 +50,7 @@ class LandTakenTest {
 	}
 
 	private List<LandTaken> settle(Territory before) {
-		return LandTaken.settle(state, LandChange.of(before, Seats.of(state)), DAY);
+		return LandTaken.settle(state, LandChange.of(before, Seats.of(state)), DAY, 3);
 	}
 
 	@Test
@@ -67,7 +70,7 @@ class LandTakenTest {
 		Territory before = land();
 		Village flag = flag(red, 26, Optional.of(PLAYER));
 		LandChange change = LandChange.of(before, Seats.of(state));
-		LandTaken taken = LandTaken.settle(state, change, DAY).getFirst();
+		LandTaken taken = LandTaken.settle(state, change, DAY, 3).getFirst();
 		long all = change.now().values().stream().flatMap(tile -> tile.seatByChunk().values().stream())
 			.filter(DistrictKey.planted(flag.id)::equals).count();
 		assertEquals(Map.of(), taken.lostByKingdom());
@@ -90,13 +93,42 @@ class LandTakenTest {
 	}
 
 	@Test
+	void aComplexOnForeignLandMustGo() {
+		town(red, 0);
+		town(blue, 60);
+		Territory before = land();
+		Village complex = flag(blue, 26, Optional.of(PLAYER));
+		complex.kind = VillageKind.COMPLEX;
+		settle(before);
+		assertEquals(List.of(new Removal(red.id, blue.id, complex.id, DAY + 3)), state.military.records.removals);
+		assertEquals(-40, Relations.eventsTotal(red, blue.id));
+		assertEquals(-30, red.reputation.get(PLAYER));
+		assertEquals(Optional.of(WarReason.BASE), WarReason.of(state, red, blue, 1));
+		Claims.followParents(state);
+		assertEquals(Optional.empty(), Complexes.remove(state, complex));
+		assertEquals(List.of(), state.military.records.removals);
+		assertEquals(0, Relations.eventsTotal(red, blue.id));
+		assertTrue(state.flags.isEmpty());
+	}
+
+	@Test
+	void aPlayerWhoLosesLandDemandsNothing() {
+		town(red, 0);
+		red.rulers.add(PLAYER);
+		Territory before = land();
+		flag(blue, 26, Optional.empty()).kind = VillageKind.COMPLEX;
+		settle(before);
+		assertEquals(List.of(), state.military.records.removals);
+	}
+
+	@Test
 	void twoFlagsInOneChangeAreCountedApart() {
 		town(red, 0);
 		Territory before = land();
 		flag(blue, 26, Optional.of(PLAYER));
 		flag(blue, -26, Optional.of(PLAYER));
 		LandChange change = LandChange.of(before, Seats.of(state));
-		List<LandTaken> taken = LandTaken.settle(state, change, DAY);
+		List<LandTaken> taken = LandTaken.settle(state, change, DAY, 3);
 		assertEquals(2, taken.size());
 		long blueLand = change.now().values().stream().flatMap(tile -> tile.seatByChunk().values().stream())
 			.filter(seat -> Realm.of(blue.id).equals(change.after().seats().realmOf(seat))).count();

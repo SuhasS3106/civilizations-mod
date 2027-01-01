@@ -12,6 +12,7 @@ import io.github.suhass3106.civilizations.network.RealmPayloads.SpeedUpResearch;
 import io.github.suhass3106.civilizations.network.RealmPayloads.StartResearch;
 import io.github.suhass3106.civilizations.sim.research.Research;
 import java.util.Locale;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ChangeComplex;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ClaimLand;
 import io.github.suhass3106.civilizations.network.RealmPayloads.TakePowder;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
@@ -39,6 +40,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Taxes;
 import io.github.suhass3106.civilizations.sim.Treasury;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
@@ -79,6 +81,8 @@ public final class RealmRequests {
 			reply(c.player(), setTaxRate(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(SetAutoGrowth.TYPE, (p, c) ->
 			reply(c.player(), setAutoGrowth(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(ChangeComplex.TYPE, (p, c) ->
+			reply(c.player(), changeComplex(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(BuildRequest.TYPE, (p, c) ->
 			reply(c.player(), build(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(UpgradeRequest.TYPE, (p, c) ->
@@ -199,8 +203,16 @@ public final class RealmRequests {
 		});
 	}
 
+	public static Optional<ActionResult> changeComplex(ServerPlayer player, ChangeComplex request) {
+		return withKingdom(player, (civ, kingdom) ->
+			ComplexActions.change(player.level().getServer().overworld(), civ, kingdom, request));
+	}
+
 	public static Optional<ActionResult> setAutoGrowth(ServerPlayer player, SetAutoGrowth request) {
 		return withVillage(player, Right.BUILD, village -> {
+			if (!village.kind.has(VillageKind.Trait.GROWS_ALONE)) {
+				return BuildActions.fail("civilizations.growth.never");
+			}
 			village.autoGrowth = request.on();
 			return new ActionResult(true, request.on() ? "civilizations.growth.on" : "civilizations.growth.off", List.of());
 		});

@@ -6,6 +6,10 @@ import io.github.suhass3106.civilizations.construction.PlacementService;
 import io.github.suhass3106.civilizations.economy.CivItems;
 import io.github.suhass3106.civilizations.growth.FlagTownService;
 import io.github.suhass3106.civilizations.growth.GrowthService;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ChangeComplex;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ComplexChange;
+import io.github.suhass3106.civilizations.realm.RealmRequests;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.PlayerRef;
@@ -261,6 +265,41 @@ public final class FlagGameTest {
 			context.assertTrue(PlacementService.evaluate(area.player, "civilizations:house", 1, site, 0, false).right()
 				.map(house -> house.village() == town).orElse(true), "a house belongs to the town");
 		});
+	}
+
+	@GameTest(setupTicks = 0)
+	public void onlyTheRulerRemovesAComplexAndItsFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 18);
+		Kingdom kingdom = area.home(area.ref(), 12);
+		area.useMilitaryFlag();
+		Village complex = area.planted().getFirst();
+		ChangeComplex remove = new ChangeComplex(complex.id, ComplexChange.REMOVE);
+
+		kingdom.rulers.clear();
+		kingdom.rulers.add(new PlayerRef(new UUID(0, 4243)));
+		context.assertTrue(RealmRequests.changeComplex(area.player, remove).filter(ActionResult::ok).isEmpty(),
+			"a different player cannot remove it");
+		context.assertValueEqual(area.planted().size(), 1, "complexes after the refusal");
+
+		kingdom.rulers.clear();
+		kingdom.rulers.add(area.ref());
+		context.assertTrue(RealmRequests.changeComplex(area.player, remove).orElseThrow().ok(), "the ruler removes it");
+		context.assertTrue(area.planted().isEmpty(), "the complex is gone");
+		context.assertTrue(area.level.getBlockState(area.spot).isAir(), "the flag block is gone");
+		context.succeed();
+	}
+
+	@GameTest(setupTicks = 0)
+	public void anEnlargementNeedsThreeBuildings(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 19);
+		area.home(area.ref(), 12);
+		area.useMilitaryFlag();
+		Village complex = area.planted().getFirst();
+		ActionResult result = RealmRequests.changeComplex(area.player,
+			new ChangeComplex(complex.id, ComplexChange.ENLARGE)).orElseThrow();
+		context.assertTrue(!result.ok(), "the enlargement is refused");
+		context.assertValueEqual(result.messageKey(), "civilizations.complex.few_buildings", "message key");
+		context.succeed();
 	}
 
 	@GameTest(setupTicks = 0)

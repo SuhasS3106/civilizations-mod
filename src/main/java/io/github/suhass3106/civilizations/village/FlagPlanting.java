@@ -100,7 +100,8 @@ public final class FlagPlanting {
 
 	private static void settle(MinecraftServer server, LandChange change) {
 		CivServer civ = CivServer.get(server);
-		for (LandTaken land : LandTaken.settle(civ.state(), change, Time.day(civ.state().lastTick))) {
+		for (LandTaken land : LandTaken.settle(civ.state(), change, Time.day(civ.state().lastTick),
+				civ.config().complex().demandDays())) {
 			civ.markDirty();
 			int villageId = DistrictKey.plantedVillage(land.seatKey());
 			civ.state().flags.stream()
