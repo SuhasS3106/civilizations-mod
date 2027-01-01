@@ -22,20 +22,21 @@ final class TrackArcs {
 
 	private static Optional<TrackPlan> plan(JunctionSpec from, JunctionSpec to, double radius, int first, int last) {
 		double lead = RailSplineFitter.LEAD_OUT;
-		double headingOut = heading(from.outward().vector());
-		double headingIn = heading(to.outward().opposite().vector());
+		double headingOut = TrackLegs.headingOut(from);
+		double headingIn = TrackLegs.headingIn(to);
 		Vec3d start = from.position().flat();
 		Vec3d centre = start.add(from.outward().vector().scale(lead)).add(aside(headingOut).scale(first * radius));
 		Vec3d lastCentre = to.position().flat().add(to.outward().vector().scale(lead))
 			.add(aside(headingIn).scale(last * radius));
 		Vec3d between = lastCentre.subtract(centre);
 		double across = (last - first) * radius;
-		double square = between.dot(between) - across * across;
-		if (square < 0) {
+		double apart = between.length();
+		if (apart <= Math.abs(across)) {
 			return Optional.empty();
 		}
-		double straight = Math.sqrt(square);
-		double heading = heading(between) - Math.atan2(across, straight);
+		double lean = Math.asin(across / apart);
+		double straight = apart * Math.cos(lean);
+		double heading = TrackPlan.heading(between) - lean;
 		double turnOut = turn(first, heading - headingOut);
 		double turnIn = turn(last, headingIn - heading);
 		return Optional.of(TrackPlan.of(start, headingOut, List.of(new double[] {lead, 0},
@@ -49,10 +50,6 @@ final class TrackArcs {
 	}
 
 	private static Vec3d aside(double heading) {
-		return new Vec3d(-Math.sin(heading), 0, Math.cos(heading));
-	}
-
-	private static double heading(Vec3d direction) {
-		return Math.atan2(direction.z(), direction.x());
+		return TrackPlan.direction(heading).cross(Vec3d.UP);
 	}
 }

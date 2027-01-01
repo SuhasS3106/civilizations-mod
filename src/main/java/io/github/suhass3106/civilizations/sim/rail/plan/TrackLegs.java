@@ -38,7 +38,7 @@ final class TrackLegs {
 		List<Leg> legs = new ArrayList<>(List.of(first));
 		for (int i = 1; i < path.size(); i++) {
 			Vec3d from = centre(path.get(i - 1));
-			Leg leg = new Leg(from, heading(centre(path.get(i)).subtract(from)));
+			Leg leg = new Leg(from, TrackPlan.heading(centre(path.get(i)).subtract(from)));
 			if (!isSameWay(legs.getLast(), leg)) {
 				legs.add(leg);
 			}
@@ -120,16 +120,12 @@ final class TrackLegs {
 			&& one.direction().dot(other.direction()) > 0;
 	}
 
-	private static double headingOut(JunctionSpec end) {
-		return heading(end.outward().vector());
+	static double headingOut(JunctionSpec end) {
+		return TrackPlan.heading(end.outward().vector());
 	}
 
-	private static double headingIn(JunctionSpec end) {
-		return heading(end.outward().opposite().vector());
-	}
-
-	private static double heading(Vec3d direction) {
-		return Math.atan2(direction.z(), direction.x());
+	static double headingIn(JunctionSpec end) {
+		return TrackPlan.heading(end.outward().opposite().vector());
 	}
 
 	private static Vec3d centre(Waypoint cell) {
