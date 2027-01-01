@@ -187,6 +187,7 @@ public final class RailNetwork {
 	public RailNetwork copy() {
 		RailNetwork n = new RailNetwork();
 		n.nodes.addAll(nodes);
+		n.surveys.addAll(surveys);
 		edges.forEach(e -> n.edges.add(e.copy()));
 		reservedByNode.forEach((id, cells) -> n.reservedByNode.put(id, Set.copyOf(cells)));
 		retiredThroats.forEach(e -> n.retiredThroats.add(e.copy()));

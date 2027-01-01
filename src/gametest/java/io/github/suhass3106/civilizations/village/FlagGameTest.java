@@ -23,6 +23,8 @@ import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.KingOrders;
+import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TestClock;
 import java.util.Set;
@@ -225,6 +227,29 @@ public final class FlagGameTest {
 		context.succeedWhen(() -> context.assertTrue(
 			area.level.getEntitiesOfClass(CitizenEntity.class, new AABB(area.spot).inflate(40)).stream()
 				.anyMatch(body -> body.task().isPresent()), "a settler has work"));
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void aKingBuildsABunkhouseAtTheFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 20);
+		Kingdom kingdom = area.home(area.ref(), 12);
+		Village town = area.settlements().getFirst();
+		town.treasury.deposit(10000);
+		town.stockpile.setCapacity(10000);
+		town.stockpile.add(Goods.WOOD, 1000);
+		area.useMilitaryFlag();
+		Village complex = area.planted().getFirst();
+		kingdom.rulers.clear();
+		complex.backlog.forEach(item -> area.apply(complex, item));
+		complex.backlog.clear();
+		area.civ.roads().clear();
+		KingOrders.daily(area.civ.state(), 1, area.civ.config(), area.civ.kingdomSettings());
+		context.succeedWhen(() -> {
+			String result = GrowthService.runNow(area.level, complex);
+			context.assertTrue(!complex.constructionQueue.isEmpty(), result);
+			context.assertValueEqual(complex.constructionQueue.getFirst().target.definitionId(),
+				OutpostNeeds.BUNKHOUSE, "the first building");
+		});
 	}
 
 	@GameTest(setupTicks = 0, maxTicks = 300)
