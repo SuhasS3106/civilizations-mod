@@ -1,24 +1,39 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
 import io.github.suhass3106.civilizations.sim.economy.Recipe;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import java.util.List;
+import java.util.Set;
 
 public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
 		int staff, String produces, long producesPerDay, long refinesPerDay, long powderPerDay, int gunsmiths,
-		int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking, Works works) {
+		int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking, Works works, Set<Stop> stops) {
 	public static final Effects NONE = new Effects(0, 0, 0, 0, false, 0, 0, null, 0, 0);
+
+	public Effects {
+		stops = Set.copyOf(stops);
+	}
+
+	public static Effects station(Stop... stops) {
+		return NONE.with(Works.NONE, Set.of(stops));
+	}
 
 	public Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, boolean seatOfGovernment, int storage,
 			int staff, String produces, long producesPerDay, long refinesPerDay, long powderPerDay, int gunsmiths,
 			int soldiers, int healsPerDay, long lightAmmunitionPerDay, int parking) {
 		this(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, produces, producesPerDay,
-			refinesPerDay, powderPerDay, gunsmiths, soldiers, healsPerDay, lightAmmunitionPerDay, parking, Works.NONE);
+			refinesPerDay, powderPerDay, gunsmiths, soldiers, healsPerDay, lightAmmunitionPerDay, parking, Works.NONE,
+			Set.of());
 	}
 
 	public Effects with(Works newWorks) {
+		return with(newWorks, stops);
+	}
+
+	public Effects with(Works newWorks, Set<Stop> newStops) {
 		return new Effects(beds, jobSlots, foodPerDay, buildRadius, seatOfGovernment, storage, staff, produces,
 			producesPerDay, refinesPerDay, powderPerDay, gunsmiths, soldiers, healsPerDay, lightAmmunitionPerDay, parking,
-			newWorks);
+			newWorks, newStops);
 	}
 
 	public List<Recipe> recipes() {
@@ -51,7 +66,7 @@ public record Effects(int beds, int jobSlots, int foodPerDay, int buildRadius, b
 
 	public Effects withoutWork() {
 		return new Effects(beds, 0, 0, buildRadius, seatOfGovernment, storage)
-			.with(works.runway().map(Works::airfield).orElse(Works.NONE));
+			.with(works.runway().map(Works::airfield).orElse(Works.NONE), stops);
 	}
 
 	public int workers() {

@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.rail.StationPorts;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
@@ -240,7 +239,7 @@ public final class PlacementGameTest {
 			village.buildRadius = 200;
 			fixture.roadEast(2, 13, 0);
 			BlockPos origin = fixture.at(5, 0, 1).atY(fixture.floorY);
-			BuildingDefinition stationDef = fixture.civ.definitions().get(StationPorts.STATION).orElseThrow();
+			BuildingDefinition stationDef = fixture.civ.definitions().get(Building.TRAIN_STATION).orElseThrow();
 			var lvl5Template = fixture.civ.templates().get(stationDef.level(5).orElseThrow().template(), 0).orElseThrow();
 			Set<Pos> throat = StationGeometry.reservedColumns(
 				StationGeometry.worldPorts(lvl5Template.trackPorts(), Positions.toPos(origin)));
@@ -248,19 +247,19 @@ public final class PlacementGameTest {
 			Pos throatSpot = new Pos(firstCol.x(), fixture.floorY, firstCol.z());
 			Building blocking = new Building(village.newId(), Building.HOUSE, 1, throatSpot, 0, Set.of(throatSpot), 2, 0);
 			village.buildings.add(blocking);
-			context.assertTrue(problems(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false))
+			context.assertTrue(problems(PlacementService.evaluate(player, Building.TRAIN_STATION, 1, origin, 0, false))
 				.contains(Invalid.TRACKS_BLOCKED), "throat over building refused");
-			context.assertTrue(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false).right()
+			context.assertTrue(PlacementService.evaluate(player, Building.TRAIN_STATION, 1, origin, 0, false).right()
 				.orElseThrow().trackBlockers().size() == 1, "throat blocker is named");
-			context.assertTrue(PlacementService.confirm(player, StationPorts.STATION, 1, origin, 0, true).left().isPresent(),
+			context.assertTrue(PlacementService.confirm(player, Building.TRAIN_STATION, 1, origin, 0, true).left().isPresent(),
 				"confirm refuses throat overlap even with demolishConfirmed");
 
 			village.buildings.remove(blocking);
 			rail.nodes.add(other);
 			rail.reservedByNode.put(other.id(), Set.of(firstCol));
-			context.assertTrue(problems(PlacementService.evaluate(player, StationPorts.STATION, 1, origin, 0, false))
+			context.assertTrue(problems(PlacementService.evaluate(player, Building.TRAIN_STATION, 1, origin, 0, false))
 				.contains(Invalid.RAIL_RESERVED), "throat over other station throat refused");
-			context.assertTrue(PlacementService.confirm(player, StationPorts.STATION, 1, origin, 0, false).left().isPresent(),
+			context.assertTrue(PlacementService.confirm(player, Building.TRAIN_STATION, 1, origin, 0, false).left().isPresent(),
 				"confirm refuses overlapping station throat");
 		} finally {
 			rail.nodes.remove(other);

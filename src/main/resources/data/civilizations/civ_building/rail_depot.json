@@ -22,7 +22,8 @@
 			],
 			"requires": [],
 			"effects": {
-				"storage": 240
+				"storage": 240,
+				"stops": ["goods", "army"]
 			}
 		}
 	],

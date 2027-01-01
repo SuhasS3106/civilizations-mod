@@ -6,11 +6,12 @@ import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Pos;
-import io.github.suhass3106.civilizations.sim.PublicServices;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.kingdom.StationTowns.Stage;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -32,8 +33,9 @@ class StationTownsTest {
 		outpost.districtKey = "r:0:0:1";
 		outpost.goodsMovedThisWeek = 10;
 		if (station) {
-			outpost.buildings.add(new Building(STATION, PublicServices.TRAIN_STATION, 1, centre, 0, Set.of(), 0, 2));
-			outpost.buildingEffects.put(STATION, new Effects(0, 2, 0, 0, false, 0, 0));
+			outpost.buildings.add(new Building(STATION, Building.TRAIN_STATION, 1, centre, 0, Set.of(), 0, 2));
+			outpost.buildingEffects.put(STATION,
+				new Effects(0, 2, 0, 0, false, 0, 0).with(Works.NONE, Set.of(Stop.PASSENGERS, Stop.GOODS)));
 		}
 		return outpost;
 	}

@@ -30,6 +30,10 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 		return category.equals(CAMP);
 	}
 
+	public boolean isStation() {
+		return !levels.getFirst().effects().stops().isEmpty();
+	}
+
 	public double strength(int level) {
 		return level(level).flatMap(LevelDefinition::strength).orElse(STRONGER.contains(category) ? WORKS_STRENGTH : 1);
 	}

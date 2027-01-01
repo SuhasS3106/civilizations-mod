@@ -9,6 +9,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -38,11 +40,11 @@ public interface RoutePlanner {
 
 	static Optional<March> troopTrain(CivWorldState state, Army army, Vec3d from, Vec3d to) {
 		Optional<Village> start = state.villages.stream()
-			.filter(v -> TrainMarch.hasStation(v)
+			.filter(v -> Stations.has(v, Stop.ARMY)
 				&& v.distanceTo(from) <= Math.max(64, v.buildRadius))
 			.findFirst();
 		Optional<Village> end = state.villages.stream()
-			.filter(v -> TrainMarch.hasStation(v)
+			.filter(v -> Stations.has(v, Stop.ARMY)
 				&& v.distanceTo(to) <= Math.max(64, v.buildRadius))
 			.findFirst();
 		if (start.isEmpty() || end.isEmpty() || start.get().id == end.get().id) {

@@ -12,15 +12,8 @@ import java.util.Optional;
 
 public final class TrainMarch {
 	public static final double SPEED_MULTIPLIER = 3.0;
-	public static final String RAIL_DEPOT = "civilizations:rail_depot";
-	public static final String TRAIN_STATION = "civilizations:train_station";
 
 	private TrainMarch() {
-	}
-
-	public static boolean hasStation(Village village) {
-		return village.buildings.stream()
-			.anyMatch(b -> b.definitionId().equals(TRAIN_STATION) || b.definitionId().equals(RAIL_DEPOT));
 	}
 
 	public static Optional<March> planTroopTrain(CivWorldState state, Army army, int fromVillageId, int toVillageId,
