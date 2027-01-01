@@ -12,7 +12,6 @@
 ## Shared railways (2027-01-01)
 
 - **A shared line cannot get more tracks or branches.** The price of the new work needs a second agreement. Next step: let the deal ask the partners for each new order.
-- **An armoured train does not stop at an enemy border.** It is a military vehicle. Next step: decide with the user if a treaty must stop it.
 - **A deal has no command.** Only the rail screen makes and answers proposals.
 - **The client does not check the distance of a proposal.** The server refuses a line that is too long, but the button is active. Next step: use `RailForms.problem` for foreign stations, without the check for a second line.
 

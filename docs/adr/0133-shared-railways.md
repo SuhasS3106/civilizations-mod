@@ -34,7 +34,7 @@ A capture does not divide a dealt line. The deal hands the place of the former k
 
 A war between two parties closes the line at once. A hostile relation closes it after 3 days. A closed line has `closed = true`, and `RailPaths` does not use it. A new proposal between the same stations opens it again without a price.
 
-A train does not enter the land of an enemy. The limit comes from the war state on each tick, not from the deal. A train that is in the land of an enemy has one day to leave. It uses closed lines to go home. After that day, the holder of the land takes the train. Troop trains are outside this rule.
+A train does not enter the land of an enemy. The limit comes from the war state on each tick, not from the deal. A train that is in the land of an enemy has one day to leave. It uses closed lines to go home. After that day, the holder of the land takes the train. Troop trains are outside this rule. An armoured train is a military vehicle and does not stop at the border of an enemy. The user confirmed this on 2027-01-01.
 
 ### Use
 
@@ -52,4 +52,4 @@ A citizen without a job can visit a foreign town. The visitor pays the fare on a
 - The balance values are in the settings (`DealSettings`).
 - The fare is new money. The goods money moves from the treasury of the town to the treasury of the train owner.
 - The rail screen makes and answers proposals with the right for diplomacy. There is no command for a deal.
-- A computer king answers a proposal. It does not make one. Step 8 adds that.
+- A computer king answers proposals and makes them ([ADR 0136](0136-computer-kings-and-railways.md)).
