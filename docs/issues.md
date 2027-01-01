@@ -21,7 +21,7 @@
 
 ## Game tests (2026-12-29)
 
-- **Two reputation tests always fail.** `golemRepairCountsOnceForOneClick` gets 7 and not 5, and `surfaceKillNearBellGivesReputation` gets 10 and not 3. They also fail on commit `cb619857`, alone and in a full run. The cause is not known. Next step: compare the values that the tests expect with the reputation values of the configuration.
+- **Two reputation tests always fail.** `golemRepairCountsOnceForOneClick` gets 7 and not 5, and `surfaceKillNearBellGivesReputation` gets 10 and not 3. Closed on 2026-12-30: the tests were out of date. Commit `3db0aea3` increased the reputation amounts, but these two tests kept the old numbers. The tests now read the amounts from the configuration.
 - **One test of the remote view fails in some runs.** `entitiesNearTheEyeAreTracked` waits 25 ticks for a far chunk, and on a slow run the entity is not in the level yet (`inLevel=false`). It failed in 1 of 3 runs of commit `c2f5e4ec`, and also in some later runs. Next step: wait until the chunk is loaded, not for a number of ticks.
 
 ## Old worlds (2026-12-31)
