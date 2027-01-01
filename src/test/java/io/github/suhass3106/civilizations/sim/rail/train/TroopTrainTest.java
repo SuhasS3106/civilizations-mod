@@ -15,12 +15,14 @@ import io.github.suhass3106.civilizations.sim.military.Soldier;
 import io.github.suhass3106.civilizations.sim.military.SoldierId;
 import io.github.suhass3106.civilizations.sim.military.craft.CraftMotion;
 import io.github.suhass3106.civilizations.sim.military.craft.TrainHit;
+import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +49,7 @@ class TroopTrainTest {
 			}
 			army.squads.getLast().members.add(new Soldier(new SoldierId(from, i), "guard"));
 		}
-		army.march = TrainMarch.planTroopTrain(scene.state, army, start, end, settings).orElseThrow();
+		army.march = TrainMarch.planTroopTrain(scene.state, army, start, end, settings, Optional.empty()).orElseThrow();
 		return army;
 	}
 
@@ -57,6 +59,20 @@ class TroopTrainTest {
 			Trains.advance(scene.state, tick, tick + 20, SimConfig.defaults(), settings, live);
 		}
 		assertTrue(army.march.ride().isEmpty());
+	}
+
+	@Test
+	void keepAFasterRouteAndWalkToThePlatformBeforeBoarding() {
+		Army army = army(2);
+		var faster = Optional.of(March.straight(start, end, 100));
+		assertEquals(faster, TrainMarch.planTroopTrain(scene.state, army, start, end, settings, faster));
+		var near = new Vec3d(-20, 64, 0);
+		army.march = TrainMarch.planTroopTrain(scene.state, army, near, end, settings, Optional.empty()).orElseThrow();
+		TrainMarch.step(scene.state, settings);
+		assertTrue(scene.network.trains.isEmpty());
+		army.march = army.march.walk(100);
+		TrainMarch.step(scene.state, settings);
+		assertTrue(scene.network.trains.getFirst().troops.isPresent());
 	}
 
 	@Test

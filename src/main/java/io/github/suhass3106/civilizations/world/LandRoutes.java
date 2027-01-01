@@ -56,17 +56,16 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	}
 
 	public void find(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<Optional<March>> then) {
-		var rail = TrainMarch.planTroopTrain(state, army, from, to, CivServer.get(server).railSettings());
-		if (rail.isPresent()) {
-			then.accept(rail);
-			return;
-		}
 		findWithShips(state, army, new Voyages.Refused(Voyages.NO_SHIP), false, from, to, then);
 	}
 
 	public void findWithShips(CivWorldState state, Army army, Voyages.Result fleet, boolean onlyBySea, Vec3d from,
 			Vec3d to, Consumer<Optional<March>> then) {
 		Optional<WorldPlan> plan = WorldPlan.of(server.overworld());
+		if (plan.isEmpty() && onlyBySea) {
+			then.accept(Optional.empty());
+			return;
+		}
 		if (plan.isEmpty()) {
 			STRAIGHT.plan(state, army, from, to, march -> then.accept(Optional.of(march)));
 			return;
@@ -79,6 +78,8 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 		Supplier<Optional<March>> bySea = () -> fleet instanceof Voyages.Ready ready
 			? SeaMarch.find(plan.get().sampler(), costs, from, ready.place(), ready.depth(), to) : Optional.empty();
 		Background.compute("The route search", Util.backgroundExecutor(), server,
-			() -> onlyBySea ? bySea.get() : byLand.get().or(bySea), then, Optional.empty());
+			() -> onlyBySea ? bySea.get() : byLand.get().or(bySea),
+			route -> then.accept(onlyBySea ? route : TrainMarch.planTroopTrain(state, army, from, to,
+				CivServer.get(server).railSettings(), route)), Optional.empty());
 	}
 }

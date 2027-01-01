@@ -28,6 +28,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -71,10 +72,11 @@ class OpenItemsWiringTest {
 		Vec3d from = new Vec3d(0, 64, 0);
 		Vec3d to = new Vec3d(2000, 64, 0);
 		rail.line(first, middle);
-		assertEquals(middle, TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults())
+		assertEquals(middle, TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults(), Optional.empty())
 			.orElseThrow().ride().orElseThrow().to());
 		rail.line(middle, last);
-		March march = TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults()).orElseThrow();
+		March march = TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults(), Optional.empty())
+			.orElseThrow();
 		assertEquals(last, march.ride().orElseThrow().to());
 		assertEquals(to, march.ride().orElseThrow().goal());
 	}

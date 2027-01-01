@@ -17,13 +17,9 @@ import java.util.function.Predicate;
 
 public interface RoutePlanner {
 	RoutePlanner STRAIGHT = (state, army, from, to, then) -> {
-		Optional<March> byTrain = TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults());
-		if (byTrain.isPresent()) {
-			then.accept(byTrain.get());
-			return;
-		}
-		Passage.fastest(passage(state, army, craft -> false, from, to), from, to,
-			(start, end) -> Optional.of(March.straight(start, end, MarchCosts.OPEN))).ifPresent(then);
+		var route = Passage.fastest(passage(state, army, craft -> false, from, to), from, to,
+			(start, end) -> Optional.of(March.straight(start, end, MarchCosts.OPEN)));
+		TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults(), route).ifPresent(then);
 	};
 
 	void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then);

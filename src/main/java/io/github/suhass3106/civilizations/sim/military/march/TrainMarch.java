@@ -46,10 +46,11 @@ public final class TrainMarch {
 	}
 
 	public static Optional<March> planTroopTrain(CivWorldState state, Army army, Vec3d from, Vec3d goal,
-			RailSettings settings) {
+			RailSettings settings, Optional<March> alternative) {
 		double walking = Marches.WALKING_SPEED * MarchCosts.OPEN;
-		double best = from.horizontalDistance(goal) / walking;
-		March choice = null;
+		double best = alternative.map(march -> march.time() / Marches.WALKING_SPEED)
+			.orElse(from.horizontalDistance(goal) / walking);
+		Optional<March> choice = alternative;
 		for (Village start : state.villages) {
 			if (!Stations.has(start, Stop.ARMY) || start.distanceTo(from) > Math.max(64, start.buildRadius)
 					|| !owns(state, army, start.id)) {
@@ -73,12 +74,12 @@ public final class TrainMarch {
 					+ route.get().length() / settings.maxSpeed() + settings.dwellTicks() + 2 * settings.bellTicks();
 				if (time < best) {
 					best = time;
-					choice = new March(from, List.of(new March.Leg(at, MarchCosts.OPEN)), 0,
-						Optional.of(new Ride(start.id, end.id, goal, 0, 0)));
+					choice = Optional.of(new March(from, List.of(new March.Leg(at, MarchCosts.OPEN)), 0,
+						Optional.of(new Ride(start.id, end.id, goal, 0, 0))));
 				}
 			}
 		}
-		return Optional.ofNullable(choice);
+		return choice;
 	}
 
 	private static int startNode(RailNetwork network, RailPaths.Path route) {
