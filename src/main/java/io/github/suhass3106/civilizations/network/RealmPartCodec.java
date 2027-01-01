@@ -98,6 +98,7 @@ public final class RealmPartCodec {
 				buf.writeVarInt(h.radius());
 				writeOptional(buf, h.stage(), FriendlyByteBuf::writeEnum);
 				writeList(buf, h.chronicle(), FriendlyByteBuf::writeUtf);
+				buf.writeEnum(h.complex());
 			}
 			case ViewPart.CitizensPart c -> {
 				buf.writeByte(CITIZENS);
@@ -359,7 +360,8 @@ public final class RealmPartCodec {
 				readList(buf, b -> new ViewPart.SettlementRow(b.readVarInt(), b.readUtf(), b.readBoolean())),
 				buf.readUtf(), buf.readVarLong(), buf.readDouble(), buf.readVarLong(), buf.readVarLong(),
 				buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-				readOptional(buf, b -> b.readEnum(JobStage.class)), readList(buf, FriendlyByteBuf::readUtf));
+				readOptional(buf, b -> b.readEnum(JobStage.class)), readList(buf, FriendlyByteBuf::readUtf),
+				buf.readEnum(ViewPart.ComplexSize.class));
 			case CITIZENS -> readCitizens(buf);
 			case BUILD -> new ViewPart.BuildPart(readList(buf, RealmPartCodec::readCatalogueEntry),
 				readList(buf, RealmPartCodec::readJobRow), readList(buf, RealmPartCodec::readBuildingRow),

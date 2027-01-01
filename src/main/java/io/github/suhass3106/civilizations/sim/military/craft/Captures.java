@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.sim.military.craft;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.Craft;
 import io.github.suhass3106.civilizations.sim.military.Sides;
@@ -11,6 +12,7 @@ import io.github.suhass3106.civilizations.sim.military.type.MilitaryCatalog;
 import io.github.suhass3106.civilizations.sim.military.type.UnitType;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
 
@@ -33,6 +35,18 @@ public final class Captures {
 		if (craft.capture.ticks() >= CAPTURE_TICKS) {
 			take(state, catalog, craft, kingdomId);
 		}
+	}
+
+	public static void takeParked(CivWorldState state, Village village, int loserId, int winnerId) {
+		state.military.crafts.stream()
+			.filter(craft -> craft.kingdomId == loserId && Objects.equals(craft.homeVillageId, village.id))
+			.filter(craft -> craft.crew.isEmpty()
+				&& village.distanceTo(craft.motion.position()) <= village.buildRadius)
+			.forEach(craft -> {
+				Crew.unlink(state, craft);
+				craft.kingdomId = winnerId;
+				craft.capture = null;
+			});
 	}
 
 	private static OptionalInt enemyAlone(CivWorldState state, Craft craft) {

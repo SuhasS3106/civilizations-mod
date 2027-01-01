@@ -28,6 +28,7 @@ import io.github.suhass3106.civilizations.sim.economy.EnergySources;
 import io.github.suhass3106.civilizations.sim.economy.Power;
 import io.github.suhass3106.civilizations.sim.kingdom.Banner;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.placement.PlacementValidator;
@@ -131,7 +132,15 @@ public final class RealmViews {
 			.toList()).orElseGet(() -> List.of(new ViewPart.SettlementRow(village.id, village.name, true)));
 		return new ViewPart.Header(village.id, village.name, kingdomId, kingdomName, kingdomColour, banner, settlements,
 			era, village.treasury.balance(), village.approval.value(), village.food, delta, living, beds,
-			village.buildRadius, stage, List.copyOf(village.chronicle));
+			village.buildRadius, stage, List.copyOf(village.chronicle), complexSize(village, config));
+	}
+
+	private static ViewPart.ComplexSize complexSize(Village village, SimConfig config) {
+		if (!Complexes.isComplex(village)) {
+			return ViewPart.ComplexSize.NO_COMPLEX;
+		}
+		return village.buildRadius < config.complex().enlargedRadius() ? ViewPart.ComplexSize.SMALL
+			: ViewPart.ComplexSize.LARGE;
 	}
 
 	private static ViewPart.CitizensPart citizens(Village village, SimConfig config) {

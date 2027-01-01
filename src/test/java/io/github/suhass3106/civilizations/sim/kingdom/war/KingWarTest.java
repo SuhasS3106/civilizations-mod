@@ -117,6 +117,49 @@ class KingWarTest {
 		assertEquals(TownHallClock.hallPlace(scene.capital(brenn)), army.march.end());
 	}
 
+	private Village baseOfBrenn(long lastDay) {
+		Village base = scene.village(brenn, 0);
+		base.kind = VillageKind.COMPLEX;
+		Relations.event(arden, brenn.id, Relations.BASE, WarReason.REVENGE_AT);
+		Removals.demand(state, arden, brenn, base, lastDay, 3);
+		return base;
+	}
+
+	@Test
+	void aKingWaitsForTheRemovalOfABaseUntilTheLimit() {
+		army(arden, 14);
+		baseOfBrenn(DAY + 1);
+		day();
+		assertFalse(war());
+	}
+
+	@Test
+	void aBaseThatStaysAfterTheLimitIsAReasonForWar() {
+		army(arden, 14);
+		baseOfBrenn(DAY);
+		day();
+		assertTrue(war());
+		assertEquals(WarReason.BASE.key, reason());
+	}
+
+	@Test
+	void aRefusalEndsTheLimit() {
+		army(arden, 14);
+		baseOfBrenn(DAY + 3);
+		Removals.refuse(state, Removals.between(state, arden.id, brenn.id).orElseThrow(), DAY);
+		day();
+		assertTrue(war());
+	}
+
+	@Test
+	void aBaseThatIsGoneInTimeIsForgiven() {
+		army(arden, 14);
+		Kingdoms.removeVillage(state, baseOfBrenn(DAY + 1));
+		Removals.dropSettled(state);
+		assertTrue(state.military.records.removals.isEmpty());
+		assertEquals(Optional.empty(), WarReason.of(state, arden, brenn, 1));
+	}
+
 	@Test
 	void lowChanceMeansNoWar() {
 		army(arden, 12);

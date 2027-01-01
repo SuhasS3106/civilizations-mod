@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.kingdom.war.WarRecords.Holding;
 import io.github.suhass3106.civilizations.sim.military.Garrison;
 import io.github.suhass3106.civilizations.sim.military.WarChest;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.Captures;
 import io.github.suhass3106.civilizations.sim.military.news.NewsNotice;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.research.Research;
@@ -76,6 +77,8 @@ public final class Occupation {
 		if (village.kind.has(VillageKind.Trait.HAS_CIVILIANS)) {
 			state.military.records.holdings.put(village.id, new Holding(village.id, loser.id, winner.id, 0));
 			state.military.records.captureDays.put(village.id, Time.day(tick));
+		} else {
+			Captures.takeParked(state, village, loser.id, winner.id);
 		}
 		if (towns(state, loser).isEmpty()) {
 			conquer(state, winner, loser, tick);

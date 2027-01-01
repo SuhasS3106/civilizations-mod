@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.client.screen.section;
 import io.github.suhass3106.civilizations.client.screen.Sections;
 import io.github.suhass3106.civilizations.client.theme.Theme;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuildRequest;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ChangeComplex;
+import io.github.suhass3106.civilizations.network.RealmPayloads.ComplexChange;
 import io.github.suhass3106.civilizations.network.RealmPayloads.DemolishRequest;
 import io.github.suhass3106.civilizations.network.RealmPayloads.SetAutoGrowth;
 import io.github.suhass3106.civilizations.network.RealmPayloads.UpgradeRequest;
@@ -61,6 +63,9 @@ public final class BuildSection {
 	private static final int HEADINGS_LEFT = 22;
 	private static final int COUNT_RIGHT = 3;
 
+	private static final int NOT_ARMED = -1;
+
+	private static int removalArmedFor = NOT_ARMED;
 	private static Page page = Page.CATALOGUE;
 	private static String query = "";
 	private static TextBoxComponent search;
@@ -71,6 +76,7 @@ public final class BuildSection {
 
 	public static void disarm() {
 		ARMED.clear();
+		removalArmedFor = NOT_ARMED;
 		search = null;
 		shownCount = null;
 	}
@@ -84,7 +90,13 @@ public final class BuildSection {
 		Theme theme = Theme.forEra(view.header().era());
 		ViewPart.BuildPart part = view.build();
 		FlowLayout root = Sections.column(4);
-		root.child(pages(theme, part.growth(), openPage));
+		FlowLayout top = pages(openPage);
+		if (view.header().complex() == ViewPart.ComplexSize.NO_COMPLEX) {
+			growthSwitch(top, theme, part.growth());
+		} else {
+			complexButtons(top, view.header(), refresh);
+		}
+		root.child(top);
 		FlowLayout list = Sections.column(page == Page.BUILDINGS ? 0 : 3);
 		int above = ABOVE_LIST;
 		switch (page) {
@@ -99,17 +111,37 @@ public final class BuildSection {
 		return root;
 	}
 
-	private static FlowLayout pages(Theme theme, ViewPart.GrowthRow growth, Runnable refresh) {
+	private static FlowLayout pages(Runnable refresh) {
 		FlowLayout line = Sections.fixedRow(Sections.WIDTH, 18, 4);
 		line.child(pageButton(Page.CATALOGUE, 76, refresh));
 		line.child(pageButton(Page.QUEUE, 76, refresh));
 		line.child(pageButton(Page.BUILDINGS, 94, refresh));
+		return line;
+	}
+
+	private static void complexButtons(FlowLayout line, ViewPart.Header header, Runnable refresh) {
+		int id = header.villageId();
+		ButtonComponent enlarge = Sections.button(Component.translatable("civilizations.complex.enlarge"), 46, 18,
+			() -> ClientPlayNetworking.send(new ChangeComplex(id, ComplexChange.ENLARGE)));
+		enlarge.active(header.complex() == ViewPart.ComplexSize.SMALL);
+		line.child(enlarge);
+		boolean armed = removalArmedFor == id;
+		line.child(Sections.button(Component.translatable(
+			armed ? "civilizations.complex.remove_confirm" : "civilizations.complex.remove"), 46, 18, () -> {
+				if (armed) {
+					ClientPlayNetworking.send(new ChangeComplex(id, ComplexChange.REMOVE));
+				}
+				removalArmedFor = armed ? NOT_ARMED : id;
+				refresh.run();
+			}));
+	}
+
+	private static void growthSwitch(FlowLayout line, Theme theme, ViewPart.GrowthRow growth) {
 		line.child(Sections.cellRight(theme, "ink_muted",
 			Component.translatable("civilizations.growth.label"), 54));
 		String state = growth.on() ? "civilizations.growth.button.on" : "civilizations.growth.button.off";
 		line.child(Sections.button(Component.translatable(state), 36, 18,
 			() -> ClientPlayNetworking.send(new SetAutoGrowth(!growth.on()))));
-		return line;
 	}
 
 	private static ButtonComponent pageButton(Page target, int width, Runnable refresh) {

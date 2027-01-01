@@ -51,6 +51,7 @@ public final class Kingdoms {
 
 	public static void removeVillage(CivWorldState state, Village village) {
 		state.lastVillageId = Math.max(state.lastVillageId, village.id);
+		of(state, village.id).ifPresent(kingdom -> leave(kingdom, village.id));
 		state.villages.remove(village);
 	}
 

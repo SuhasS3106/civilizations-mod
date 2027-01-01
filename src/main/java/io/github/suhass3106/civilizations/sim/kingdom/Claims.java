@@ -125,7 +125,7 @@ public final class Claims {
 		if (owner == null) {
 			state.claimedLands.put(outpost.districtKey, kingdom.get().id);
 		} else if (owner != kingdom.get().id) {
-			cancel(state, outpost, kingdom.get());
+			cancel(state, outpost);
 		}
 	}
 
@@ -192,11 +192,10 @@ public final class Claims {
 			.anyMatch(v -> Kingdoms.of(state, v.id).filter(k -> k.id == kingdomId).isPresent());
 	}
 
-	private static void cancel(CivWorldState state, Village outpost, Kingdom kingdom) {
+	private static void cancel(CivWorldState state, Village outpost) {
 		Optional<Village> parent = parent(state, outpost);
 		parent.ifPresent(p -> refund(p, outpost));
 		parent.ifPresent(p -> List.copyOf(outpost.citizens).forEach(c -> Citizens.move(c, outpost, p)));
-		kingdom.villageIds.remove(Integer.valueOf(outpost.id));
 		Kingdoms.removeVillage(state, outpost);
 	}
 

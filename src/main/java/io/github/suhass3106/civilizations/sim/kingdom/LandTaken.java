@@ -6,6 +6,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Seats.Seat;
+import io.github.suhass3106.civilizations.sim.kingdom.war.Removals;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,7 @@ public record LandTaken(String seatKey, int chunks, Map<Realm, Integer> lost) {
 		return byKingdom;
 	}
 
-	public static List<LandTaken> settle(CivWorldState state, LandChange change, long day) {
+	public static List<LandTaken> settle(CivWorldState state, LandChange change, long day, int daysToAnswer) {
 		List<LandTaken> taken = new ArrayList<>();
 		for (int i = 0; i < state.flags.size(); i++) {
 			FlagSite flag = state.flags.get(i);
@@ -59,16 +60,27 @@ public record LandTaken(String seatKey, int chunks, Map<Realm, Integer> lost) {
 			state.flags.set(i, flag.settle());
 			if (!change.before().seats().hasPlanted(seat.get())) {
 				LandTaken land = of(seat.get(), change);
-				land.punish(state, change.after().seats().realmOf(seat.get()).kingdomId(), flag.planter(), day);
+				Village planted = Villages.byId(state, flag.villageId()).orElseThrow();
+				String cause = Complexes.isComplex(planted) ? Relations.BASE : Relations.LAND_TAKEN;
+				land.punish(state, change.after().seats().realmOf(seat.get()).kingdomId(), cause, flag.planter(), day);
+				if (Complexes.isComplex(planted)) {
+					land.demandRemoval(state, planted, day, daysToAnswer);
+				}
 				taken.add(land);
 			}
 		}
 		return taken;
 	}
 
-	private void punish(CivWorldState state, int takerId, Optional<PlayerRef> planter, long day) {
+	private void demandRemoval(CivWorldState state, Village complex, long day, int days) {
+		Kingdoms.of(state, complex.id).ifPresent(builder -> lostByKingdom().keySet().stream()
+			.flatMap(id -> Kingdoms.byId(state, id).stream())
+			.forEach(loser -> Removals.demand(state, loser, builder, complex, day + days, days)));
+	}
+
+	private void punish(CivWorldState state, int takerId, String cause, Optional<PlayerRef> planter, long day) {
 		lostByKingdom().keySet().forEach(id -> Kingdoms.byId(state, id).ifPresent(loser -> {
-			Relations.event(loser, takerId, Relations.LAND_TAKEN, Relations.LAND_TAKEN_POINTS);
+			Relations.event(loser, takerId, cause, Relations.LAND_TAKEN_POINTS);
 			planter.ifPresent(player -> Reputation.apply(loser, player, Reputation.LAND_TAKEN_POINTS, day));
 		}));
 	}
