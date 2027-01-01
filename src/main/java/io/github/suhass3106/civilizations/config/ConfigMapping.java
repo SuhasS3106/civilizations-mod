@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.config;
 
 import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.construction.ExecutionSettings;
+import io.github.suhass3106.civilizations.sim.kingdom.ComplexSettings;
 import io.github.suhass3106.civilizations.sim.kingdom.KingdomSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.world.GreenerySettings;
@@ -56,7 +57,18 @@ public final class ConfigMapping {
 			c.growthReserve(),
 			c.growthSiteTries(),
 			c.refineryWoodReserve(),
-			c.outpostStationRadius()
+			c.outpostStationRadius(),
+			new ComplexSettings(
+				c.militaryComplex.radius(),
+				c.militaryComplex.enlargedRadius(),
+				c.militaryComplex.enlargeCoins(),
+				c.militaryComplex.enlargeSteel(),
+				c.militaryComplex.enlargeBuildings(),
+				c.militaryComplex.demandDays(),
+				c.militaryComplex.movesPerDay(),
+				c.militaryComplex.foodDays(),
+				c.militaryComplex.maxHeightDifference()
+			)
 		);
 	}
 

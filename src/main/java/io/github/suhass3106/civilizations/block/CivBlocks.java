@@ -22,12 +22,8 @@ public final class CivBlocks {
 	public static final LayerBlock GRASS_LAYER = layer("grass_layer",
 		p -> p.mapColor(MapColor.GRASS).sound(SoundType.GRASS).strength(0.6F));
 
-	private static final ResourceKey<Block> SETTLEMENT_FLAG_KEY =
-		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "settlement_flag"));
-	public static final SettlementFlagBlock SETTLEMENT_FLAG = Registry.register(BuiltInRegistries.BLOCK,
-		SETTLEMENT_FLAG_KEY, new SettlementFlagBlock(BlockBehaviour.Properties.of().setId(SETTLEMENT_FLAG_KEY)
-			.mapColor(MapColor.WOOL).sound(SoundType.WOOL).strength(1.0F).pushReaction(PushReaction.BLOCK)
-			.noLootTable()));
+	public static final FlagBlock SETTLEMENT_FLAG = flag("settlement_flag", MapColor.WOOL);
+	public static final FlagBlock MILITARY_FLAG = flag("military_flag", MapColor.COLOR_RED);
 
 	private static final ResourceKey<Block> GUN_TABLE_KEY =
 		ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "gun_table"));
@@ -65,6 +61,13 @@ public final class CivBlocks {
 		TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, "rail_bed"));
 
 	private CivBlocks() {
+	}
+
+	private static FlagBlock flag(String name, MapColor colour) {
+		ResourceKey<Block> key =
+			ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CivilizationsMod.MOD_ID, name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, new FlagBlock(BlockBehaviour.Properties.of().setId(key)
+			.mapColor(colour).sound(SoundType.WOOL).strength(1.0F).pushReaction(PushReaction.BLOCK).noLootTable()));
 	}
 
 	private static LayerBlock layer(String name, UnaryOperator<BlockBehaviour.Properties> look) {

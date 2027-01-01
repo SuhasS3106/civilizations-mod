@@ -141,6 +141,9 @@ public class CivConfigModel {
 	@Nest
 	public Greenery greenery = new Greenery();
 
+	@Nest
+	public MilitaryComplex militaryComplex = new MilitaryComplex();
+
 	public boolean settlementRoads = false;
 	public boolean siegeBreaksOtherBlocks = true;
 	public boolean vehiclesBreakBlocksInPeace = true;
@@ -201,6 +204,27 @@ public class CivConfigModel {
 		public double tax = 20;
 		public double services = 20;
 		public double events = 10;
+	}
+
+	public static class MilitaryComplex {
+		@RangeConstraint(min = 32, max = 256)
+		public int radius = 112;
+		@RangeConstraint(min = 32, max = 256)
+		public int enlargedRadius = 144;
+		@RangeConstraint(min = 0, max = 1000000)
+		public long enlargeCoins = 1500;
+		@RangeConstraint(min = 0, max = 1000000)
+		public long enlargeSteel = 100;
+		@RangeConstraint(min = 0, max = 100)
+		public int enlargeBuildings = 3;
+		@RangeConstraint(min = 0, max = 365)
+		public int demandDays = 3;
+		@RangeConstraint(min = 0, max = 100)
+		public int movesPerDay = 4;
+		@RangeConstraint(min = 0, max = 100)
+		public int foodDays = 5;
+		@RangeConstraint(min = 0, max = 100)
+		public int maxHeightDifference = 10;
 	}
 
 	public static class Reputation {

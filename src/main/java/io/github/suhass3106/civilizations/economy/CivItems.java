@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.block.GateItem;
 import io.github.suhass3106.civilizations.military.HornItem;
 import io.github.suhass3106.civilizations.military.MessageItem;
 import io.github.suhass3106.civilizations.military.gun.GunItem;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -32,7 +33,10 @@ public final class CivItems {
 		BuiltInRegistries.ITEM, CROWN_KEY, new Item(new Item.Properties().setId(CROWN_KEY).stacksTo(64)));
 
 	public static final FlagItem FLAG = Registry.register(
-		BuiltInRegistries.ITEM, FLAG_KEY, new FlagItem(new Item.Properties().setId(FLAG_KEY).stacksTo(1)));
+		BuiltInRegistries.ITEM, FLAG_KEY,
+		new FlagItem(new Item.Properties().setId(FLAG_KEY).stacksTo(1), VillageKind.SETTLEMENT));
+	public static final Item MILITARY_FLAG =
+		register("military_flag", properties -> new FlagItem(properties.stacksTo(1), VillageKind.COMPLEX));
 
 	private static final ResourceKey<CreativeModeTab> COMBAT_TAB =
 		ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
@@ -94,6 +98,7 @@ public final class CivItems {
 			output.accept(HEAVY_STOCK);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(FUNCTIONAL_TAB).register(output -> {
+			output.accept(MILITARY_FLAG);
 			output.accept(GUN_TABLE);
 			output.accept(GATE);
 		});

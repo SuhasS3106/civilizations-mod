@@ -1,5 +1,7 @@
 package io.github.suhass3106.civilizations.sim;
 
+import io.github.suhass3106.civilizations.sim.kingdom.ComplexSettings;
+
 public record SimConfig(
 	long taxBase,
 	double employedMultiplier,
@@ -38,7 +40,8 @@ public record SimConfig(
 	long growthReserve,
 	int growthSiteTries,
 	long refineryWoodReserve,
-	int outpostStationRadius
+	int outpostStationRadius,
+	ComplexSettings complex
 ) {
 	public record ApprovalWeights(double food, double beds, double employment, double tax, double services, double events) {
 	}
@@ -82,7 +85,8 @@ public record SimConfig(
 			50,
 			2000,
 			64,
-			96
+			96,
+			ComplexSettings.defaults()
 		);
 	}
 }

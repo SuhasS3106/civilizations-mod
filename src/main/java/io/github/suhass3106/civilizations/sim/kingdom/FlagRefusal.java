@@ -5,6 +5,8 @@ import java.util.Locale;
 public enum FlagRefusal {
 	NOT_THE_RULER,
 	TOO_CLOSE,
+	NO_KINGDOM,
+	IN_A_BUILDING_AREA,
 	NOT_ENOUGH_SETTLERS,
 	NOT_IN_OVERWORLD,
 	NOT_LOADED,

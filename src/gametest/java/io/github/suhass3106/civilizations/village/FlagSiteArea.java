@@ -125,7 +125,14 @@ final class FlagSiteArea {
 	}
 
 	ItemStack use(Integer kingdomId, BlockPos clicked, Direction face) {
-		ItemStack flag = FlagItem.stack(CivItems.FLAG, kingdomId);
+		return use(FlagItem.stack(CivItems.FLAG, kingdomId), clicked, face);
+	}
+
+	ItemStack useMilitaryFlag() {
+		return use(new ItemStack(CivItems.MILITARY_FLAG), spot.below(), Direction.UP);
+	}
+
+	private ItemStack use(ItemStack flag, BlockPos clicked, Direction face) {
 		player.setItemInHand(InteractionHand.MAIN_HAND, flag);
 		player.gameMode.useItemOn(player, player.level(), flag, InteractionHand.MAIN_HAND,
 			new BlockHitResult(Vec3.atCenterOf(clicked), face, clicked, false));

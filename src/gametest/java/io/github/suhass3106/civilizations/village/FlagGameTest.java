@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Simulation;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
@@ -218,6 +219,29 @@ public final class FlagGameTest {
 		context.succeedWhen(() -> context.assertTrue(
 			area.level.getEntitiesOfClass(CitizenEntity.class, new AABB(area.spot).inflate(40)).stream()
 				.anyMatch(body -> body.task().isPresent()), "a settler has work"));
+	}
+
+	@GameTest(setupTicks = 0, maxTicks = 300)
+	public void aMilitaryFlagStartsAComplexAndReturns(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 15);
+		area.home(area.ref(), 12);
+		context.assertTrue(area.useMilitaryFlag().isEmpty(), "the flag is used");
+		Village complex = area.planted().getFirst();
+		context.assertValueEqual(complex.kind, VillageKind.COMPLEX, "kind");
+		context.assertValueEqual(complex.buildRadius, area.civ.config().complex().radius(), "radius");
+		context.assertTrue(!complex.backlog.isEmpty(), "the workers lay a street");
+		context.assertTrue(area.level.getBlockState(area.spot).is(CivBlocks.MILITARY_FLAG), "the flag stands");
+		area.level.destroyBlock(area.spot, true);
+		context.succeedWhen(() -> context.assertTrue(
+			area.level.getBlockState(area.spot).is(CivBlocks.MILITARY_FLAG), "the military flag returns"));
+	}
+
+	@GameTest(setupTicks = 0)
+	public void aPlayerWithoutAKingdomKeepsTheMilitaryFlag(GameTestHelper context) {
+		FlagSiteArea area = new FlagSiteArea(context, 16);
+		context.assertValueEqual(area.useMilitaryFlag().getCount(), 1, "flags in the hand");
+		context.assertTrue(area.planted().isEmpty(), "no complex");
+		context.succeed();
 	}
 
 	@GameTest(setupTicks = 0)

@@ -9,7 +9,9 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Time;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.construction.TerrainView;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagGround;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagResult;
@@ -17,12 +19,14 @@ import io.github.suhass3106.civilizations.sim.kingdom.Flags;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.sim.kingdom.LandChange;
 import io.github.suhass3106.civilizations.sim.kingdom.LandTaken;
+import io.github.suhass3106.civilizations.sim.kingdom.OutpostGround;
 import io.github.suhass3106.civilizations.sim.world.DistrictKey;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.LoadedLand;
 import io.github.suhass3106.civilizations.world.Positions;
 import io.github.suhass3106.civilizations.world.TickSlot;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -56,14 +60,14 @@ public final class FlagPlanting {
 		});
 	}
 
-	public static InteractionResult use(ServerPlayer player, BlockPlaceContext context) {
+	public static InteractionResult use(ServerPlayer player, BlockPlaceContext context, VillageKind kind) {
 		ItemStack flag = context.getItemInHand();
 		BlockPos spot = context.getClickedPos();
 		if (!context.canPlace() || !player.mayUseItemAt(spot, context.getClickedFace(), flag)
-				|| !context.getLevel().isUnobstructed(flagState(), spot, CollisionContext.of(player))) {
+				|| !context.getLevel().isUnobstructed(flagState(kind), spot, CollisionContext.of(player))) {
 			return InteractionResult.FAIL;
 		}
-		return switch (plant(player, spot, flag)) {
+		return switch (plant(player, spot, flag, kind)) {
 			case FlagResult.Refused refused -> {
 				player.sendOverlayMessage(Component.translatable(refused.reason().textKey()));
 				yield InteractionResult.FAIL;
@@ -75,22 +79,23 @@ public final class FlagPlanting {
 		};
 	}
 
-	private static FlagResult plant(ServerPlayer player, BlockPos spot, ItemStack flag) {
+	private static FlagResult plant(ServerPlayer player, BlockPos spot, ItemStack flag, VillageKind kind) {
 		ServerLevel level = player.level();
 		Optional<FlagRefusal> badPlace = badPlace(level, Positions.toPos(spot));
 		if (badPlace.isPresent()) {
 			return new FlagResult.Refused(badPlace.get());
 		}
-		return Flags.plant(CivServer.get(level.getServer()).state(), order(player, Positions.toPos(spot), flag));
+		return Flags.plant(CivServer.get(level.getServer()).state(), order(player, Positions.toPos(spot), flag, kind));
 	}
 
-	static Flags.PlantOrder order(ServerPlayer player, Pos spot, ItemStack flag) {
+	static Flags.PlantOrder order(ServerPlayer player, Pos spot, ItemStack flag, VillageKind kind) {
 		CivServer civ = CivServer.get(player.level().getServer());
 		Integer kingdomId = flag.get(FlagItem.FLAG_KINGDOM);
 		int perSlot = kingdomId == null
 			? civ.kingdomSettings().flagPerSlotKingless() : civ.kingdomSettings().flagPerSlotKing();
 		return new Flags.PlantOrder(new PlayerRef(player.getUUID()), kingdomId, spot, null, perSlot,
-			player.level().getRandom().nextLong());
+			player.level().getRandom().nextLong(), kind, kind.centre() == VillageKind.Centre.FLAG
+				? civ.config().complex().radius() : civ.config().initialBuildRadius());
 	}
 
 	private static void settle(MinecraftServer server, LandChange change) {
@@ -127,14 +132,20 @@ public final class FlagPlanting {
 	private static void finish(ServerPlayer player, BlockPos spot, ItemStack flag, int villageId) {
 		ServerLevel level = player.level();
 		CivServer civ = CivServer.get(level.getServer());
-		level.setBlockAndUpdate(spot, flagState());
-		level.playSound(null, spot, flagState().getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
-		flag.consume(1, player);
 		Village village = Villages.byId(civ.state(), villageId).orElseThrow();
+		BlockState block = flagState(village.kind);
+		level.setBlockAndUpdate(spot, block);
+		level.playSound(null, spot, block.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+		flag.consume(1, player);
 		JobAssigner.assign(village);
+		if (village.kind.centre() == VillageKind.Centre.FLAG) {
+			TerrainView terrain = new WorldTerrain(level);
+			village.backlog.addAll(OutpostGround.around(terrain, village.centre).getFirst().trackWork(terrain));
+		}
 		civ.markDirty();
 		civ.viewSync().sync(level.getServer());
-		player.sendOverlayMessage(Component.translatable("civilizations.flag.planted", village.name,
+		player.sendOverlayMessage(Component.translatable(
+			"civilizations.flag.planted." + village.kind.name().toLowerCase(Locale.ROOT), village.name,
 			village.citizens.size()));
 	}
 
@@ -143,9 +154,9 @@ public final class FlagPlanting {
 		CivServer civ = CivServer.get(server);
 		for (FlagSite site : List.copyOf(civ.state().flags)) {
 			Villages.byId(civ.state(), site.villageId())
-				.map(village -> Positions.toBlockPos(village.centre))
-				.filter(spot -> needsFlag(overworld, spot))
-				.ifPresent(spot -> overworld.setBlockAndUpdate(spot, flagState()));
+				.filter(village -> needsFlag(overworld, Positions.toBlockPos(village.centre)))
+				.ifPresent(village -> overworld.setBlockAndUpdate(Positions.toBlockPos(village.centre),
+					flagState(village.kind)));
 		}
 	}
 
@@ -155,7 +166,8 @@ public final class FlagPlanting {
 			&& level.getBlockState(spot.below()).isFaceSturdy(level, spot.below(), Direction.UP);
 	}
 
-	private static BlockState flagState() {
-		return CivBlocks.SETTLEMENT_FLAG.defaultBlockState();
+	private static BlockState flagState(VillageKind kind) {
+		return (kind.centre() == VillageKind.Centre.FLAG ? CivBlocks.MILITARY_FLAG : CivBlocks.SETTLEMENT_FLAG)
+			.defaultBlockState();
 	}
 }

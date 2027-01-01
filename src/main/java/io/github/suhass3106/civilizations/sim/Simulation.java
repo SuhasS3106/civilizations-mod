@@ -344,6 +344,9 @@ public final class Simulation {
 	}
 
 	private static void refreshRadius(Village village, SimConfig config) {
+		if (!village.kind.has(VillageKind.Trait.GROWS_WITH_BUILDINGS)) {
+			return;
+		}
 		int radius = village.buildingEffects.values().stream().mapToInt(Effects::buildRadius).max().orElse(0);
 		int forTheStation = Stations.needsRoom(village) && Stations.isBuiltOrOrdered(village)
 			? config.outpostStationRadius() : 0;

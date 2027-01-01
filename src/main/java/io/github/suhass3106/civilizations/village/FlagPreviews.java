@@ -1,7 +1,8 @@
 package io.github.suhass3106.civilizations.village;
 
-import io.github.suhass3106.civilizations.economy.CivItems;
+import io.github.suhass3106.civilizations.block.FlagItem;
 import io.github.suhass3106.civilizations.sim.Pos;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.kingdom.FlagRefusal;
 import io.github.suhass3106.civilizations.sim.kingdom.Flags;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -22,7 +23,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 
 public final class FlagPreviews {
 	private static final int INTERVAL_TICKS = 20;
@@ -62,17 +62,18 @@ public final class FlagPreviews {
 
 	private void show(MinecraftServer server) {
 		previews.keySet().removeIf(id -> Optional.ofNullable(server.getPlayerList().getPlayer(id))
-			.filter(player -> player.getMainHandItem().is(CivItems.FLAG)).isEmpty());
-		server.getPlayerList().getPlayers().stream()
-			.filter(player -> player.getMainHandItem().is(CivItems.FLAG) && player.onGround())
-			.forEach(this::show);
+			.filter(player -> player.getMainHandItem().getItem() instanceof FlagItem).isEmpty());
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (player.getMainHandItem().getItem() instanceof FlagItem flag && player.onGround()) {
+				show(player, flag.kind());
+			}
+		}
 	}
 
-	private void show(ServerPlayer player) {
+	private void show(ServerPlayer player, VillageKind kind) {
 		CivServer civ = CivServer.get(player.level().getServer());
-		ItemStack flag = player.getMainHandItem();
 		Pos spot = Positions.toPos(player.blockPosition());
-		Flags.PlantOrder order = FlagPlanting.order(player, spot, flag);
+		Flags.PlantOrder order = FlagPlanting.order(player, spot, player.getMainHandItem(), kind);
 		Optional<FlagRefusal> refusal = FlagPlanting.badPlace(player.level(), spot)
 			.or(() -> Flags.refusal(civ.state(), order));
 		if (refusal.isPresent()) {

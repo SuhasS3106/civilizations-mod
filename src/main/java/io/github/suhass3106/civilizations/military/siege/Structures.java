@@ -1,6 +1,6 @@
 package io.github.suhass3106.civilizations.military.siege;
 
-import io.github.suhass3106.civilizations.block.SettlementFlagBlock;
+import io.github.suhass3106.civilizations.block.FlagBlock;
 import io.github.suhass3106.civilizations.construction.BlockStrings;
 import io.github.suhass3106.civilizations.construction.BuildingModels;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -87,7 +87,7 @@ public final class Structures {
 
 	public static boolean mayBreak(BlockState state) {
 		return !state.isAir() && !state.hasBlockEntity() && !(state.getBlock() instanceof BedBlock)
-			&& !(state.getBlock() instanceof SettlementFlagBlock) && state.getFluidState().isEmpty();
+			&& !(state.getBlock() instanceof FlagBlock) && state.getFluidState().isEmpty();
 	}
 
 	static boolean mayFall(String block) {

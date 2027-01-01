@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.block;
 
 import com.mojang.serialization.Codec;
 import io.github.suhass3106.civilizations.CivilizationsMod;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.village.FlagPlanting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -24,14 +25,21 @@ public final class FlagItem extends Item {
 			.networkSynchronized(ByteBufCodecs.VAR_INT)
 			.build());
 
-	public FlagItem(Properties properties) {
+	private final VillageKind kind;
+
+	public FlagItem(Properties properties, VillageKind kind) {
 		super(properties);
+		this.kind = kind;
+	}
+
+	public VillageKind kind() {
+		return kind;
 	}
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		return context.getPlayer() instanceof ServerPlayer player
-			? FlagPlanting.use(player, new BlockPlaceContext(context)) : InteractionResult.SUCCESS;
+			? FlagPlanting.use(player, new BlockPlaceContext(context), kind) : InteractionResult.SUCCESS;
 	}
 
 	public static ItemStack stack(Item flag, Integer kingdomId) {

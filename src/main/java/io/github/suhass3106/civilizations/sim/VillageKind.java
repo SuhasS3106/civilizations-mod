@@ -4,7 +4,7 @@ import java.util.Set;
 
 public enum VillageKind {
 	SETTLEMENT(Centre.TOWN_HALL, Trait.values()),
-	OUTPOST(Centre.NOTHING, Trait.PAYS_TAXES, Trait.GROWS_ALONE),
+	OUTPOST(Centre.NOTHING, Trait.PAYS_TAXES, Trait.GROWS_ALONE, Trait.GROWS_WITH_BUILDINGS),
 	COMPLEX(Centre.FLAG, Trait.SPREADS_LAND);
 
 	public enum Centre {
@@ -18,6 +18,7 @@ public enum VillageKind {
 		PAYS_TAXES,
 		PAYS_FOR_ITSELF,
 		GROWS_ALONE,
+		GROWS_WITH_BUILDINGS,
 		SPREADS_LAND
 	}
 

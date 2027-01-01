@@ -31,7 +31,16 @@ public final class Flags {
 	public static final long FIRST_CAPACITY = 512;
 
 	public record PlantOrder(PlayerRef player, Integer flagKingdomId, Pos pos, Integer sourceVillageId,
-			int perSlot, long seed) {
+			int perSlot, long seed, VillageKind kind, int buildRadius) {
+		public PlantOrder(PlayerRef player, Integer flagKingdomId, Pos pos, Integer sourceVillageId, int perSlot,
+				long seed) {
+			this(player, flagKingdomId, pos, sourceVillageId, perSlot, seed, VillageKind.SETTLEMENT,
+				SimConfig.defaults().initialBuildRadius());
+		}
+
+		private boolean paysForItself() {
+			return kind.has(VillageKind.Trait.PAYS_FOR_ITSELF);
+		}
 	}
 
 	private Flags() {
@@ -42,11 +51,23 @@ public final class Flags {
 				.filter(bound -> order.player() == null || bound.rulers.contains(order.player())).isEmpty()) {
 			return Optional.of(FlagRefusal.NOT_THE_RULER);
 		}
-		if (tooClose(places(state), order.pos())) {
-			return Optional.of(FlagRefusal.TOO_CLOSE);
+		Optional<FlagRefusal> badPlace = order.paysForItself() ? settlementRefusal(state, order)
+			: dependentRefusal(state, order);
+		return badPlace.or(() -> planter(state, order).filter(kingdom -> source(state, kingdom, order).isEmpty())
+			.map(kingdom -> FlagRefusal.NOT_ENOUGH_SETTLERS));
+	}
+
+	private static Optional<FlagRefusal> settlementRefusal(CivWorldState state, PlantOrder order) {
+		return tooClose(places(state), order.pos()) ? Optional.of(FlagRefusal.TOO_CLOSE) : Optional.empty();
+	}
+
+	private static Optional<FlagRefusal> dependentRefusal(CivWorldState state, PlantOrder order) {
+		if (planter(state, order).isEmpty()) {
+			return Optional.of(FlagRefusal.NO_KINGDOM);
 		}
-		return planter(state, order).filter(kingdom -> source(state, kingdom, order).isEmpty())
-			.map(kingdom -> FlagRefusal.NOT_ENOUGH_SETTLERS);
+		return state.villages.stream()
+			.anyMatch(village -> village.centre.horizontalDistance(order.pos()) <= village.buildRadius)
+			? Optional.of(FlagRefusal.IN_A_BUILDING_AREA) : Optional.empty();
 	}
 
 	public static Optional<Kingdom> planter(CivWorldState state, PlantOrder order) {
@@ -68,25 +89,36 @@ public final class Flags {
 			created.rulers.add(order.player());
 			return created;
 		});
-		Village village = new Village(Kingdoms.nextVillageId(state), KingdomNames.settlement(order.seed()), order.pos(),
-			order.seed());
-		village.buildRadius = SimConfig.defaults().initialBuildRadius();
-		village.autoGrowth = true;
-		village.jobTargets.put(Job.BUILDER, SETTLERS / 2);
+		Village village = new Village(Kingdoms.nextVillageId(state), name(order), order.pos(), order.seed());
+		village.kind = order.kind();
+		village.buildRadius = order.buildRadius();
+		village.autoGrowth = order.kind().has(VillageKind.Trait.GROWS_ALONE);
+		village.stockpile.setCapacity(FIRST_CAPACITY);
 		if (source.isPresent()) {
 			sendAdults(source.get(), village, SETTLERS);
 		} else {
 			newSettlers(village, order.seed()).forEach(village.citizens::add);
 		}
 		state.villages.add(village);
-		fund(village, order.perSlot());
-		if (order.player() == null) {
-			starterBuildings(village);
+		if (order.paysForItself()) {
+			village.jobTargets.put(Job.BUILDER, SETTLERS / 2);
+			fund(village, order.perSlot());
+			if (order.player() == null) {
+				starterBuildings(village);
+			}
+		} else {
+			village.jobTargets.put(Job.BUILDER, SETTLERS);
+			village.parentId = source.orElseThrow().id;
 		}
 		Kingdoms.addVillage(state, kingdom, village);
 		state.flags.add(new FlagSite(state.flags.size() + 1, order.pos().x(), order.pos().z(), village.id,
 			Optional.ofNullable(order.player()), false));
 		return new FlagResult.Planted(village.id);
+	}
+
+	private static String name(PlantOrder order) {
+		String name = KingdomNames.settlement(order.seed());
+		return order.kind().has(VillageKind.Trait.HAS_CIVILIANS) ? name : "Fort " + name;
 	}
 
 	private static int freeColour(CivWorldState state) {
@@ -118,7 +150,7 @@ public final class Flags {
 			.filter(id -> order.sourceVillageId() == null || id.equals(order.sourceVillageId()))
 			.map(id -> Villages.byId(state, id))
 			.flatMap(Optional::stream)
-			.filter(v -> v.kind == VillageKind.SETTLEMENT)
+			.filter(v -> v.kind.has(VillageKind.Trait.HAS_CIVILIANS))
 			.filter(v -> v.citizens.stream().filter(Citizen::civilianAdult).count() >= KING_SOURCE_MIN_ADULTS)
 			.min(Comparator.comparingDouble(v -> v.centre.horizontalDistance(order.pos())));
 	}
@@ -162,7 +194,6 @@ public final class Flags {
 	private static void fund(Village village, int perSlot) {
 		village.treasury.deposit(perSlot * 10L);
 		village.food += perSlot * 15L;
-		village.stockpile.setCapacity(FIRST_CAPACITY);
 		village.stockpile.add(Goods.METAL, perSlot * 2L);
 		village.stockpile.add(Goods.WOOD, perSlot * 3L);
 	}

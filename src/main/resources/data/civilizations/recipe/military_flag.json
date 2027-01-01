@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"I": "minecraft:iron_block",
+		"G": "minecraft:gold_block",
+		"P": "minecraft:gunpowder",
+		"F": "civilizations:settlement_flag"
+	},
+	"pattern": [
+		"IPI",
+		"GFG",
+		"IPI"
+	],
+	"result": {
+		"id": "civilizations:military_flag"
+	}
+}

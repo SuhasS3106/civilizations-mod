@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.suhass3106.civilizations.sim.kingdom.ComplexSettings;
 import org.junit.jupiter.api.Test;
 
 class TreasuryTest {
@@ -59,7 +60,7 @@ class TreasuryTest {
 	@Test
 	void hugeEmeraldRateSaturatesInsteadOfWrapping() {
 		SimConfig config = new SimConfig(2, 1.5, 1, 1, 2, 1.0, 40, 20, 0.25, 0.05,
-			SimConfig.defaults().approvalWeights(), 5, 0.25, Long.MAX_VALUE, 100, 100, 10, 10, 256, 64, 3, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96);
+			SimConfig.defaults().approvalWeights(), 5, 0.25, Long.MAX_VALUE, 100, 100, 10, 10, 256, 64, 3, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96, ComplexSettings.defaults());
 		Treasury t = new Treasury();
 		t.exchangeEmeralds(64, config);
 		assertEquals(Long.MAX_VALUE, t.balance());

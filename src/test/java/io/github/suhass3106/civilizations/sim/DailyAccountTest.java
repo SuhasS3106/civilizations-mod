@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.kingdom.ComplexSettings;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class DailyAccountTest {
 		worker.striking = false;
 		v.citizens.add(worker);
 		SimConfig noTax = new SimConfig(0, 1.5, 5, 1, 2, 1.0, 40, 20, 0.25, 0.05,
-			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96);
+			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96, ComplexSettings.defaults());
 		DayAccount account = DailyAccount.compute(v, noTax, 1);
 		assertEquals(5, account.wagesOwed());
 		assertEquals(0, account.paid());
@@ -81,7 +82,7 @@ class DailyAccountTest {
 		builder.job = Job.BUILDER;
 		outpost.citizens.add(builder);
 		SimConfig noTax = new SimConfig(0, 1.5, 5, 1, 2, 1.0, 40, 20, 0.25, 0.05,
-			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96);
+			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96, ComplexSettings.defaults());
 
 		DailyStep.run(outpost, parent, noTax, new NameGenerator(outpost.seed), 1);
 

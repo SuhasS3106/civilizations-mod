@@ -51,6 +51,56 @@ class FlagsTest {
 		return new Flags.PlantOrder(PLAYER, flagKingdomId, pos, sourceId, perSlot, 7);
 	}
 
+	private static Flags.PlantOrder base(Pos pos) {
+		return new Flags.PlantOrder(PLAYER, null, pos, null, 16, 7, VillageKind.COMPLEX, 112);
+	}
+
+	@Test
+	void aMilitaryFlagStartsAComplexOfTheNearestTown() {
+		CivWorldState state = new CivWorldState();
+		Village far = town(state, 10);
+		far.centre = new Pos(-900, 64, 0);
+		Village near = town(state, 10);
+		Kingdom kingdom = ruledBy(state, far, PLAYER);
+		Kingdoms.addVillage(state, kingdom, near);
+		FlagResult.Planted planted = assertInstanceOf(FlagResult.Planted.class,
+			Flags.plant(state, base(new Pos(200, 64, 0))));
+		Village complex = state.villages.getLast();
+		assertEquals(planted.villageId(), complex.id);
+		assertEquals(VillageKind.COMPLEX, complex.kind);
+		assertEquals(near.id, complex.parentId);
+		assertEquals(112, complex.buildRadius);
+		assertEquals(5, complex.citizens.size());
+		assertEquals(5, complex.jobTargets.get(Job.BUILDER));
+		assertEquals(5, near.citizens.size());
+		assertEquals(0, complex.treasury.balance());
+		assertEquals(List.of(far.id, near.id, complex.id), kingdom.villageIds);
+		Simulation.applyEffects(complex, SimConfig.defaults());
+		assertEquals(112, complex.buildRadius);
+	}
+
+	@Test
+	void aMilitaryFlagStaysOutOfTheBuildingAreaOfEachKingdom() {
+		CivWorldState state = new CivWorldState();
+		ruledBy(state, town(state, 20), PLAYER);
+		Village foreign = town(state, 10);
+		foreign.centre = new Pos(1000, 64, 0);
+		foreign.buildRadius = 64;
+		ruledBy(state, foreign, OTHER);
+		assertEquals(new FlagResult.Refused(FlagRefusal.IN_A_BUILDING_AREA),
+			Flags.plant(state, base(new Pos(1064, 64, 0))));
+		assertInstanceOf(FlagResult.Planted.class, Flags.plant(state, base(new Pos(1065, 64, 0))));
+	}
+
+	@Test
+	void aMilitaryFlagNeedsAKingdomWithWorkers() {
+		CivWorldState state = new CivWorldState();
+		assertEquals(new FlagResult.Refused(FlagRefusal.NO_KINGDOM), Flags.plant(state, base(new Pos(500, 64, 0))));
+		ruledBy(state, town(state, 9), PLAYER);
+		assertEquals(new FlagResult.Refused(FlagRefusal.NOT_ENOUGH_SETTLERS),
+			Flags.plant(state, base(new Pos(500, 64, 0))));
+	}
+
 	@Test
 	void distanceIsExact() {
 		CivWorldState state = new CivWorldState();
