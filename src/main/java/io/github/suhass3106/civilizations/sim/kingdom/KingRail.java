@@ -133,7 +133,7 @@ final class KingRail {
 				? Optional.empty()
 				: Optional.of(new KingOrder.Survey(from.id, to.id));
 		}
-		TrackWork estimate = new TrackWork(from.distanceTo(to.centre), 0, 0, 0);
+		TrackWork estimate = new TrackWork(from.centre.horizontalDistance(to.centre), 0, 0, 0);
 		if (RailOrders.cost(estimate, rail) > available || !start && !canBuild(from, from, day)
 				|| !end && !canBuild(to, to.kind == VillageKind.OUTPOST ? from : to, day)) {
 			return Optional.empty();
