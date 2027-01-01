@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.rail.train;
 import static io.github.suhass3106.civilizations.sim.rail.DealScene.COINS;
 import static io.github.suhass3106.civilizations.sim.rail.DealScene.SETTINGS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Citizen;
@@ -45,7 +46,9 @@ class ForeignTradeTest {
 	void aTrainTakesNothingFromAForeignTown() {
 		abroad.stockpile.add(Goods.WOOD, KingSupply.enough(abroad) + 20);
 		abroad.food = 500;
+		train.orders.put(Goods.WOOD, 1L);
 
+		assertFalse(TrainCargo.waiting(scene.state, abroad, train, SETTINGS));
 		assertEquals(0, TrainCargo.load(scene.state, abroad, train, CONFIG, SETTINGS));
 	}
 

@@ -56,6 +56,9 @@ public final class TrainCargo {
 	}
 
 	public static boolean waiting(CivWorldState state, Village origin, TrainState train, RailSettings settings) {
+		if (isAbroad(state, train, origin)) {
+			return false;
+		}
 		TrainState empty = new TrainState(train.id, train.villageId, train.service, train.atNode, train.cars);
 		empty.orders.putAll(train.orders);
 		return !goodsToLoad(state, origin, empty, settings).isEmpty();
