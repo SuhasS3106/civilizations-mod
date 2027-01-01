@@ -110,6 +110,13 @@ public final class ConstructionOrders {
 			otherFootprints(village, List.of()), terrain, PathPlan.NONE)));
 	}
 
+	public static int buildPaid(Village village, BuildingDefinition definition, PlacedTemplate site, Pos origin,
+			int rotation, Set<Pos> network, TerrainView terrain) {
+		queueNew(village, definition, 1, site, origin, rotation, network, otherFootprints(village, List.of()), terrain,
+			PathPlan.NONE);
+		return village.constructionQueue.getLast().target.id();
+	}
+
 	private static int queueNew(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,
 			int rotation, Set<Pos> network, Set<Pos> protectedArea, TerrainView terrain, PathPlan path) {
 		List<WorkItem> items = new ArrayList<>(PathWork.of(path, terrain));

@@ -136,7 +136,7 @@ public final class RailTraffic {
 	}
 
 	public static boolean hasRoom(RailNetwork network, RailEdge line) {
-		return RailRules.tracks(network, line.fromNode).stream().filter(track -> !track.passing).findFirst()
+		return !line.isASiding() && RailRules.tracks(network, line.fromNode).stream().filter(track -> !track.passing).findFirst()
 			.filter(track -> everyoneArrives(network, null,
 				new Stand(TrainState.NONE, nextTurn(network), true, track, service(network, line))))
 			.isPresent();

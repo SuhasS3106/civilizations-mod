@@ -23,6 +23,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.Range;
 import io.github.suhass3106.civilizations.sim.rail.Section;
+import io.github.suhass3106.civilizations.sim.rail.Siding;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.DirectedEdge;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
@@ -308,7 +309,15 @@ public final class RailCodecs {
 		ARM.fieldOf("other").forGetter(FlatCrossing::other)
 	).apply(i, FlatCrossing::new));
 
-	public static final Codec<RailNetwork> NETWORK =RecordCodecBuilder.create(i -> i.group(
+	private static final Codec<Siding> SIDING = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("edge").forGetter(Siding::edgeId),
+		Codec.INT.fieldOf("camp").forGetter(Siding::campId),
+		StateCodecs.POS.fieldOf("platformAt").forGetter(Siding::platform),
+		Codec.INT.fieldOf("rotation").forGetter(Siding::rotation),
+		Codec.INT.optionalFieldOf("platform", Siding.NO_PLATFORM).forGetter(Siding::platformId)
+	).apply(i, Siding::new));
+
+	public static final Codec<RailNetwork> NETWORK = RecordCodecBuilder.create(i -> i.group(
 		NODE.listOf().optionalFieldOf("nodes", List.of()).forGetter(n -> n.nodes),
 		EDGE.listOf().optionalFieldOf("edges", List.of()).forGetter(n -> n.edges),
 		RESERVATIONS.optionalFieldOf("reserved", Map.of()).forGetter(n -> n.reservedByNode),
@@ -317,8 +326,9 @@ public final class RailCodecs {
 			.forGetter(n -> n.trains.stream().map(train -> new SavedTrain(train, Optional.empty())).toList()),
 		HOLDERS.optionalFieldOf("holders", List.of()).forGetter(Hold::of),
 		CROSSING.listOf().optionalFieldOf("crossings", List.of()).forGetter(n -> n.crossings),
+		SIDING.listOf().optionalFieldOf("sidings", List.of()).forGetter(n -> n.sidings),
 		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId)
-	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, nextId) -> {
+	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId) -> {
 		RailNetwork n = new RailNetwork();
 		n.nodes.addAll(nodes);
 		n.edges.addAll(edges);
@@ -327,6 +337,7 @@ public final class RailCodecs {
 		trains.forEach(train -> n.trains.add(train.in(n)));
 		holders.forEach(hold -> hold.addTo(n));
 		n.crossings.addAll(crossings);
+		n.sidings.addAll(sidings);
 		n.nextId = nextId;
 		return n;
 	}));

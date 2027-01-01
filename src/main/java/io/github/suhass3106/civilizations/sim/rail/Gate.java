@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 public final class Gate {
 	public static final int MIDDLE = 0;
 	public static final int OUTERMOST = 2;
+	public static final int NO_GATE = OUTERMOST + 1;
 	private static final int ROOM_TO_GROW = 2;
 	private static final int ALL_FREE = 2 * OUTERMOST + 1;
 

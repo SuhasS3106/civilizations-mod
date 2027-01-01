@@ -87,6 +87,8 @@ public class CivConfigModel {
 
 	@RangeConstraint(min = 64, max = 100000)
 	public int maxRouteLength = 4096;
+	@RangeConstraint(min = 64, max = 1000)
+	public int maxSidingLength = 200;
 	@RangeConstraint(min = 100, max = 10000000)
 	public int maxSearchNodes = 200000;
 	@RangeConstraint(min = 0, max = 1000000)

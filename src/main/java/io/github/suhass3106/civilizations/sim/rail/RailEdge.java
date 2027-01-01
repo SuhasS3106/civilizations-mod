@@ -122,11 +122,19 @@ public final class RailEdge {
 
 	public Optional<LineQuote> quote(int wantedTracks, BridgeOffer bridge, long now) {
 		return quotes.stream().filter(offer -> offer.tracks() == wantedTracks && offer.bridge() == bridge
-			&& now < offer.expiresAt()).findFirst();
+			&& !isOver(offer, now)).findFirst();
 	}
 
 	public boolean hasExpiredQuotes(long now) {
-		return quotes.stream().anyMatch(offer -> now >= offer.expiresAt());
+		return quotes.stream().anyMatch(offer -> isOver(offer, now));
+	}
+
+	private boolean isOver(LineQuote offer, long now) {
+		return !isASiding() && now >= offer.expiresAt();
+	}
+
+	public boolean isASiding() {
+		return toPlace == Gate.NO_GATE;
 	}
 
 	public List<Integer> lanesToKeepRight(boolean reversed) {

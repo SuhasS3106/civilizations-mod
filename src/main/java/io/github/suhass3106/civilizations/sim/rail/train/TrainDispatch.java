@@ -56,6 +56,9 @@ public final class TrainDispatch {
 		if (found.isEmpty()) {
 			return new Refused("The line is not finished or not owned by this village");
 		}
+		if (found.get().isASiding()) {
+			return new Refused("A siding has no trains of its own. Buy the train on a line of the station");
+		}
 		RailEdge main = found.get();
 		if (cars.isEmpty() || cars.get(0) != CarKind.LOCOMOTIVE || cars.stream().filter(c -> c == CarKind.LOCOMOTIVE).count() != 1) {
 			return new Refused("A train needs exactly one locomotive, at the front");

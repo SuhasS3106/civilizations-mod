@@ -9,6 +9,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
 import io.github.suhass3106.civilizations.sim.rail.RailPaths;
 import io.github.suhass3106.civilizations.sim.rail.RailSettings;
+import io.github.suhass3106.civilizations.sim.rail.SidingOrders;
 import io.github.suhass3106.civilizations.sim.rail.train.RailTraffic;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -88,7 +89,8 @@ public final class RailLines {
 			.toList();
 		boolean open = edge.status == EdgeStatus.ACTIVE;
 		double length = edge.segments.isEmpty() ? 0 : open ? edge.length() : edge.lengthToBuild();
-		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), name(edge.toNode, state, names),
+		String end = edge.isASiding() ? SidingOrders.campOf(state, edge) : name(edge.toNode, state, names);
+		return new ViewPart.LineRow(edge.id, name(edge.fromNode, state, names), end,
 			edge.status, edge.builtDistance, length, edge.cost, trains, state.rail.villageOf(edge.fromNode),
 			state.rail.villageOf(edge.toNode), open ? TrainDispatch.longestTrain(state.rail, edge) : 0,
 			open && RailTraffic.hasRoom(state.rail, edge), edge.tracks, edge.laying,

@@ -134,6 +134,9 @@ public sealed interface ViewPart {
 			long cost, List<TrainRow> trains, int fromVillageId, int toVillageId, double longestTrain,
 			boolean hasRoom, int tracks, int laying, boolean canGrow, List<QuoteRow> quotes,
 			boolean waitsForTrains, boolean isABranch, int levelForOneMoreTrack) {
+		public boolean isASiding() {
+			return fromVillageId == toVillageId;
+		}
 	}
 
 	record QuoteRow(LineQuote costs, long expiresInTicks) {

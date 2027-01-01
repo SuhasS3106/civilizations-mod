@@ -20,6 +20,7 @@ public final class RailNetwork {
 	public final List<TrainState> trains = new ArrayList<>();
 	public final Map<Section, Integer> sectionHolder = new TreeMap<>();
 	public final List<FlatCrossing> crossings = new ArrayList<>();
+	public final List<Siding> sidings = new ArrayList<>();
 	public int nextId = 1;
 
 	public record Curve(RailEdge edge, int lane) {
@@ -143,6 +144,23 @@ public final class RailNetwork {
 	public void removeLine(RailEdge line) {
 		edges.remove(line);
 		setCrossings(line.id, List.of());
+		if (line.isASiding()) {
+			forgetSiding(line);
+			nodes.removeIf(node -> node.id() == line.toNode);
+		}
+	}
+
+	public void forgetSiding(RailEdge line) {
+		sidings.removeIf(siding -> siding.edgeId() == line.id);
+		reservedByNode.remove(line.toNode);
+	}
+
+	public Optional<Siding> siding(int edgeId) {
+		return sidings.stream().filter(siding -> siding.edgeId() == edgeId).findFirst();
+	}
+
+	public void replaceSiding(Siding siding) {
+		sidings.replaceAll(known -> known.edgeId() == siding.edgeId() ? siding : known);
 	}
 
 	public void replaceNode(RailNode node) {
@@ -164,6 +182,7 @@ public final class RailNetwork {
 		trains.forEach(t -> n.trains.add(t.copy()));
 		n.sectionHolder.putAll(sectionHolder);
 		n.crossings.addAll(crossings);
+		n.sidings.addAll(sidings);
 		n.nextId = nextId;
 		return n;
 	}
@@ -178,11 +197,13 @@ public final class RailNetwork {
 			&& trains.equals(n.trains)
 			&& sectionHolder.equals(n.sectionHolder)
 			&& crossings.equals(n.crossings)
+			&& sidings.equals(n.sidings)
 			&& nextId == n.nextId;
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, nextId);
+		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
+			nextId);
 	}
 }
