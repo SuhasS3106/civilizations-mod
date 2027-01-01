@@ -6,7 +6,7 @@ Put the files in `website/shots/`. Use the picture number as the name: `1.png`, 
 
 ## Settings
 
-- Solas Shader V3.9 and Patrix 32x for all pictures.
+- Solas Shader V3.9 for all pictures. Take them with Flashback.
 - PNG, 2560 × 1440 or larger.
 - World pictures: push F1 to hide the HUD. Clear the weather. Use a render distance of 16 chunks or more.
 - Screen pictures (marked **screen**): keep the HUD. Set the GUI scale to 3 or 4.
