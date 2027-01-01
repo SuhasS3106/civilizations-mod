@@ -7,6 +7,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.growth.Need;
+import io.github.suhass3106.civilizations.sim.growth.FullTowns;
 import io.github.suhass3106.civilizations.sim.kingdom.war.Occupation;
 import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
@@ -111,18 +112,18 @@ final class KingRail {
 		for (Village post : state.villages) {
 			if (post.kind == VillageKind.OUTPOST && king.villageIds.contains(post.id)) {
 				Optional<KingOrder> order = Claims.payer(state, post).filter(parent -> king.villageIds.contains(parent.id))
-					.flatMap(parent -> connect(state, parent, post));
+					.flatMap(parent -> connect(state, parent, post, day));
 				if (order.isPresent()) {
 					return order;
 				}
 			}
 		}
 		return Occupation.towns(state, king).stream().filter(town -> town.id != capital.id)
-			.flatMap(town -> connect(state, capital, town).stream()).findFirst()
+			.flatMap(town -> connect(state, capital, town, day).stream()).findFirst()
 			.or(() -> KingDeals.propose(state, king, settings));
 	}
 
-	private static Optional<KingOrder> connect(CivWorldState state, Village from, Village to) {
+	private static Optional<KingOrder> connect(CivWorldState state, Village from, Village to, long day) {
 		boolean start = !RailOrders.stationNodes(state, from.id).isEmpty();
 		boolean end = !RailOrders.stationNodes(state, to.id).isEmpty();
 		if (start && end) {
@@ -130,13 +131,15 @@ final class KingRail {
 				? Optional.empty()
 				: Optional.of(new KingOrder.Survey(from.id, to.id));
 		}
-		if (!start && !canBuild(from, from) || !end && !canBuild(to, to.kind == VillageKind.OUTPOST ? from : to)) {
+		if (!start && !canBuild(from, from, day)
+				|| !end && !canBuild(to, to.kind == VillageKind.OUTPOST ? from : to, day)) {
 			return Optional.empty();
 		}
 		return Optional.of(new KingOrder.AskFor(start ? to.id : from.id, Need.WANTED_BUILDING, Building.TRAIN_STATION));
 	}
 
-	private static boolean canBuild(Village place, Village payer) {
-		return place.autoGrowth && payer.hasBuilding(Building.TOWN_HALL) && !Stations.isBuiltOrOrdered(place);
+	private static boolean canBuild(Village place, Village payer, long day) {
+		return place.autoGrowth && payer.hasBuilding(Building.TOWN_HALL) && !Stations.isBuiltOrOrdered(place)
+			&& FullTowns.canTry(place, Building.TRAIN_STATION, day);
 	}
 }

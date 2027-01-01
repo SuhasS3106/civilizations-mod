@@ -73,6 +73,8 @@ class KingRailTest {
 		DailyStep.run(post, town, SimConfig.defaults(), new NameGenerator(post.seed), 1);
 		assertEquals(Need.WANTED_BUILDING, post.need);
 		assertEquals(Building.TRAIN_STATION, post.wantedBuilding);
+		io.github.suhass3106.civilizations.sim.growth.FullTowns.noPlace(post, Building.TRAIN_STATION, 1);
+		assertEquals(new KingOrder.Survey(1, 2), order(2).orElseThrow());
 	}
 
 	@Test
