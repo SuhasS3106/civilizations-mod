@@ -80,6 +80,6 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 		Background.compute("The route search", Util.backgroundExecutor(), server,
 			() -> onlyBySea ? bySea.get() : byLand.get().or(bySea),
 			route -> then.accept(onlyBySea ? route : TrainMarch.planTroopTrain(state, army, from, to,
-				CivServer.get(server).railSettings(), route)), Optional.empty());
+				CivServer.get(server).railSettings(), route)), Optional.<March>empty());
 	}
 }
