@@ -12,4 +12,4 @@ Use an empty train at the station first. If none can take a load, lend a train. 
 
 ## Consequences
 
-Each load uses normal sections. Armoured trains have priority, then troop trains, then other trains. At the destination, remove the loan or give the train its previous service. After a hit, apply losses to the soldiers in this load. If a gap stops the train, the army continues on foot.
+Each load uses normal sections. Armoured trains have priority, then troop trains, then other trains. At the destination, remove the loan or give the train its previous service. Count the stop if it was the next stop of that service. After a hit, apply losses to the soldiers in this load. If a gap stops the train or there is no room for a loan, the army continues on foot.

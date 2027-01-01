@@ -152,11 +152,13 @@ public final class TrainMarch {
 			}
 			var platform = RailRules.freePlatform(network, node);
 			if (platform.isEmpty()) {
+				walk(army, army.march.end(), ride);
 				return;
 			}
 			train = new TrainState(network.newId(), ride.from(), service, node, cars);
 			train.platformEdgeId = platform.get().id;
 			if (!RailTraffic.hasRoom(network, train, service)) {
+				walk(army, army.march.end(), ride);
 				return;
 			}
 			train.turn = RailTraffic.nextTurn(network);
@@ -218,7 +220,9 @@ public final class TrainMarch {
 			state.rail.releaseAll(train.id);
 			state.rail.trains.remove(train);
 		} else {
-			train.service = load.previous().get();
+			Service previous = load.previous().get();
+			train.service = train.phase == TrainPhase.DOCKED && state.rail.villageOf(train.atNode) == previous.nextStop()
+				? previous.advance() : previous;
 		}
 	}
 

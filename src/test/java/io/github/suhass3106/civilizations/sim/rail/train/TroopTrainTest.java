@@ -89,6 +89,17 @@ class TroopTrainTest {
 	}
 
 	@Test
+	void anArmyWalksWhenThereIsNoPlatformForALoan() {
+		Army army = army(8);
+		scene.train(from, line);
+		scene.train(from, line);
+		TrainMarch.step(scene.state, settings);
+		assertTrue(army.march.ride().isEmpty());
+		assertEquals(end, army.march.end());
+		assertEquals(2, scene.network.trains.size());
+	}
+
+	@Test
 	void aFreeWagonTakesOneVehicleAndReturnsToItsService() {
 		Army army = army(1);
 		var craft = new Craft(11, "cart", "wagon", army.kingdomId, CraftMotion.at(start, 0));
@@ -102,6 +113,7 @@ class TroopTrainTest {
 		assertFalse(craft.stowed);
 		assertTrue(craft.motion.position().horizontalDistance(end) < 1);
 		assertTrue(free.troops.isEmpty());
+		assertEquals(from, free.service.nextStop());
 	}
 
 	@Test
