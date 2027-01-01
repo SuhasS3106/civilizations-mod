@@ -71,8 +71,8 @@ public final class ConfigMapping {
 			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
 			c.wagonFood(), c.coachSeats(), c.cantileverMinLength(), c.coinsPerCantileverBlock(),
 			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars(),
-			new DealSettings(c.dealProposalDays(), c.dealHostileDays(), c.dealTrainHomeDays(), c.visitorFare(),
-				c.visitorsPerStop(), c.dealCrossingFee()));
+			new DealSettings(c.deals.proposalDays(), c.deals.hostileDays(), c.deals.homeDays(), c.deals.visitorFare(),
+				c.deals.visitorsPerStop(), c.deals.crossingFee()));
 	}
 
 	public static KingdomSettings kingdomSettings(CivConfig c) {
