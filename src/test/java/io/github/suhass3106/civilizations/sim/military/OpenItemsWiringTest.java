@@ -24,9 +24,8 @@ import io.github.suhass3106.civilizations.sim.military.craft.MotionGround;
 import io.github.suhass3106.civilizations.sim.military.craft.MovementProfile;
 import io.github.suhass3106.civilizations.sim.military.craft.WingMovement;
 import io.github.suhass3106.civilizations.sim.military.march.March;
-import io.github.suhass3106.civilizations.sim.military.march.Marches;
-import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Stop;
@@ -69,15 +68,18 @@ class OpenItemsWiringTest {
 			town.buildings.add(new Building(1, Building.TRAIN_STATION, 1, town.centre, 0, Set.of(), 0, 0));
 			town.buildingEffects.put(1, Effects.station(Stop.ARMY));
 		});
-		Army army = Armies.create(state, 1, "Rail Corps");
+		var owner = Kingdoms.create(state, "Rail", 1);
+		state.villages.forEach(town -> Kingdoms.addVillage(state, owner, town));
+		Army army = Armies.create(state, owner.id, "Rail Corps");
 		Vec3d from = new Vec3d(0, 64, 0);
 		Vec3d to = new Vec3d(2000, 64, 0);
 		rail.line(first, middle);
-		assertTrue(RoutePlanner.troopTrain(state, army, from, to).isEmpty());
+		assertEquals(middle, TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults())
+			.orElseThrow().ride().orElseThrow().to());
 		rail.line(middle, last);
-		March march = RoutePlanner.troopTrain(state, army, from, to).orElseThrow();
-		assertEquals(List.of(new Vec3d(1000, 64, 0), to), march.legs().stream().map(March.Leg::to).toList());
-		assertEquals(Marches.WALKING_SPEED * TrainMarch.SPEED_MULTIPLIER, march.legs().getFirst().speed());
+		March march = TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults()).orElseThrow();
+		assertEquals(last, march.ride().orElseThrow().to());
+		assertEquals(to, march.ride().orElseThrow().goal());
 	}
 
 	@Test

@@ -5,7 +5,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public record March(Vec3d start, List<Leg> legs, double done) {
+public record March(Vec3d start, List<Leg> legs, double done, Optional<Ride> ride) {
+	public record Ride(int from, int to, Vec3d goal, int delivered, int vehicles) {
+	}
+
+	public March(Vec3d start, List<Leg> legs, double done) {
+		this(start, legs, done, Optional.empty());
+	}
+
+	public boolean atPlatform() {
+		return ride.isPresent() && arrived();
+	}
+
 	public static final int NO_PORTAL = 0;
 	private static final double THROUGH_A_PORTAL = 1;
 	private static final double OFF_THE_BEACH = 1;
@@ -53,7 +64,7 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 	}
 
 	public March at(double newDone) {
-		return new March(start, legs, Math.clamp(newDone, 0, length()));
+		return new March(start, legs, Math.clamp(newDone, 0, length()), ride);
 	}
 
 	public double length() {
@@ -89,7 +100,7 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 	}
 
 	public boolean isAboard() {
-		return way() != Way.LAND;
+		return atPlatform() || way() != Way.LAND;
 	}
 
 	public boolean usesShips() {
@@ -201,7 +212,7 @@ public record March(Vec3d start, List<Leg> legs, double done) {
 			legStart = legEnd;
 			from = leg.to;
 		}
-		return new March(start, legs, strength > 0 ? length() : position);
+		return new March(start, legs, strength > 0 ? length() : position, ride);
 	}
 
 	public List<Gate> gates() {

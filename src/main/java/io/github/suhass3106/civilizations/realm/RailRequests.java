@@ -163,7 +163,7 @@ public final class RailRequests {
 	}
 
 	private static Optional<TrainState> ownTrain(CivWorldState state, Village village, int trainId) {
-		return state.rail.train(trainId).filter(train -> inRealm(state, village, train.villageId));
+		return state.rail.train(trainId).filter(train -> train.troops.isEmpty() && inRealm(state, village, train.villageId));
 	}
 
 	public static Optional<ActionResult> setTrainOrder(ServerPlayer player, SetTrainOrder request) {

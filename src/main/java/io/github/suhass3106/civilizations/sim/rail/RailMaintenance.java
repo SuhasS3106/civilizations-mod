@@ -8,6 +8,8 @@ import io.github.suhass3106.civilizations.sim.military.Armies;
 import io.github.suhass3106.civilizations.sim.military.Army;
 import io.github.suhass3106.civilizations.sim.military.SoldierState;
 import io.github.suhass3106.civilizations.sim.military.Wars;
+import io.github.suhass3106.civilizations.sim.military.craft.TrainHit;
+import io.github.suhass3106.civilizations.sim.rail.train.TrainDispatch;
 import java.util.function.ToIntFunction;
 
 public final class RailMaintenance {
@@ -79,6 +81,26 @@ public final class RailMaintenance {
 
 	public static boolean hit(CivWorldState state, int attacker, Vec3d at, double radius) {
 		boolean changed = false;
+		for (var train : state.rail.trains) {
+			if (train.troops.isEmpty() || attacker == RailEdge.NONE
+					|| !Wars.isAtWarWithOwner(state, attacker, train.villageId)) {
+				continue;
+			}
+			var chain = TrainDispatch.chain(state.rail, train.route.isEmpty()
+				? TrainDispatch.dockedParts(state.rail, train) : train.route);
+			if (chain.isEmpty()) {
+				continue;
+			}
+			double front = train.route.isEmpty() ? TrainDispatch.dockedFront(state.rail, train) : train.distance;
+			for (int car = 0; car < train.cars.size(); car++) {
+				double centre = train.carCentre(car) + front - train.distance;
+				if (chain.get().sampleAt(centre).subtract(at).length() <= radius + train.cars.get(car).length() / 2) {
+					TrainHit.on(state, train, 1.0 / train.cars.size());
+					changed = true;
+					break;
+				}
+			}
+		}
 		for (RailEdge edge : state.rail.edges) {
 			if (edge.kind != EdgeKind.MAIN || edge.status != EdgeStatus.ACTIVE || edge.segments.isEmpty()
 					|| attacker != RailEdge.NONE && !Wars.isAtWarWithOwner(state, attacker, ownerAt(state, edge, at))) {

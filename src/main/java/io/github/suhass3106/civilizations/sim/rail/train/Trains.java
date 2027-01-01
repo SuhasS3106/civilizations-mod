@@ -19,7 +19,8 @@ public final class Trains {
 	private static final double PASS_REACH = 64;
 	private static final double SIGNAL_MARGIN = 16;
 	private static final Comparator<TrainState> LONGEST_WAIT_FIRST =
-		Comparator.comparingInt((TrainState train) -> -train.phaseTicks).thenComparingInt(train -> train.id);
+		Comparator.comparing((TrainState train) -> train.troops.isEmpty())
+			.thenComparingInt(train -> -train.phaseTicks).thenComparingInt(train -> train.id);
 
 	private Trains() {
 	}
@@ -45,6 +46,7 @@ public final class Trains {
 	private static void depart(RailNetwork network, List<TrainState> trains, RailSettings settings, boolean live) {
 		List<TrainState> ready = trains.stream()
 			.filter(train -> train.phase == TrainPhase.DOCKED && !waitsForItsDriver(train, live))
+			.filter(train -> train.troops.isEmpty() || train.service.next() != 0)
 			.filter(train -> train.phaseTicks >= settings.dwellTicks()
 				&& (train.phaseTicks - settings.dwellTicks()) % TICKS_BETWEEN_TRIES == 0)
 			.sorted(LONGEST_WAIT_FIRST).toList();
@@ -66,7 +68,7 @@ public final class Trains {
 			}
 			case DEPARTING -> {
 				if (train.phaseTicks == 0) {
-					int loaded = load(state, train, config, settings);
+					int loaded = train.troops.isPresent() ? 0 : load(state, train, config, settings);
 					double rate = settings.itemsPerDwellTick() * Math.max(0.25, stationRatio(state, train));
 					train.phaseTicks = settings.bellTicks() + (int) Math.floor(loaded / rate) + 1;
 				}
@@ -77,7 +79,7 @@ public final class Trains {
 			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
-					int unloaded = unload(state, train);
+					int unloaded = train.troops.isPresent() ? 0 : unload(state, train);
 					train.phaseTicks = settings.bellTicks() + unloaded / settings.itemsPerDwellTick() + 1;
 				}
 				if (--train.phaseTicks <= 0) {

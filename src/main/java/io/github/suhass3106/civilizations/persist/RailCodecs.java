@@ -259,11 +259,20 @@ public final class RailCodecs {
 		return t;
 	}));
 
+	private static final Codec<TrainState.Troops> TROOPS = RecordCodecBuilder.create(i -> i.group(
+		Codec.INT.fieldOf("army").forGetter(TrainState.Troops::armyId),
+		Codec.INT.fieldOf("soldiers").forGetter(TrainState.Troops::soldiers),
+		Codec.INT.listOf().fieldOf("vehicles").forGetter(TrainState.Troops::vehicles),
+		SERVICE.optionalFieldOf("previous").forGetter(TrainState.Troops::previous)
+	).apply(i, TrainState.Troops::new));
+
 	public static final Codec<TrainState> TRAIN = RecordCodecBuilder.create(i -> i.group(
 		TRAIN_CORE.forGetter(t -> t),
 		Codec.INT.optionalFieldOf("turn", 0).forGetter(t -> t.turn),
-		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace)
-	).apply(i, (t, turn, exitPlace) -> {
+		Codec.INT.optionalFieldOf("exitPlace", Gate.MIDDLE).forGetter(t -> t.exitPlace),
+		TROOPS.optionalFieldOf("troops").forGetter(t -> t.troops)
+	).apply(i, (t, turn, exitPlace, troops) -> {
+		t.troops = troops;
 		t.exitPlace = exitPlace;
 		t.turn = turn;
 		return t;

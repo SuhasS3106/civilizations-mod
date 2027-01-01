@@ -9,8 +9,7 @@ import io.github.suhass3106.civilizations.sim.military.craft.Crew;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
 import io.github.suhass3106.civilizations.sim.military.portal.PortalLinks;
 import io.github.suhass3106.civilizations.sim.military.tactic.Landing;
-import io.github.suhass3106.civilizations.sim.rail.Stations;
-import io.github.suhass3106.civilizations.sim.rail.Stop;
+import io.github.suhass3106.civilizations.sim.rail.RailSettings;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -18,7 +17,7 @@ import java.util.function.Predicate;
 
 public interface RoutePlanner {
 	RoutePlanner STRAIGHT = (state, army, from, to, then) -> {
-		Optional<March> byTrain = troopTrain(state, army, from, to);
+		Optional<March> byTrain = TrainMarch.planTroopTrain(state, army, from, to, RailSettings.defaults());
 		if (byTrain.isPresent()) {
 			then.accept(byTrain.get());
 			return;
@@ -36,21 +35,6 @@ public interface RoutePlanner {
 
 	default Optional<AirDrop.Ground> ground() {
 		return Optional.empty();
-	}
-
-	static Optional<March> troopTrain(CivWorldState state, Army army, Vec3d from, Vec3d to) {
-		Optional<Village> start = state.villages.stream()
-			.filter(v -> Stations.has(v, Stop.ARMY)
-				&& v.distanceTo(from) <= Math.max(64, v.buildRadius))
-			.findFirst();
-		Optional<Village> end = state.villages.stream()
-			.filter(v -> Stations.has(v, Stop.ARMY)
-				&& v.distanceTo(to) <= Math.max(64, v.buildRadius))
-			.findFirst();
-		if (start.isEmpty() || end.isEmpty() || start.get().id == end.get().id) {
-			return Optional.empty();
-		}
-		return TrainMarch.planTroopTrain(state, army, start.get().id, end.get().id, Marches.WALKING_SPEED);
 	}
 
 	static Optional<Passage> passage(CivWorldState state, Army army, Predicate<Craft> fitsThrough, Vec3d from, Vec3d to) {

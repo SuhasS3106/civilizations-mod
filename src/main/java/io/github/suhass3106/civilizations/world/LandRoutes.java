@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.military.march.March;
 import io.github.suhass3106.civilizations.sim.military.march.MarchCosts;
 import io.github.suhass3106.civilizations.sim.military.march.MarchRoute;
 import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
+import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.military.march.SeaMarch;
 import io.github.suhass3106.civilizations.sim.military.march.Supply;
 import io.github.suhass3106.civilizations.sim.military.portal.Passage;
@@ -27,11 +28,6 @@ import net.minecraft.util.Util;
 public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	@Override
 	public void plan(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<March> then) {
-		Optional<March> byTrain = RoutePlanner.troopTrain(state, army, from, to);
-		if (byTrain.isPresent()) {
-			then.accept(byTrain.get());
-			return;
-		}
 		find(state, army, from, to, route -> route.ifPresent(then));
 	}
 
@@ -60,6 +56,11 @@ public record LandRoutes(MinecraftServer server) implements RoutePlanner {
 	}
 
 	public void find(CivWorldState state, Army army, Vec3d from, Vec3d to, Consumer<Optional<March>> then) {
+		var rail = TrainMarch.planTroopTrain(state, army, from, to, CivServer.get(server).railSettings());
+		if (rail.isPresent()) {
+			then.accept(rail);
+			return;
+		}
 		findWithShips(state, army, new Voyages.Refused(Voyages.NO_SHIP), false, from, to, then);
 	}
 

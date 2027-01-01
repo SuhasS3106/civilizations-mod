@@ -56,9 +56,9 @@
 
 **Files:** TrainMarch, TrainDispatch, train data, settings, codecs and ADR 0131.
 
-- [ ] Test walking to the station, a free train, loans, several loads, vehicles, hits and a broken route. Compare near and far.
-- [ ] Start with 8 soldiers per coach, one vehicle or gun per wagon and 24 cars per loan.
-- [ ] Commit: `feat(rail): carry armies on trains`
+- [x] Test walking to the station, a free train, loans, several loads, vehicles, hits and a broken route. Compare near and far.
+- [x] Start with 8 soldiers per coach, one vehicle or gun per wagon and 24 cars per loan.
+- [x] Commit: `feat(rail): carry armies on trains`
 
 ### Task 6: News and water
 

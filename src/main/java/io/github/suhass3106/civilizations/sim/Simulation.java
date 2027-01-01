@@ -57,6 +57,7 @@ import io.github.suhass3106.civilizations.sim.research.TopicTree;
 import java.util.Optional;
 import java.util.function.Supplier;
 import io.github.suhass3106.civilizations.sim.rail.train.Trains;
+import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.rail.build.RailProgress;
 import io.github.suhass3106.civilizations.sim.reputation.Reputation;
 import java.util.Comparator;
@@ -258,6 +259,7 @@ public final class Simulation {
 				Radar.step(state, battleRules.get().catalog(), routePlanner.ground(), tick);
 			}
 			ArmyLife.step(state, battleRules.get(), tick, STEP_TICKS);
+			TrainMarch.step(state, railSettings);
 			SeaBattles.step(state, battleRules.get(), tick / STEP_TICKS);
 			Encounters.step(state, battleRules.get(), battleRules.get().catalog().era(EraType.START).garrison(),
 				tick / STEP_TICKS);

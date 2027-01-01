@@ -52,8 +52,8 @@ final class Rams {
 				Mover two = new Mover(TrainHit.shape(car.kind()), CraftCollision.placement(car), velocity(network, train));
 				if (Ramming.touches(one, two) && body.startsToTouch(car)) {
 					double speed = Ramming.hitSpeed(one, two);
-					TrainHit.on(train, Ramming.lostShare(two.shape(), one.shape(), speed));
 					CivServer civ = CivServer.get(level.getServer());
+					TrainHit.on(civ.state(), train, Ramming.lostShare(two.shape(), one.shape(), speed));
 					RailMaintenance.hit(civ.state(), RailEdge.NONE, new Vec3d(car.getX(), car.getY(), car.getZ()),
 						RailMaintenance.GAP_RADIUS);
 					civ.markDirty();
