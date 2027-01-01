@@ -14,9 +14,16 @@ class RailTrackMeshTest {
 		CubicBezier3D.line(new Vec3d(0, 64, 0), new Vec3d(32, 64, 0))));
 
 	@Test
+	void theMeshHasNoTrackOverTheGap() {
+		var mesh = RailTrackMesh.buildWindow(LINE, 0, 32, LINE.sampleAt(16), List.of(16.0));
+		assertEquals(26, mesh.slices().size());
+		assertTrue(mesh.slices().stream().noneMatch(slice -> Math.abs(slice.samplePos().x() - 16) < 3));
+	}
+
+	@Test
 	void builtWindowSplitsIntoOneBlockSlicesWithExactVerticesAndBounds() {
 		Vec3d origin = LINE.sampleAt(16);
-		RailTrackMesh.Built built = RailTrackMesh.buildWindow(LINE, 0, 32, origin);
+		RailTrackMesh.Built built = RailTrackMesh.buildWindow(LINE, 0, 32, origin, List.of());
 		List<Quad> rawQuads = RailGeometry.window(LINE, 0, 32);
 		assertEquals(32, built.slices().size());
 		assertEquals(rawQuads.size() * 4 * RailTrackMesh.FLOATS_PER_VERTEX, built.vertices().length);

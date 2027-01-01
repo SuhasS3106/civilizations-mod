@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.client.rail;
 
 import io.github.suhass3106.civilizations.client.rail.Quad.Part;
+import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.ArrayList;
@@ -23,10 +24,10 @@ public final class RailTrackMesh {
 	}
 
 	public static float[] build(RailSpline spline, double from, double to, Vec3d origin) {
-		return buildWindow(spline, from, to, origin).vertices();
+		return buildWindow(spline, from, to, origin, List.of()).vertices();
 	}
 
-	public static Built buildWindow(RailSpline spline, double from, double to, Vec3d origin) {
+	public static Built buildWindow(RailSpline spline, double from, double to, Vec3d origin, List<Double> gaps) {
 		double end = Math.min(to, spline.length());
 		if (end <= from) {
 			return new Built(new float[0], List.of(), origin, origin);
@@ -42,6 +43,10 @@ public final class RailTrackMesh {
 		int vertexCursor = 0;
 		for (double s = from; s < end - 1e-9; s += SLICE) {
 			double sliceEnd = Math.min(s + SLICE, end);
+			double middle = (s + sliceEnd) / 2;
+			if (!gaps.isEmpty() && gaps.stream().anyMatch(gap -> Math.abs(gap - middle) < RailMaintenance.GAP_RADIUS)) {
+				continue;
+			}
 			List<Quad> quads = RailGeometry.window(spline, s, sliceEnd);
 			if (quads.isEmpty()) {
 				continue;
@@ -57,7 +62,7 @@ public final class RailTrackMesh {
 				}
 			}
 			int count = quads.size() * 4;
-			Vec3d centre = spline.sampleAt((s + sliceEnd) / 2);
+			Vec3d centre = spline.sampleAt(middle);
 			slices.add(new Slice(new Vec3d(centre.x(), centre.y() + LIGHT_OFFSET_Y, centre.z()), vertexCursor, count));
 			vertexCursor += count;
 			allQuads.addAll(quads);
