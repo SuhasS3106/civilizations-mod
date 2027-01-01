@@ -169,17 +169,14 @@ public final class RealmPartCodec {
 			case ViewPart.LinesPart l -> {
 				buf.writeByte(LINES);
 				writeList(buf, l.lines(), RealmPartCodec::writeLine);
-				writeList(buf, l.stations(), (b, s) -> {
-					b.writeVarInt(s.villageId());
-					b.writeUtf(s.name());
-					b.writeInt(s.x());
-					b.writeInt(s.z());
-				});
+				writeList(buf, l.stations(), RealmPartCodec::writeStation);
 				buf.writeVarLong(l.terms().coinsPerBlock());
 				buf.writeVarInt(l.terms().maxRouteLength());
 				buf.writeVarLong(l.terms().wagonItems());
 				buf.writeVarInt(l.terms().coachSeats());
 				writeList(buf, l.withoutLine(), RealmPartCodec::writeTrain);
+				writeList(buf, l.abroad(), RealmPartCodec::writeStation);
+				writeList(buf, l.deals(), RealmPartCodec::writeDeal);
 			}
 			case ViewPart.TerritoryPart t -> {
 				buf.writeByte(TERRITORY);
@@ -377,9 +374,11 @@ public final class RealmPartCodec {
 			case MAP -> new ViewPart.MapPart(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readVarInt(),
 				readRleBytes(buf, MAX_RLE_BYTES));
 			case LINES -> new ViewPart.LinesPart(readList(buf, RealmPartCodec::readLine),
-				readList(buf, b -> new ViewPart.StationRow(b.readVarInt(), b.readUtf(), b.readInt(), b.readInt())),
+				readList(buf, RealmPartCodec::readStation),
 				new ViewPart.RailTerms(buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt()),
-				readList(buf, RealmPartCodec::readTrain));
+				readList(buf, RealmPartCodec::readTrain),
+				readList(buf, RealmPartCodec::readStation),
+				readList(buf, RealmPartCodec::readDeal));
 			case TERRITORY -> new ViewPart.TerritoryPart(buf.readInt(), buf.readInt(), buf.readVarInt(),
 				readRleBytes(buf, MAX_RLE_BYTES),
 				readList(buf, b -> new ViewPart.HolderRow(readOptional(b, FriendlyByteBuf::readVarInt), b.readUtf(),
@@ -712,6 +711,43 @@ public final class RealmPartCodec {
 	private static ViewPart.Outline readOutline(FriendlyByteBuf buf) {
 		return new ViewPart.Outline(buf.readVarInt(), buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(),
 			buf.readInt(), buf.readBoolean());
+	}
+
+	private static void writeStation(FriendlyByteBuf buf, ViewPart.StationRow s) {
+		buf.writeVarInt(s.villageId());
+		buf.writeUtf(s.name());
+		buf.writeInt(s.x());
+		buf.writeInt(s.z());
+	}
+
+	private static ViewPart.StationRow readStation(FriendlyByteBuf buf) {
+		return new ViewPart.StationRow(buf.readVarInt(), buf.readUtf(), buf.readInt(), buf.readInt());
+	}
+
+	private static void writeDeal(FriendlyByteBuf buf, ViewPart.DealRow deal) {
+		buf.writeVarInt(deal.dealId());
+		writeList(buf, deal.info(), RealmPartCodec::writeWords);
+		writeList(buf, deal.buttons(), (b, button) -> {
+			writeWords(b, button.label());
+			b.writeEnum(button.verb());
+			b.writeVarInt(button.target());
+			b.writeVarLong(button.value());
+		});
+	}
+
+	private static ViewPart.DealRow readDeal(FriendlyByteBuf buf) {
+		return new ViewPart.DealRow(buf.readVarInt(), readList(buf, RealmPartCodec::readWords),
+			readList(buf, b -> new ViewPart.DealButton(readWords(b), b.readEnum(ViewPart.DealVerb.class),
+				b.readVarInt(), b.readVarLong())));
+	}
+
+	private static void writeWords(FriendlyByteBuf buf, ViewPart.Words words) {
+		buf.writeUtf(words.key());
+		writeList(buf, words.words(), FriendlyByteBuf::writeUtf);
+	}
+
+	private static ViewPart.Words readWords(FriendlyByteBuf buf) {
+		return new ViewPart.Words(buf.readUtf(), readList(buf, FriendlyByteBuf::readUtf));
 	}
 
 	private static void writeLine(FriendlyByteBuf buf, ViewPart.LineRow r) {

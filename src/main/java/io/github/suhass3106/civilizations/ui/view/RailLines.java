@@ -48,7 +48,9 @@ public final class RailLines {
 			.map(train -> train(state, train, names))
 			.toList();
 		return new ViewPart.LinesPart(rows, stations, new ViewPart.RailTerms(settings.coinsPerBlock(),
-			settings.maxRouteLength(), settings.wagonItems(), settings.coachSeats()), withoutLine);
+			settings.maxRouteLength(), settings.wagonItems(), settings.coachSeats()), withoutLine,
+			DealRows.abroad(state, villageId).stream().flatMap(v -> station(state, v.id, v.name).stream()).toList(),
+			DealRows.of(state, villageId));
 	}
 
 	private static ViewPart.TrainRow train(CivWorldState state, TrainState train, Map<Integer, String> names) {

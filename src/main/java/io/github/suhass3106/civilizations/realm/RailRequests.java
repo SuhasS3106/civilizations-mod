@@ -4,6 +4,7 @@ import io.github.suhass3106.civilizations.CivilizationsMod;
 import io.github.suhass3106.civilizations.network.PayloadGuard;
 import io.github.suhass3106.civilizations.network.RealmPayloads.ActionResult;
 import io.github.suhass3106.civilizations.network.RealmPayloads.BuyTrain;
+import io.github.suhass3106.civilizations.network.RealmPayloads.DealAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineAction;
 import io.github.suhass3106.civilizations.network.RealmPayloads.LineVerb;
 import io.github.suhass3106.civilizations.network.RealmPayloads.OrderLine;
@@ -42,6 +43,8 @@ public final class RailRequests {
 	static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(OrderLine.TYPE, (p, c) ->
 			RealmRequests.reply(c.player(), orderLine(c.player(), p)));
+		ServerPlayNetworking.registerGlobalReceiver(DealAction.TYPE, (p, c) ->
+			RealmRequests.reply(c.player(), DealRequests.act(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(LineAction.TYPE, (p, c) ->
 			RealmRequests.reply(c.player(), lineAction(c.player(), p)));
 		ServerPlayNetworking.registerGlobalReceiver(BuyTrain.TYPE, (p, c) ->
@@ -213,7 +216,7 @@ public final class RailRequests {
 		return id != null && BuiltInRegistries.ITEM.containsKey(id);
 	}
 
-	private static ActionResult refused(String reason) {
+	static ActionResult refused(String reason) {
 		return new ActionResult(false, "civilizations.message.rail_refused", List.of(reason));
 	}
 }
