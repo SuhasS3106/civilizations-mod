@@ -15,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
 import io.github.suhass3106.civilizations.sim.rail.CubicBezier3D;
 import io.github.suhass3106.civilizations.sim.rail.BridgeOffer;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
+import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.Joints;
 import io.github.suhass3106.civilizations.sim.rail.LineQuote;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
@@ -88,6 +89,16 @@ class KingRailTest {
 			other.villageIds.add(id);
 		}
 		state.kingdoms.add(other);
+		for (RailNode node : state.rail.nodes) {
+			RailEdge track = new RailEdge(state.rail.newId(), EdgeKind.THROAT, node.id(), node.id(),
+				List.of(CubicBezier3D.line(node.position(), node.position().add(new Vec3d(55, 0, 0)))));
+			track.stationVillageId = node.villageId();
+			track.stationBuildingId = node.stationBuildingId();
+			track.platformTrack = 0;
+			track.status = EdgeStatus.ACTIVE;
+			track.builtDistance = track.length();
+			state.rail.edges.add(track);
+		}
 		for (int day = 1; day <= 100; day++) {
 			KingOrders.daily(state, day, SimConfig.defaults(), KingdomSettings.defaults());
 			for (RailEdge line : state.rail.edges) {
@@ -102,7 +113,8 @@ class KingRailTest {
 				}
 			}
 		}
-		assertEquals(4, state.rail.edges.size());
+		assertEquals(4, state.rail.edges.stream().filter(edge -> edge.kind == EdgeKind.MAIN).count());
+		assertEquals(4, state.rail.trains.size());
 		assertTrue(state.rail.edges.stream().allMatch(RailEdge::open));
 	}
 

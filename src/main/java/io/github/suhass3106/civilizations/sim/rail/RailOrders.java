@@ -112,7 +112,7 @@ public final class RailOrders {
 	private record NodePair(int from, int to, int busy, double distance) {
 	}
 
-	private static boolean hasDirectLine(CivWorldState state, int villageA, int villageB) {
+	public static boolean hasDirectLine(CivWorldState state, int villageA, int villageB) {
 		return state.rail.edges.stream()
 			.filter(e -> e.kind == EdgeKind.MAIN && !e.status.isDead())
 			.anyMatch(e -> {

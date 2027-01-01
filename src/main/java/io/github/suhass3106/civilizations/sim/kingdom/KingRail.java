@@ -124,7 +124,8 @@ final class KingRail {
 		boolean start = !RailOrders.stationNodes(state, from.id).isEmpty();
 		boolean end = !RailOrders.stationNodes(state, to.id).isEmpty();
 		if (start && end) {
-			return RailPaths.reachable(state.rail, from.id, to.id) ? Optional.empty()
+			return RailOrders.hasDirectLine(state, from.id, to.id) || RailPaths.reachable(state.rail, from.id, to.id)
+				? Optional.empty()
 				: Optional.of(new KingOrder.Survey(from.id, to.id));
 		}
 		if (!start && !canBuild(from, from) || !end && !canBuild(to, to.kind == VillageKind.OUTPOST ? from : to)) {
