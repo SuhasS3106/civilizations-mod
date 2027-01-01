@@ -12,9 +12,6 @@ import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
-import io.github.suhass3106.civilizations.sim.economy.Link;
-import io.github.suhass3106.civilizations.sim.economy.LinkKind;
-import io.github.suhass3106.civilizations.sim.economy.LinkState;
 import io.github.suhass3106.civilizations.sim.economy.WaterSupply;
 import io.github.suhass3106.civilizations.sim.kingdom.KingTrade;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -94,12 +91,18 @@ class OpenItemsWiringTest {
 		wet.stockpile.add(Goods.WATER, 100);
 		state.villages.add(dry);
 		state.villages.add(wet);
-		Link rail = new Link(1, 2, LinkKind.RAIL, LinkState.WORKING, 300);
-		rail.state = LinkState.WORKING;
-		state.links.add(rail);
+		RailScene rail = new RailScene(state);
+		rail.station(dry, 1);
+		rail.station(wet, 1);
+		int between = rail.station(150, 0, 1);
+		rail.line(dry.id, between);
+		var line = rail.line(between, wet.id);
 		long delivered = WaterSupply.deliverByRail(state, dry, 20);
 		assertEquals(20L, delivered);
 		assertEquals(20L, dry.stockpile.count(Goods.WATER));
+		line.gaps.add(5.0);
+		assertEquals(0L, WaterSupply.deliverByRail(state, dry, 20));
+		assertEquals(80L, wet.stockpile.count(Goods.WATER));
 	}
 
 	@Test

@@ -4,6 +4,9 @@ Each item has steps, an expected result and the commit SHA.
 
 ## Rail network, step 5: war (2027-01-01)
 
+- [ ] Build a rail depot in a town. Connect each end. The two tracks take goods trains. A passenger train cannot stop at the depot. (`68e58fca`)
+- [ ] Order a large army with a gun to a distant town. Check the walk to the platform, successive departures, the gun at the destination and the last walk. Repeat with an empty train at the first station and then with a broken line. (`c75b4b83`)
+
 - [ ] Start a war. Hit an enemy bridge with a shell while a train approaches. Check both directions. The train stops before the gap. Save and load. The gap stays closed while enemy soldiers are near it. (`52f3be90`, `31317992`)
 - [ ] Move the enemy soldiers more than 32 blocks away. The bed and bridge return and the train continues. Repeat with no player near the bridge. Check the bridge when you return. (`31317992`)
 - [ ] Capture one station town. The line closes. Capture the other town and leave enemy land across the route. The line stays closed. Take the remaining land. After the land check, a train can use the line. (`03a5af9b`)

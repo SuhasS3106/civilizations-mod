@@ -64,5 +64,5 @@
 
 **Files:** News and water rules, RailPaths and author checks.
 
-- [ ] Test two open lines and the same route after a break.
-- [ ] Commit: `feat(rail): send news and water over open routes`
+- [x] Test two open lines and the same route after a break.
+- [x] Commit: `feat(rail): send news and water over open routes`

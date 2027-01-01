@@ -15,14 +15,31 @@ public final class RailScene {
 	public static final double TRACK = 70;
 	private static final int BUILDING = 1;
 
-	public final CivWorldState state = new CivWorldState();
-	public final RailNetwork network = state.rail;
+	public final CivWorldState state;
+	public final RailNetwork network;
+
+	public RailScene() {
+		this(new CivWorldState());
+	}
+
+	public RailScene(CivWorldState state) {
+		this.state = state;
+		network = state.rail;
+	}
 
 	public int station(int x, int z, int tracks) {
 		int village = state.villages.size() + 1;
 		Village town = new Village(village, "Town " + village, new Pos(x, 64, z), village);
 		town.treasury.deposit(100_000);
 		state.villages.add(town);
+		station(town, tracks);
+		return village;
+	}
+
+	public void station(Village town, int tracks) {
+		int village = town.id;
+		int x = town.centre.x();
+		int z = town.centre.z();
 		for (CardinalDir side : List.of(CardinalDir.WEST, CardinalDir.EAST)) {
 			Vec3d gate = new Vec3d(x + side.dx() * TRACK, 64, z);
 			RailNode node = new RailNode(network.newId(), gate, side, village, BUILDING);
@@ -31,7 +48,6 @@ public final class RailScene {
 				addThroat(node, new Vec3d(x, 64, z + track * 4), track);
 			}
 		}
-		return village;
 	}
 
 	private void addThroat(RailNode node, Vec3d middle, int track) {

@@ -3,10 +3,9 @@ package io.github.suhass3106.civilizations.sim.economy;
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
-import io.github.suhass3106.civilizations.sim.Villages;
+import io.github.suhass3106.civilizations.sim.rail.RailPaths;
 import io.github.suhass3106.civilizations.sim.rail.train.CarKind;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 public final class WaterSupply {
@@ -54,29 +53,20 @@ public final class WaterSupply {
 
 	public static long deliverByRail(CivWorldState state, Village needy, long needed) {
 		long delivered = 0;
-		for (Link link : state.links) {
-			if (link.state != LinkState.WORKING || link.kind != LinkKind.RAIL) {
+		for (Village donor : state.villages) {
+			if (donor.id == needy.id) {
 				continue;
 			}
-			int otherId = link.fromVillageId == needy.id ? link.toVillageId
-				: (link.toVillageId == needy.id ? link.fromVillageId : -1);
-			if (otherId < 0) {
-				continue;
-			}
-			Optional<Village> donor = Villages.byId(state, otherId);
-			if (donor.isEmpty()) {
-				continue;
-			}
-			long surplus = donor.get().stockpile.count(Goods.WATER) - demand(donor.get());
-			if (surplus <= 0) {
+			long surplus = donor.stockpile.count(Goods.WATER) - demand(donor);
+			if (surplus <= 0 || !RailPaths.reachable(state.rail, donor.id, needy.id)) {
 				continue;
 			}
 			long batch = Math.min(TRAIN_BATCH, Math.min(surplus, needed - delivered));
 			if (batch > 0) {
-				long taken = donor.get().stockpile.remove(Goods.WATER, batch);
+				long taken = donor.stockpile.remove(Goods.WATER, batch);
 				long left = needy.stockpile.add(Goods.WATER, taken);
 				if (left > 0) {
-					donor.get().stockpile.add(Goods.WATER, left);
+					donor.stockpile.add(Goods.WATER, left);
 				}
 				delivered += taken - left;
 				if (delivered >= needed) {
