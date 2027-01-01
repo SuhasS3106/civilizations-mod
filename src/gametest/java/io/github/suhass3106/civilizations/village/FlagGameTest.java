@@ -283,10 +283,13 @@ public final class FlagGameTest {
 
 		kingdom.rulers.clear();
 		kingdom.rulers.add(area.ref());
-		context.assertTrue(RealmRequests.changeComplex(area.player, remove).orElseThrow().ok(), "the ruler removes it");
-		context.assertTrue(area.planted().isEmpty(), "the complex is gone");
-		context.assertTrue(area.level.getBlockState(area.spot).isAir(), "the flag block is gone");
-		context.succeed();
+		context.runAfterDelay(RealmRequests.MIN_TICKS_BETWEEN_REQUESTS, () -> {
+			context.assertTrue(RealmRequests.changeComplex(area.player, remove).orElseThrow().ok(),
+				"the ruler removes it");
+			context.assertTrue(area.planted().isEmpty(), "the complex is gone");
+			context.assertTrue(area.level.getBlockState(area.spot).isAir(), "the flag block is gone");
+			context.succeed();
+		});
 	}
 
 	@GameTest(setupTicks = 0)

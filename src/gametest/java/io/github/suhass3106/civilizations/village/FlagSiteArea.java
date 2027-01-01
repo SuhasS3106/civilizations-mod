@@ -11,6 +11,7 @@ import io.github.suhass3106.civilizations.sim.PlayerRef;
 import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
+import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
 import io.github.suhass3106.civilizations.world.CivServer;
 import io.github.suhass3106.civilizations.world.MockPlayers;
 import io.github.suhass3106.civilizations.world.Positions;
@@ -38,7 +39,6 @@ final class FlagSiteArea {
 	private static final int FAR_AWAY = 60_000;
 	private static final int SPACING = 3_000;
 	private static final int LOADED_CHUNKS = 6;
-	private static final int HOME_ID = 9800;
 	private static final int HOME_DISTANCE = 1_000;
 
 	final ServerLevel level;
@@ -47,6 +47,7 @@ final class FlagSiteArea {
 	final BlockPos spot;
 	private final Map<BlockPos, BlockState> changed = new HashMap<>();
 	private final int place;
+	private int homeId;
 
 	FlagSiteArea(GameTestHelper context, int place) {
 		this.place = place;
@@ -88,16 +89,17 @@ final class FlagSiteArea {
 
 	List<Village> settlements() {
 		return civ.state().villages.stream()
-			.filter(v -> v.id == HOME_ID + place || v.centre.horizontalDistance(Positions.toPos(spot)) < SPACING / 2.0)
+			.filter(v -> v.id == homeId || v.centre.horizontalDistance(Positions.toPos(spot)) < SPACING / 2.0)
 			.toList();
 	}
 
 	List<Village> planted() {
-		return settlements().stream().filter(v -> v.id != HOME_ID + place).toList();
+		return settlements().stream().filter(v -> v.id != homeId).toList();
 	}
 
 	Kingdom home(PlayerRef ruler, int adults) {
-		Village home = new Village(HOME_ID + place, "Flag home " + place,
+		homeId = Kingdoms.nextVillageId(civ.state());
+		Village home = new Village(homeId, "Flag home " + place,
 			new Pos(spot.getX() + HOME_DISTANCE, spot.getY(), spot.getZ()), 1L);
 		for (int i = 0; i < adults; i++) {
 			home.citizens.add(new Citizen(home.newId(), "Adult " + i, false, false));
