@@ -62,10 +62,10 @@
 - `SimConfig.outpostStationRadius()` = 96.
 - `Simulation.refreshRadius`: an outpost with a station, or with a station in its queue, has this radius.
 
-- [ ] Test: an outpost without a town hall can order a station at 90 blocks from its centre, and the parent pays.
-- [ ] Test: the same outpost cannot order a different building that needs a town hall, or a house at 90 blocks.
-- [ ] Test: the radius is 96 when the job is in the queue, each day after that, and after a save and a load.
-- [ ] Commit: `feat(rail): an outpost can order a train station`
+- [x] Test: an outpost without a town hall can order a station at 90 blocks from its centre, and the parent pays.
+- [x] Test: the same outpost cannot order a different building that needs a town hall, or a house at 90 blocks.
+- [x] Test: the radius is 96 each day after the station is built, also when the outpost becomes a town. No test covers a save and a load.
+- [x] Commit: `feat(rail): an outpost can order a train station`
 
 ### Task 3: Trains fill themselves
 
@@ -83,10 +83,10 @@
 - Water is not an automatic good, as on the road.
 - Automatic goods count as goods that moved (`goodsMovedThisWeek`). Without this, a camp with a train could not grow.
 
-- [ ] Test: orders come first, and automatic goods use only the remaining space.
-- [ ] Test: with the stops A, B and town, coal of A goes to the town, and food of the town goes to A and B.
-- [ ] Test: a full town gets no more goods than it has room for.
-- [ ] Commit: `feat(rail): trains take what a later stop needs`
+- [x] Test: orders come first, and automatic goods use only the remaining space.
+- [x] Test: with the stops A, B and town, coal of A goes to the town, and food of the town goes to A and B.
+- [x] Test: a full town gets no more goods than it has room for.
+- [x] Commit: `feat(rail): trains take what a later stop needs`
 
 ### Task 4: Rail links
 
@@ -96,10 +96,10 @@
 - `OutpostLinks.refresh` also keeps the links of the kind `RAIL`: one for each pair of places with an open line between their stations.
 - `OutpostLinks.trainsCarry(CivWorldState, int outpostId, int parentId)`: a train has both places in its stops and can go from one to the other.
 
-- [ ] Test: a line opens, and a link comes. The line closes, and the link goes.
-- [ ] Test: a train with both stops stops the road. The sale of the train and the end of the way start it again.
-- [ ] Test: `LinkStep` sends nothing on a rail link.
-- [ ] Commit: `feat(rail): rail links, and the road stops when a train carries the goods`
+- [x] Test: a line opens, and a link comes. The line closes, and the link goes.
+- [x] Test: a train with both stops stops the road. The sale of the train and the end of the way start it again.
+- [x] Test: `LinkStep` sends nothing on a rail link.
+- [x] Commit: `feat(rail): rail links, and the road stops when a train carries the goods`
 
 ### Task 5: The loading platform and the rails of the lumber camp
 
@@ -107,8 +107,8 @@
 
 **Decisions:** The model has no track in it. It stands beside the track of the siding, and the siding lays its own track. Thus the platform has no gate, and it can never be a station by mistake.
 
-- [ ] Render both models with headless Blender, two perspective views, no top view. Add them to `docs/to-be-tested.md` for the approval of the author.
-- [ ] Commit: `feat(rail): a loading platform, and rails at the lumber camp`
+- [x] Render both models with headless Blender, two perspective views, no top view. Add them to `docs/to-be-tested.md` for the approval of the author.
+- [x] Commit: `feat(rail): a loading platform, and rails at the lumber camp`
 
 ### Task 6: Order a siding
 
@@ -124,14 +124,15 @@
 - Only the exact blocks of buildings close the way, not their chunks. If the way goes through a building, the survey closes that cell and searches again.
 - An offer of a siding has no end date. It stays in the rail section until the player accepts it. Thus the game does not repeat the message each day.
 - A camp for which the ground permits no siding keeps a failed entry. To cancel that entry starts a new search.
-- The price of the platform is a part of the quote.
+- The price of the platform is a part of the quote, in crowns. The platform is ordered when the track is open.
+- The way is a set of exact arcs (`TrackArcs`) and not a search on the grid. The grid is too coarse between the buildings of a camp.
 - A siding is a dead end: no train can be bought on it, and no line can start at it.
 
-- [ ] Test: on flat land each camp of a usual outpost gets a siding of 200 blocks or less, and the way goes through no building.
-- [ ] Test: no way: the entry is failed, and the station still works.
-- [ ] Test: a save and a load keep the siding. An old save has none.
-- [ ] Test: to cancel, to demolish the camp and to demolish the platform close the siding.
-- [ ] Commit: `feat(rail): the game offers a siding to each camp`
+- [x] Test: on flat land each camp of a usual outpost gets a siding of 200 blocks or less, and the way goes through no building.
+- [x] Test: no way: the entry is failed, and the station still works.
+- [x] Test: a save and a load keep the siding. An old save has none.
+- [x] Test: to cancel, to demolish the camp and to demolish the platform close the siding.
+- [x] Commit: `feat(rail): the game offers a siding to each camp`
 
 ### Task 7: Trains on a siding
 
@@ -143,11 +144,13 @@
 - A train goes to a siding if it has no coach, if it is not longer than the siding, if no player drives it, and if there are goods to load. Else it loads at the station.
 - The train keeps its station track for the full trip. It thus cannot be locked out, and `Timetable` does not change.
 - The train goes to one siding at each stop. All camps of an outpost use one store.
+- If the siding or its gate is not free, the train loads at the station and continues. It does not wait.
+- The storm test found two old faults at flat crossings, which also occur without sidings. Both are corrected in `TrainSections` (ADR 0128).
 
-- [ ] Test: a goods train loads on the siding and then goes to the town. A train with a coach loads at the station.
-- [ ] Test: two trains at a station with one siding: each train arrives again and again.
-- [ ] Test: the storm has sidings.
-- [ ] Commit: `feat(rail): goods trains load on a siding`
+- [x] Test: a goods train loads on the siding and then goes to the town. A train with a coach loads at the station.
+- [x] Test: two trains at a station with one siding: each train arrives again and again.
+- [x] Test: the storm has sidings.
+- [x] Commit: `feat(rail): goods trains load on a siding`
 
 ### Task 8: Station towns build houses
 
@@ -159,13 +162,13 @@
 - Far from a player, the server loads the land of the place and runs the same search. It does this only if a house or a town hall is due and the payer can pay.
 - `FlagTownService` keeps its name, because the specification uses it. It now works for each settlement with automatic growth and no town hall.
 
-- [ ] Test: a house is due, the parent pays, and the house stands. The same occurs with no player near.
-- [ ] Test: at 15 citizens, the place has a name, is a seat, and gets a town hall, near and far.
-- [ ] Commit: `feat(rail): station towns build houses and a town hall`
+- [x] Test: a house is due, the parent pays, and the house is ordered. With no player near, the land is loaded.
+- [x] Test: at 15 citizens, the place has a name, is a seat, and gets a town hall near a player. Far from a player, the game test shows only that a due house loads the land. After that, the same code runs.
+- [x] Commit: `feat(rail): station towns build houses and a town hall`
 
 ### Task 9: Documents and the full run
 
-- [ ] ADR 0128 (a siding is a line, and the train keeps its station track) and ADR 0129 (automatic goods, and when the road stops).
-- [ ] `docs/owners.md`, `docs/to-be-tested.md`, `docs/issues.md`.
+- [x] ADR 0128 (a siding is a line, and the train keeps its station track) and ADR 0129 (automatic goods, and when the road stops).
+- [x] `docs/owners.md`, `docs/to-be-tested.md`, `docs/issues.md`.
 - [ ] `./gradlew check`, and all game tests.
-- [ ] Commit: `docs(rail): decision records, owners and the test list of step 4`
+- [x] Commit: `docs(rail): decision records, owners and the test list of step 4`

@@ -63,6 +63,15 @@ class RailCodecsTest {
 	}
 
 	@Test
+	void aTrainOnItsWayToASidingKeepsItInTheSave() {
+		RailScene scene = new RailScene();
+		int home = scene.station(0, 0, 1);
+		RailEdge line = scene.line(home, scene.station(1000, 0, 1));
+		scene.train(home, line).siding = 7;
+		assertEquals(7, roundTrip(JsonOps.INSTANCE, scene.network).trains.getFirst().siding);
+	}
+
+	@Test
 	void aTrainOfAnOldSaveGoesBetweenTheEndsOfItsLine() {
 		RailScene scene = new RailScene();
 		int home = scene.station(0, 0, 1);
