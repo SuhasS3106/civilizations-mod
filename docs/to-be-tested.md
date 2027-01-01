@@ -2,6 +2,15 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Not played yet: the full rail network (branch `rail-step-6`, `886f2783`, 2027-01-01)
+
+On 2027-01-01, the user has not played a part of the rail network. Steps 6, 7 and 8 are together on the branch `rail-step-6`. The branch goes into `main` after these play checks.
+
+- [ ] Do the checks of step 6, "military complex". Start with the model of the military flag, because it needs an approval.
+- [ ] Do the checks of step 7, "Rail network, part 7: shared railways".
+- [ ] Do the checks of step 8, "computer kings".
+- [ ] Do the open checks of steps 2 to 5.
+
 ## Rail network, step 8, computer kings (`rail-step-8`, 2027-01-01)
 
 - [ ] Give a computer king two towns, a camp and enough money and wood. Check that the parent pays for the station of the outpost. The first line goes to the parent. At least ten days later the king can pay for the line to the capital. Check that 1,000 coins remain after payment. (`5a0e3b6d`)
@@ -1222,7 +1231,8 @@ Use a world with your kingdom and one computer kingdom that has a train station.
 - [ ] After the two agree, look at the treasuries. Expected: each pays its share one time, and the work starts.
 - [ ] When the line is open, buy a train with a wagon. Set the stops to your village and the foreign town. Put surplus wood in your village. Expected: the train takes the surplus, and you get money at the foreign town.
 - [ ] Add a coach and keep one citizen without a job. Expected: the citizen rides to the foreign town, you get the fare, and a later train takes the citizen home.
-- [ ] Declare war while your train is near the border. Expected: the train stops at the border and goes back. No train goes into the land of the enemy.
+- [ ] Declare war while your train is near the border. Expected: the train stops at the border and goes back. No goods train or passenger train goes into the land of the enemy.
+- [ ] In the same war, drive an armoured train over the border. Expected: it does not stop, because it is a military vehicle.
 - [ ] Make peace and propose the line again. Expected: it opens without a price.
 - [ ] Propose a line through the land of a third kingdom. Expected: the third kingdom is on the card, and it can ask a fee.
 - [ ] Permit soldiers on a deal and send an army to a place near the foreign station. Expected: the army can use a troop train.
