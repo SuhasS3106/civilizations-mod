@@ -220,7 +220,7 @@ final class GrowingWorld {
 		Template from = SHAPES.get(levels.get(building.level() - 1).template(), building.rotation());
 		Template to = SHAPES.get(levels.get(building.level()).template(), building.rotation());
 		Pos origin = ConstructionOrders.upgradeOrigin(building, from, to);
-		ConstructionOrders.Result result = ConstructionOrders.upgrade(town, building,
+		ConstructionOrders.Result result = ConstructionOrders.upgrade(town, town, building,
 			new BuildingDefinition(building.definitionId(), "test", levels, 2), from.at(building.origin()), to.at(origin),
 			origin, new Flat(), streets(plans.get(town.siteKey)), List.of(), state.rail);
 		if (result instanceof ConstructionOrders.Ordered ordered) {

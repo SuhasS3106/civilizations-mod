@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:vehicle_works",
 	"category": "industry",
+	"serves_soldiers": true,
 	"levels": [
 		{
 			"template": "civilizations:vehicle_works/level_1",

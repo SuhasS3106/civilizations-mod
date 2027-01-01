@@ -143,7 +143,8 @@ public final class DefinitionCodecs {
 		Codec.STRING.fieldOf("category").forGetter(BuildingDefinition::category),
 		LEVEL.listOf().validate(DefinitionCodecs::nonEmpty).fieldOf("levels").forGetter(BuildingDefinition::levels),
 		Codec.INT.validate(value -> nonNegativeInt(value, "buffer")).optionalFieldOf("buffer", 0).forGetter(BuildingDefinition::buffer),
-		WATERSIDE.optionalFieldOf("waterside").forGetter(BuildingDefinition::waterside)
+		WATERSIDE.optionalFieldOf("waterside").forGetter(BuildingDefinition::waterside),
+		Codec.BOOL.optionalFieldOf("serves_soldiers", false).forGetter(BuildingDefinition::servesSoldiers)
 	).apply(i, BuildingDefinition::new));
 
 	private DefinitionCodecs() {

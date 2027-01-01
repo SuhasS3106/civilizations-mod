@@ -140,7 +140,9 @@ public final class FlagPlanting {
 		JobAssigner.assign(village);
 		if (village.kind.centre() == VillageKind.Centre.FLAG) {
 			TerrainView terrain = new WorldTerrain(level);
-			village.backlog.addAll(OutpostGround.around(terrain, village.centre).getFirst().trackWork(terrain));
+			OutpostGround street = OutpostGround.around(terrain, village.centre).getFirst();
+			village.backlog.addAll(street.trackWork(terrain));
+			village.paths.addAll(street.track());
 		}
 		civ.markDirty();
 		civ.viewSync().sync(level.getServer());

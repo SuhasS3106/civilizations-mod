@@ -1,13 +1,17 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.suhass3106.civilizations.persist.DefinitionCodecs;
+import io.github.suhass3106.civilizations.sim.VillageKind;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -27,6 +31,18 @@ class BuildingStrengthTest {
 			"coast_battery", 6.0);
 		for (Map.Entry<String, Double> entry : expected.entrySet()) {
 			assertEquals(entry.getValue(), building(entry.getKey()).strength(1), entry.getKey());
+		}
+	}
+
+	@Test
+	void aComplexGetsOnlyBuildingsForSoldiers() throws IOException {
+		for (String name : List.of("army_camp", "rail_depot", "airfield", "dock", "vehicle_works", "aircraft_works", "arsenal",
+				"bunkhouse", "warehouse")) {
+			assertTrue(building(name).withTopics(Set.of()).canStandIn(VillageKind.COMPLEX), name);
+		}
+		for (String name : List.of("house", "wheat_field", "town_hall", "steelworks")) {
+			assertFalse(building(name).canStandIn(VillageKind.COMPLEX), name);
+			assertTrue(building(name).canStandIn(VillageKind.SETTLEMENT), name);
 		}
 	}
 

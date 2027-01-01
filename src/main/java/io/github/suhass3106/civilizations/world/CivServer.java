@@ -387,7 +387,8 @@ public final class CivServer {
 
 	public List<BuildingDefinition> definitionsFor(Village village) {
 		Set<String> finished = Research.finishedFor(state(), village);
-		return definitions().all().stream().map(definition -> definition.withTopics(finished)).toList();
+		return definitions().all().stream().filter(definition -> definition.canStandIn(village.kind))
+			.map(definition -> definition.withTopics(finished)).toList();
 	}
 
 	public Optional<BuildingDefinition> definitionFor(Village village, String id) {

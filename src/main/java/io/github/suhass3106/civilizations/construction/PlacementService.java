@@ -18,6 +18,7 @@ import io.github.suhass3106.civilizations.sim.construction.Template;
 import io.github.suhass3106.civilizations.sim.kingdom.ClaimRefusal;
 import io.github.suhass3106.civilizations.sim.Kingdom;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.Complexes;
 import io.github.suhass3106.civilizations.sim.kingdom.Right;
 import io.github.suhass3106.civilizations.sim.kingdom.Rights;
 import io.github.suhass3106.civilizations.sim.military.Roles;
@@ -73,15 +74,17 @@ public final class PlacementService {
 			return Either.left("you do not have the right to build");
 		}
 		Pos aimedPos = Positions.toPos(aimed);
+		Optional<BuildingDefinition> wanted = civ.definitions().get(definitionId);
 		Optional<Village> ruled = kingdom.get().villageIds.stream()
 			.map(id -> Villages.byId(civ.state(), id))
 			.flatMap(Optional::stream)
+			.filter(v -> wanted.filter(definition -> !definition.canStandIn(v.kind)).isEmpty())
 			.min(Comparator.<Village>comparingDouble(v -> v.centre.horizontalDistance(aimedPos))
 				.thenComparingInt(v -> v.id));
 		if (ruled.isEmpty()) {
 			return Either.left("you rule no village");
 		}
-		boolean waterside = civ.definitions().get(definitionId).flatMap(BuildingDefinition::waterside).isPresent();
+		boolean waterside = wanted.flatMap(BuildingDefinition::waterside).isPresent();
 		Village village = waterside ? townOfTheDock(civ, kingdom.get(), ruled.get(), aimedPos) : ruled.get();
 		Optional<BuildingDefinition> definition = civ.definitionFor(village, definitionId);
 		if (definition.isEmpty() || level < 1 || level > definition.get().levels().size()) {
@@ -140,9 +143,20 @@ public final class PlacementService {
 				&& !problems.contains(Invalid.STATION_BUSY)) {
 			problems.add(Invalid.STATION_BUSY);
 		}
+		if (waterside) {
+			problems.replaceAll(problem -> problem == Invalid.OUTSIDE_RADIUS ? Invalid.TOO_FAR : problem);
+		} else if (Complexes.isComplex(village) && overlapped.isEmpty() && PlacementValidator.isTooSteep(
+				site.footprint(), new WorldTerrain(serverLevel), civ.config().complex().maxHeightDifference())) {
+			problems.add(Invalid.TOO_STEEP);
+		}
 		Evaluation evaluation = new Evaluation(village, funds, origin, site, problems, overlapped,
 			levelDefinition.cost(), trackBoxes, trackBlockers, Optional.empty(), Optional.empty(), PathPlan.NONE);
-		return Either.right(waterside ? withPath(serverLevel, civ, evaluation, network) : evaluation);
+		return Either.right(getsAPath(village, definition.get()) ? withPath(serverLevel, civ, evaluation, network)
+			: evaluation);
+	}
+
+	private static boolean getsAPath(Village village, BuildingDefinition definition) {
+		return definition.waterside().isPresent() || Complexes.isComplex(village);
 	}
 
 	private static Village townOfTheDock(CivServer civ, Kingdom kingdom, Village nearest, Pos aimed) {
@@ -160,7 +174,6 @@ public final class PlacementService {
 	private static Evaluation withPath(ServerLevel level, CivServer civ, Evaluation evaluation, Set<Pos> network) {
 		List<Invalid> problems = new ArrayList<>(evaluation.problems());
 		problems.remove(Invalid.NOT_ON_ROAD);
-		problems.replaceAll(problem -> problem == Invalid.OUTSIDE_RADIUS ? Invalid.TOO_FAR : problem);
 		if (problems.stream().anyMatch(problem -> problem != Invalid.CANNOT_AFFORD && problem != Invalid.REQUIREMENTS)) {
 			return evaluation.with(problems, false, PathPlan.NONE);
 		}
@@ -251,7 +264,7 @@ public final class PlacementService {
 	private static Set<Pos> orderedRoads(ServerLevel level, CivServer civ, Evaluation evaluation,
 			BuildingDefinition definition) {
 		Set<Pos> network = civ.roads().network(level, evaluation.village());
-		return definition.waterside().isPresent() ? DockPaths.withPlannedPaths(evaluation.village(), network) : network;
+		return getsAPath(evaluation.village(), definition) ? DockPaths.withPlannedPaths(evaluation.village(), network) : network;
 	}
 
 	public static String describe(Invalid problem) {
@@ -276,6 +289,7 @@ public final class PlacementService {
 			case NO_PATH -> "no path can go from the entrance to a road of the town: water, a cliff, a building or"
 				+ " the land of another kingdom is in the way";
 			case FOREIGN_LAND -> "the site is on the land of another kingdom";
+			case TOO_STEEP -> "the ground of the site is too steep to make flat";
 		};
 	}
 

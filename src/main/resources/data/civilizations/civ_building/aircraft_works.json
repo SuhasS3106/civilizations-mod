@@ -1,6 +1,7 @@
 {
 	"id": "civilizations:aircraft_works",
 	"category": "industry",
+	"serves_soldiers": true,
 	"levels": [
 		{
 			"template": "civilizations:aircraft_works/level_1",

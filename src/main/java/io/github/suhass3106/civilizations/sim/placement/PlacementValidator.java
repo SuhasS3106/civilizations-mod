@@ -7,12 +7,14 @@ import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.construction.TerrainView;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailReservations;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -37,7 +39,8 @@ public final class PlacementValidator {
 		NEEDS_OUTPOST,
 		TOO_FAR,
 		NO_PATH,
-		FOREIGN_LAND
+		FOREIGN_LAND,
+		TOO_STEEP
 	}
 
 	public record Blocker(Building building, boolean site) {
@@ -126,6 +129,12 @@ public final class PlacementValidator {
 			problems.add(Invalid.CANNOT_AFFORD);
 		}
 		return problems;
+	}
+
+	public static boolean isTooSteep(Set<Pos> footprint, TerrainView terrain, int maxDifference) {
+		IntSummaryStatistics heights = Pos.columns(footprint).stream()
+			.mapToInt(column -> terrain.surfaceY(column.x(), column.z())).summaryStatistics();
+		return heights.getCount() > 0 && heights.getMax() - heights.getMin() > maxDifference;
 	}
 
 	private static boolean startsOutpost(Village village) {
