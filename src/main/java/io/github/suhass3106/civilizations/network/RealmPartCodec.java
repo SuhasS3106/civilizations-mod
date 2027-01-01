@@ -733,12 +733,18 @@ public final class RealmPartCodec {
 			b.writeVarInt(button.target());
 			b.writeVarLong(button.value());
 		});
+		writeList(buf, deal.route(), (b, at) -> {
+			b.writeInt(at.x());
+			b.writeInt(at.y());
+			b.writeInt(at.z());
+		});
 	}
 
 	private static ViewPart.DealRow readDeal(FriendlyByteBuf buf) {
 		return new ViewPart.DealRow(buf.readVarInt(), readList(buf, RealmPartCodec::readWords),
 			readList(buf, b -> new ViewPart.DealButton(readWords(b), b.readEnum(ViewPart.DealVerb.class),
-				b.readVarInt(), b.readVarLong())));
+				b.readVarInt(), b.readVarLong())),
+			readList(buf, b -> new Pos(b.readInt(), b.readInt(), b.readInt())));
 	}
 
 	private static void writeWords(FriendlyByteBuf buf, ViewPart.Words words) {

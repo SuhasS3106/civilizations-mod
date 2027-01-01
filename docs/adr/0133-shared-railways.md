@@ -24,6 +24,10 @@ The one planner treats the land of a founded kingdom as closed, unless the kingd
 
 The holder of the land below a piece of track owns and repairs that piece. Land that nobody holds belongs to the party with the largest share. Land that the territory service did not yet read keeps its earlier holder. Each main line now records the holder of each chunk.
 
+The design says that no one saves the holder. This step saves it, as ADR 0130 does for divided lines, because the simulation has no access to the territory service and must give the same result far from a player.
+
+The map draws the route of each proposal.
+
 A capture does not divide a dealt line. The deal hands the place of the former kingdom to the new owner of the station village. The deal closes if the new owner is an enemy or is hostile to a party. The deal ends if one kingdom owns the two ends.
 
 ### War

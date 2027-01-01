@@ -2,6 +2,7 @@ package io.github.suhass3106.civilizations.ui.view;
 
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Kingdom;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.Villages;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
@@ -12,6 +13,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailDeal;
 import io.github.suhass3106.civilizations.sim.rail.RailDeals;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
 import io.github.suhass3106.civilizations.sim.rail.RailOrders;
+import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.ui.view.ViewPart.DealButton;
 import io.github.suhass3106.civilizations.ui.view.ViewPart.DealRow;
 import io.github.suhass3106.civilizations.ui.view.ViewPart.DealVerb;
@@ -20,11 +22,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.DoubleStream;
 import java.util.stream.Stream;
 
 public final class DealRows {
 	private static final int SHARE_STEP = 10;
 	private static final long FEE_STEP = 100;
+	private static final double ROUTE_STEP = 32;
 	private static final String PREFIX = "civilizations.rail.deal.";
 
 	private DealRows() {
@@ -67,7 +71,17 @@ public final class DealRows {
 			case RUNNING -> running(state, deal, own, info, buttons);
 			case CLOSED -> info.add(words("closed_hint"));
 		}
-		return new DealRow(deal.id, info, buttons);
+		return new DealRow(deal.id, info, buttons,
+			deal.stage == RailDeal.Stage.PROPOSED ? route(state, deal) : List.of());
+	}
+
+	private static List<Pos> route(CivWorldState state, RailDeal deal) {
+		return state.rail.edge(deal.edgeId).filter(edge -> !edge.segments.isEmpty()).map(edge -> {
+			RailSpline line = edge.spline();
+			return DoubleStream.concat(
+					DoubleStream.iterate(0, s -> s < line.length(), s -> s + ROUTE_STEP), DoubleStream.of(line.length()))
+				.mapToObj(s -> Pos.containing(line.sampleAt(s))).toList();
+		}).orElse(List.of());
 	}
 
 	private static void proposal(CivWorldState state, RailDeal deal, Kingdom own, List<Words> info,

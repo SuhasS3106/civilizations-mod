@@ -123,6 +123,7 @@ public final class MapComponent extends BaseUIComponent {
 	private ViewPart.RadarPart radar;
 	private List<ViewPart.SettlementShape> otherSettlements;
 	private List<ViewPart.LinkRow> links;
+	private List<ViewPart.DealRow> deals;
 	private final Theme theme;
 	private final MapTerrainTexture terrainTexture;
 	private final ForecastTextures forecastTextures;
@@ -160,6 +161,7 @@ public final class MapComponent extends BaseUIComponent {
 		otherSettlements = settlements.rows().stream()
 			.filter(row -> row.x() != markers.centre().x() || row.z() != markers.centre().z()).toList();
 		links = view.resources().links();
+		deals = view.lines().deals();
 		camera.follow(markers.centre(), settlements.reach());
 	}
 
@@ -289,6 +291,7 @@ public final class MapComponent extends BaseUIComponent {
 			drawVignette(graphics);
 			drawRing(graphics, proj);
 			drawLinks(graphics, proj);
+			drawProposals(graphics, proj);
 			List<SpriteEntry> entries = collectSprites(proj);
 			hoveredBuilding = findHovered(entries, mouseX, mouseY);
 			drawSprites(graphics, entries);
@@ -634,6 +637,14 @@ public final class MapComponent extends BaseUIComponent {
 			drawLine(graphics, proj, link.fromAt(), link.toAt(), theme.colour(Sections.linkToken(link.state())));
 			if (link.wire() != Telegraph.Wire.NONE) {
 				drawWire(graphics, proj, link);
+			}
+		}
+	}
+
+	private void drawProposals(OwoUIGraphics graphics, MapProjection proj) {
+		for (ViewPart.DealRow deal : deals) {
+			for (int i = 1; i < deal.route().size(); i++) {
+				drawLine(graphics, proj, deal.route().get(i - 1), deal.route().get(i), theme.colour("accent"));
 			}
 		}
 	}

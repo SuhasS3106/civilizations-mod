@@ -168,7 +168,7 @@ public sealed interface ViewPart {
 	record DealButton(Words label, DealVerb verb, int target, long value) {
 	}
 
-	record DealRow(int dealId, List<Words> info, List<DealButton> buttons) {
+	record DealRow(int dealId, List<Words> info, List<DealButton> buttons, List<Pos> route) {
 	}
 
 	record LinesPart(List<LineRow> lines, List<StationRow> stations, RailTerms terms, List<TrainRow> withoutLine,
