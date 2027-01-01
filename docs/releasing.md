@@ -75,14 +75,17 @@ A step without its token shows a warning and does not publish. The other steps c
 
 ## Set up Modrinth
 
+Read "AI content" below before you start. It decides if the project can be public.
+
 1. Make an account on <https://modrinth.com>.
-2. Make a project of the type mod. Set the license, the client and server sides, the links, the tags and the content disclosures.
-3. Write the description, and add an icon and pictures from the game.
-4. Set `MODRINTH_TOKEN` and `MODRINTH_PROJECT_ID` on GitHub.
-5. Make a release. The workflow uploads the version to the draft project.
-6. Submit the project for review on Modrinth. The moderators must approve it before other persons can find it.
+2. Make a project of the type mod. Copy the values and the description from [modrinth-page.md](modrinth-page.md). Set the content disclosure.
+3. Add pictures from the game.
+4. Make a personal access token in the account settings with the permission "Create versions". Copy the project ID from the project page.
+5. Set `MODRINTH_TOKEN` and `MODRINTH_PROJECT_ID` on GitHub.
+6. Make a release: push the tag of the version. The workflow uploads the version to the project.
+7. Send the project for review, as public or as unlisted. A review can take from two days to more than two months.
 
 Read the [content rules](https://modrinth.com/legal/rules) before you submit. These points apply to this project:
 
-- **AI content.** Section 6 says that a project must use the disclosure "Contains AI-generated content" when AI made a large part of the code, an asset or the project page. A project that is primarily AI output is not permitted. Pictures and the icon must not come from AI.
+- **AI content.** Section 6 says that a project must use the disclosure "Contains AI-generated content" when AI made a large part of the code, an asset or the project page. A project that is primarily AI output cannot be public. The [AI article](https://support.modrinth.com/en/articles/16551575-disclosure-and-usage-of-ai) (read on 2027-01-01) says that ideas, game design, prompts and tests do not count as human work. Such a project can still be unlisted: only persons with the link find it. Pictures and the icon must not come from AI.
 - **Name.** A different mod with the name "Civilizations" and the address `civilizations` is already on Modrinth. This project needs a different address and a name that players do not confuse with it.
