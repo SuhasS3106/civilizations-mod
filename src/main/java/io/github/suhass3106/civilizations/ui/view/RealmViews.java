@@ -158,6 +158,7 @@ public final class RealmViews {
 	private static ViewPart.BuildPart buildPart(Village village, Village funds, SimConfig config,
 			Collection<BuildingDefinition> definitions, Map<String, BuildingDefinition> byId) {
 		List<ViewPart.CatalogueEntry> catalogue = definitions.stream()
+			.filter(d -> !d.id().equals(Building.LOADING_PLATFORM))
 			.sorted(Comparator.comparing(BuildingDefinition::id))
 			.flatMap(d -> d.level(1).stream().map(level -> entry(village, funds, d, level)))
 			.toList();
@@ -174,7 +175,8 @@ public final class RealmViews {
 	private static ViewPart.CatalogueEntry entry(Village village, Village funds, BuildingDefinition definition,
 			LevelDefinition level) {
 		return new ViewPart.CatalogueEntry(definition.id(), definition.category(), costRows(funds, level),
-			requirements(village, level), affordable(funds, level), level.effects());
+			requirements(PlacementValidator.whoNeedsTheBuildings(village, funds, level), level), affordable(funds, level),
+			level.effects());
 	}
 
 	private static ViewPart.JobRow jobRow(ConstructionJob job) {

@@ -38,17 +38,18 @@ public final class Trains {
 			for (TrainState train : trains) {
 				step(state, train, config, settings, live);
 			}
-			depart(state.rail, trains, settings, live);
+			depart(state, trains, settings, live);
 		}
 	}
 
-	private static void depart(RailNetwork network, List<TrainState> trains, RailSettings settings, boolean live) {
+	private static void depart(CivWorldState state, List<TrainState> trains, RailSettings settings, boolean live) {
 		List<TrainState> ready = trains.stream()
 			.filter(train -> train.phase == TrainPhase.DOCKED && !waitsForItsDriver(train, live))
 			.filter(train -> train.phaseTicks >= settings.dwellTicks()
 				&& (train.phaseTicks - settings.dwellTicks()) % TICKS_BETWEEN_TRIES == 0)
 			.sorted(LONGEST_WAIT_FIRST).toList();
-		ready.forEach(train -> TrainDispatch.tryDepart(network, train));
+		ready.stream().filter(train -> !SidingTrips.tryEnter(state, train, settings))
+			.forEach(train -> TrainDispatch.tryDepart(state.rail, train));
 	}
 
 	private static boolean waitsForItsDriver(TrainState train, boolean live) {
@@ -66,7 +67,7 @@ public final class Trains {
 			}
 			case DEPARTING -> {
 				if (train.phaseTicks == 0) {
-					int loaded = load(state, train, config, settings);
+					int loaded = SidingTrips.endsOnTheSiding(train) ? 0 : load(state, train, config, settings);
 					double rate = settings.itemsPerDwellTick() * Math.max(0.25, stationRatio(state, train));
 					train.phaseTicks = settings.bellTicks() + (int) Math.floor(loaded / rate) + 1;
 				}
@@ -77,15 +78,30 @@ public final class Trains {
 			case ACCELERATING, CRUISING, BRAKING -> move(network, train, settings, live);
 			case ARRIVING -> {
 				if (train.phaseTicks == 0) {
-					int unloaded = unload(state, train);
-					train.phaseTicks = settings.bellTicks() + unloaded / settings.itemsPerDwellTick() + 1;
+					int moved = moveGoods(state, train, config, settings);
+					train.phaseTicks = settings.bellTicks() + moved / settings.itemsPerDwellTick() + 1;
 				}
 				if (--train.phaseTicks <= 0) {
-					RailTraffic.track(network, train).ifPresentOrElse(near -> TrainDispatch.dock(network, train, near),
-						() -> TrainRecovery.recover(network, train));
+					leaveTheEnd(network, train);
 				}
 			}
 		}
+	}
+
+	private static int moveGoods(CivWorldState state, TrainState train, SimConfig config, RailSettings settings) {
+		if (SidingTrips.endsOnTheSiding(train)) {
+			return SidingTrips.load(state, train, config, settings);
+		}
+		return train.siding == TrainState.NONE ? unload(state, train, config) : 0;
+	}
+
+	private static void leaveTheEnd(RailNetwork network, TrainState train) {
+		if (SidingTrips.endsOnTheSiding(train)) {
+			SidingTrips.turnBack(network, train);
+			return;
+		}
+		RailTraffic.track(network, train).ifPresentOrElse(near -> TrainDispatch.dock(network, train, near),
+			() -> TrainRecovery.recover(network, train));
 	}
 
 	private static void move(RailNetwork network, TrainState train, RailSettings settings, boolean live) {
@@ -107,7 +123,8 @@ public final class Trains {
 	}
 
 	private static boolean passesTheNextStation(RailNetwork network, TrainState train, RouteChain chain) {
-		return TrainDispatch.stopDistance(network, train, chain) - train.distance < PASS_REACH
+		return train.siding == TrainState.NONE
+			&& TrainDispatch.stopDistance(network, train, chain) - train.distance < PASS_REACH
 			&& endVillage(network, train) != train.service.nextStop();
 	}
 
@@ -149,17 +166,18 @@ public final class Trains {
 			return 0;
 		}
 		int boarded = TrainPassengers.board(origin.get(), destination.get(), train, settings);
-		return TrainCargo.load(origin.get(), destination.get(), train, config, settings) + boarded;
+		return TrainCargo.load(state, origin.get(), train, config, settings) + boarded;
 	}
 
-	private static int unload(CivWorldState state, TrainState train) {
+	private static int unload(CivWorldState state, TrainState train, SimConfig config) {
 		Optional<Village> destination = stationVillage(state, train.route.get(train.route.size() - 1).edgeId());
 		if (destination.isPresent()) {
 			return train.service.isAt(destination.get().id)
-				? TrainCargo.unload(destination.get(), train) + TrainPassengers.alight(destination.get(), train) : 0;
+				? TrainCargo.unload(state, destination.get(), train, config)
+					+ TrainPassengers.alight(destination.get(), train) : 0;
 		}
 		Optional<Village> trainHome = Villages.byId(state, train.villageId);
-		int unloaded = trainHome.map(home -> TrainCargo.unload(home, train)).orElse(0);
+		int unloaded = trainHome.map(home -> TrainCargo.unloadEverything(home, train)).orElse(0);
 		for (Passenger passenger : List.copyOf(train.passengers)) {
 			Village home = Villages.byId(state, passenger.originVillageId()).orElse(null);
 			if (home != null) {

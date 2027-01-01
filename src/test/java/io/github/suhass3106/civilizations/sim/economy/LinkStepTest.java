@@ -137,15 +137,15 @@ class LinkStepTest {
 	}
 
 	@Test
-	void railHasPriority() {
+	void aRailLinkSendsNothingAndDoesNotStopTheRoad() {
 		Fixture f = new Fixture();
 		Link road = f.road(100);
 		Link rail = new Link(f.camp.id, f.parent.id, LinkKind.RAIL, LinkState.WORKING, 100);
 		f.state.links.add(rail);
 		f.camp.stockpile.add(WOOD, 50);
 		f.day(1);
-		assertTrue(road.shipments.isEmpty());
-		assertEquals(1, rail.shipments.size());
+		assertEquals(1, road.shipments.size());
+		assertTrue(rail.shipments.isEmpty());
 	}
 
 	@Test

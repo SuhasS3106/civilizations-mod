@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim.growth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
@@ -13,6 +15,7 @@ import io.github.suhass3106.civilizations.sim.construction.Effects;
 import io.github.suhass3106.civilizations.sim.construction.WorkItem;
 import io.github.suhass3106.civilizations.sim.construction.WorkKind;
 import io.github.suhass3106.civilizations.sim.kingdom.Kingdoms;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.List;
 import java.util.Optional;
@@ -68,6 +71,26 @@ class OutpostNeedsTest {
 		add(OutpostNeeds.BUNKHOUSE);
 		add(OutpostNeeds.LUMBER_CAMP);
 		assertEquals(Optional.empty(), next());
+	}
+
+	@Test
+	void aHamletWithSufficientPointsNeedsAHouseAfterItsCamp() {
+		outpost.stage = StationTowns.Stage.HAMLET;
+		outpost.growthPoints = StationTowns.HOUSE_POINTS;
+		add(OutpostNeeds.BUNKHOUSE);
+		assertFalse(OutpostNeeds.houseIsDue(state, outpost));
+		add(OutpostNeeds.LUMBER_CAMP);
+		assertTrue(OutpostNeeds.houseIsDue(state, outpost));
+		outpost.growthPoints--;
+		assertFalse(OutpostNeeds.houseIsDue(state, outpost));
+	}
+
+	@Test
+	void anOutpostThatIsNoHamletNeedsNoHouse() {
+		outpost.growthPoints = StationTowns.HOUSE_POINTS;
+		add(OutpostNeeds.BUNKHOUSE);
+		add(OutpostNeeds.LUMBER_CAMP);
+		assertFalse(OutpostNeeds.houseIsDue(state, outpost));
 	}
 
 	@Test

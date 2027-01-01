@@ -63,10 +63,11 @@ This file lists the work that plan 6 still needs. Items marked **author** need a
 
 ## Code: Task 7 (station towns)
 
-- [ ] **code** At 8 growth points the hamlet orders a house (it only logs "a house is due" now). Wire the order and the parent payment.
-- [ ] **code** A new town orders its town hall and places a bell at the station.
+- [x] **code** At 8 growth points the hamlet orders a house, and the parent pays.
+- [x] **code** A new town orders its town hall.
+- [ ] **code** A new town places a bell at the station.
 - [ ] **code** The "goods moved this week" value resets on day 7, not as a rolling window.
-- [ ] **code** Game test `hamletHouseIsBuiltAtTheStation`.
+- [x] **code** Game test of a house at the station (`StationTownGameTest`).
 
 ## Code: Task 8 (screens)
 

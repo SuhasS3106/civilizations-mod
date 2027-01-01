@@ -22,6 +22,8 @@ public enum TickSlot {
 	FLAG_RESTORE(28),
 	HEROES(32),
 	RAIL_QUOTES(34),
+	SIDINGS(36),
+	SIDING_PLATFORMS(37),
 	RUINED_PORTALS(38);
 
 	private final int offset;

@@ -65,7 +65,7 @@ public final class ConstructionOrders {
 		LevelDefinition levelDefinition = definition.levels().get(level - 1);
 		List<Invalid> problems = new ArrayList<>(PlacementValidator.validate(village, funds, levelDefinition,
 			site.footprint(), site.entrance(), network, definition.buffer(), demolishConfirmed,
-			definition.reach(village)));
+			definition.reach(village, config)));
 		Set<Pos> columns = Pos.columns(site.footprint());
 		List<Building> overlapped = demolishConfirmed
 			? village.buildings.stream()
@@ -90,6 +90,9 @@ public final class ConstructionOrders {
 		payLevel(funds, levelDefinition);
 		jobIds.add(queueNew(village, definition, level, site, origin, rotation, network,
 			otherFootprints(village, overlapped), terrain, path));
+		if (definition.isStation()) {
+			village.buildRadius = definition.reach(village, config);
+		}
 		return new Ordered(jobIds);
 	}
 
@@ -105,6 +108,13 @@ public final class ConstructionOrders {
 		payLevel(village, level);
 		return new Ordered(List.of(queueNew(village, definition, 1, site, origin, rotation, network,
 			otherFootprints(village, List.of()), terrain, PathPlan.NONE)));
+	}
+
+	public static int buildPaid(Village village, BuildingDefinition definition, PlacedTemplate site, Pos origin,
+			int rotation, Set<Pos> network, TerrainView terrain) {
+		queueNew(village, definition, 1, site, origin, rotation, network, otherFootprints(village, List.of()), terrain,
+			PathPlan.NONE);
+		return village.constructionQueue.getLast().target.id();
 	}
 
 	private static int queueNew(Village village, BuildingDefinition definition, int level, PlacedTemplate site, Pos origin,

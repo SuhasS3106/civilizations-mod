@@ -9,6 +9,10 @@ public record LineQuote(int tracks, long track, long earthwork, long bridges, lo
 		this(tracks, track, earthwork, bridges, cantilevers, quotedAt, joints, RailEdge.NARROWEST_BRIDGE);
 	}
 
+	LineQuote withExtra(long crowns) {
+		return new LineQuote(tracks, track + crowns, earthwork, bridges, cantilevers, quotedAt, joints, bridgeTracks);
+	}
+
 	public long total() {
 		return track + earthwork + bridges + cantilevers;
 	}

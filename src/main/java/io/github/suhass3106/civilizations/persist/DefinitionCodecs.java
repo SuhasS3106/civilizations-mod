@@ -17,6 +17,7 @@ import io.github.suhass3106.civilizations.sim.construction.RunwayPlan;
 import io.github.suhass3106.civilizations.sim.construction.Works;
 import io.github.suhass3106.civilizations.sim.economy.Goods;
 import io.github.suhass3106.civilizations.sim.economy.Recipe;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +87,9 @@ public final class DefinitionCodecs {
 
 	public static final Codec<Effects> EFFECTS = RecordCodecBuilder.create(i -> i.group(
 		TOWN_EFFECTS.forGetter(effects -> effects),
-		WORKS.forGetter(Effects::works)
+		WORKS.forGetter(Effects::works),
+		Limits.oneOf(Stop.class).listOf().optionalFieldOf("stops", List.of())
+			.<Set<Stop>>xmap(Set::copyOf, stops -> stops.stream().sorted().toList()).forGetter(Effects::stops)
 	).apply(i, Effects::with));
 
 	private static final MapCodec<CoinsCost> COINS_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(

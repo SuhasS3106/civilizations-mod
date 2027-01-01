@@ -329,7 +329,7 @@ public final class GrowthService {
 		return need.name().toLowerCase(Locale.ROOT);
 	}
 
-	private static List<BuildingDefinition> usableDefinitions(CivServer civ, Village village) {
+	static List<BuildingDefinition> usableDefinitions(CivServer civ, Village village) {
 		List<BuildingDefinition> usable = new ArrayList<>();
 		for (BuildingDefinition definition : civ.definitionsFor(village)) {
 			if (definition.levels().isEmpty()) {

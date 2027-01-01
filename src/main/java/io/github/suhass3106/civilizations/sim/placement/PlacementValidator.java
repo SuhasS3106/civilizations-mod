@@ -76,6 +76,10 @@ public final class PlacementValidator {
 		return level.requires().stream().allMatch(r -> r.isMet(village));
 	}
 
+	public static Village whoNeedsTheBuildings(Village village, Village funds, LevelDefinition level) {
+		return level.effects().stops().isEmpty() ? village : funds;
+	}
+
 	public static boolean overlapsOtherVillage(Village own, Collection<Village> all, Set<Pos> footprint, int buffer) {
 		Set<Pos> columns = Pos.columns(footprint);
 		return all.stream().filter(v -> v.id != own.id).anyMatch(v ->
@@ -106,7 +110,7 @@ public final class PlacementValidator {
 		if (village.constructionQueue.stream().anyMatch(j -> overlaps(columns, j.target.footprint()))) {
 			problems.add(Invalid.OVERLAPS_JOB);
 		}
-		if (!requirementsMet(village, level)) {
+		if (!requirementsMet(whoNeedsTheBuildings(village, funds, level), level)) {
 			problems.add(Invalid.REQUIREMENTS);
 		}
 		if (!startsOutpost(village) && !RoadNetwork.touches(entrance, network)) {

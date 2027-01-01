@@ -131,7 +131,8 @@ public final class RailSection {
 		FlowLayout top = Sections.fixedRow(INNER, 20, 4);
 		top.child(Sections.icon(Items.RAIL, 16));
 		top.child(Sections.cell(theme, "ink",
-			Component.translatable("civilizations.rail.route", line.from(), line.to()), 132));
+			Component.translatable("civilizations.rail.route", line.from(),
+				line.isASiding() ? Sections.buildingName(line.to()) : line.to()), 132));
 		top.child(Sections.cell(theme, statusToken(line.status()), Component.translatable(
 			"civilizations.rail.status." + line.status().name().toLowerCase(Locale.ROOT)), 56));
 		lineButtons(line, top, refresh);
@@ -178,6 +179,9 @@ public final class RailSection {
 	private static void lineButtons(ViewPart.LineRow line, FlowLayout top, Runnable refresh) {
 		switch (line.status()) {
 			case ACTIVE -> {
+				if (line.isASiding()) {
+					return;
+				}
 				boolean hasOtherButton = line.canGrow() || line.laying() > 0 || line.waitsForTrains();
 				int width = hasOtherButton ? 54 : 112;
 				ButtonComponent buy = Sections.button(Component.translatable("civilizations.rail.new_train"), width, 18,
@@ -199,7 +203,9 @@ public final class RailSection {
 				}
 			}
 			case FAILED -> top.child(Sections.button(Component.translatable("civilizations.rail.try_again"), 112, 18,
-				() -> ClientPlayNetworking.send(new OrderLine(line.fromVillageId(), line.toVillageId()))));
+				() -> ClientPlayNetworking.send(line.isASiding()
+					? new LineAction(line.edgeId(), LineVerb.CANCEL, line.tracks())
+					: new OrderLine(line.fromVillageId(), line.toVillageId()))));
 			case BLOCKED -> {
 				top.child(Sections.button(Component.translatable("civilizations.rail.resume"), 54, 18,
 					() -> ClientPlayNetworking.send(new LineAction(line.edgeId(), LineVerb.RESUME, line.tracks()))));
@@ -247,8 +253,9 @@ public final class RailSection {
 		FlowLayout box = Sections.column(3);
 		box.padding(Insets.left(20));
 		line.quotes().forEach(quote -> box.child(quoteDetail(theme, line, quote)));
-		box.child(Sections.text(theme, "ink_muted", "civilizations.rail.quote_expires",
-			RailForms.hoursLeft(line.quotes().getFirst().expiresInTicks())));
+		box.child(line.isASiding() ? Sections.text(theme, "ink_muted", "civilizations.rail.siding_price")
+			: Sections.text(theme, "ink_muted", "civilizations.rail.quote_expires",
+				RailForms.hoursLeft(line.quotes().getFirst().expiresInTicks())));
 		if (line.status() == EdgeStatus.ACTIVE) {
 			box.child(Sections.cell(theme, "ink_muted", Component.translatable("civilizations.rail.wide_bridge_closes"),
 				INNER - 20));
@@ -311,7 +318,8 @@ public final class RailSection {
 				}
 			}
 			case PLANNING -> row.child(Sections.text(theme, "ink_muted", "civilizations.rail.planning_detail"));
-			case FAILED -> row.child(Sections.text(theme, "negative", "civilizations.rail.failed_detail"));
+			case FAILED -> row.child(Sections.text(theme, "negative", line.isASiding()
+				? "civilizations.rail.siding_failed_detail" : "civilizations.rail.failed_detail"));
 			case ABANDONED, QUOTED -> {
 			}
 		}

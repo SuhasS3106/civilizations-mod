@@ -9,7 +9,7 @@
         { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 60 }
       ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:town_hall", "min": 1 } ],
-      "effects": { "staff": 2 }
+      "effects": { "staff": 2, "stops": [ "passengers", "goods", "army" ] }
     },
     {
       "template": "civilizations:train_station/level_2",
@@ -19,7 +19,7 @@
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 10 }
       ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 4 } ],
-      "effects": { "staff": 3 }
+      "effects": { "staff": 3, "stops": [ "passengers", "goods", "army" ] }
     },
     {
       "template": "civilizations:train_station/level_3",
@@ -29,7 +29,7 @@
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 20 }
       ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 6 } ],
-      "effects": { "staff": 5 }
+      "effects": { "staff": 5, "stops": [ "passengers", "goods", "army" ] }
     },
     {
       "template": "civilizations:train_station/level_4",
@@ -39,7 +39,7 @@
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 60 }
       ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 8 } ],
-      "effects": { "staff": 8 }
+      "effects": { "staff": 8, "stops": [ "passengers", "goods", "army" ] }
     },
     {
       "template": "civilizations:train_station/level_5",
@@ -49,7 +49,7 @@
         { "type": "civilizations:goods", "good": "civilizations:metal", "amount": 150 }
       ],
       "requires": [ { "type": "civilizations:building_count", "building": "civilizations:house", "min": 10 } ],
-      "effects": { "staff": 12 }
+      "effects": { "staff": 12, "stops": [ "passengers", "goods", "army" ] }
     }
   ],
   "buffer": 3

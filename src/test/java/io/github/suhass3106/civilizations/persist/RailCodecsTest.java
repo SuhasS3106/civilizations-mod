@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
+import io.github.suhass3106.civilizations.sim.Pos;
 import io.github.suhass3106.civilizations.sim.rail.BridgeSpan;
 import io.github.suhass3106.civilizations.sim.rail.BridgeStyle;
 import io.github.suhass3106.civilizations.sim.rail.CardinalDir;
@@ -20,6 +21,7 @@ import io.github.suhass3106.civilizations.sim.rail.RailNetwork;
 import io.github.suhass3106.civilizations.sim.rail.RailNetworkTest;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
 import io.github.suhass3106.civilizations.sim.rail.Range;
+import io.github.suhass3106.civilizations.sim.rail.Siding;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import io.github.suhass3106.civilizations.sim.rail.train.Service;
 import io.github.suhass3106.civilizations.sim.rail.train.TrainState;
@@ -48,6 +50,25 @@ class RailCodecsTest {
 	void networkRoundTripsInNbt() {
 		RailNetwork n = RailNetworkTest.sample();
 		assertEquals(n, roundTrip(NbtOps.INSTANCE, n));
+	}
+
+	@Test
+	void sidingsRoundTripAndAnOldSaveHasNone() {
+		RailNetwork n = RailNetworkTest.sample();
+		n.sidings.add(new Siding(3, 12, new Pos(1, 2, 3), 2, 14));
+		assertEquals(n, roundTrip(JsonOps.INSTANCE, n));
+		var json = RailCodecs.NETWORK.encodeStart(JsonOps.INSTANCE, n).getOrThrow().getAsJsonObject();
+		json.remove("sidings");
+		assertEquals(List.of(), RailCodecs.NETWORK.parse(JsonOps.INSTANCE, json).getOrThrow().sidings);
+	}
+
+	@Test
+	void aTrainOnItsWayToASidingKeepsItInTheSave() {
+		RailScene scene = new RailScene();
+		int home = scene.station(0, 0, 1);
+		RailEdge line = scene.line(home, scene.station(1000, 0, 1));
+		scene.train(home, line).siding = 7;
+		assertEquals(7, roundTrip(JsonOps.INSTANCE, scene.network).trains.getFirst().siding);
 	}
 
 	@Test

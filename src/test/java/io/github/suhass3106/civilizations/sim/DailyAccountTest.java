@@ -45,7 +45,7 @@ class DailyAccountTest {
 		worker.striking = false;
 		v.citizens.add(worker);
 		SimConfig noTax = new SimConfig(0, 1.5, 5, 1, 2, 1.0, 40, 20, 0.25, 0.05,
-			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64);
+			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96);
 		DayAccount account = DailyAccount.compute(v, noTax, 1);
 		assertEquals(5, account.wagesOwed());
 		assertEquals(0, account.paid());
@@ -81,7 +81,7 @@ class DailyAccountTest {
 		builder.job = Job.BUILDER;
 		outpost.citizens.add(builder);
 		SimConfig noTax = new SimConfig(0, 1.5, 5, 1, 2, 1.0, 40, 20, 0.25, 0.05,
-			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64);
+			config.approvalWeights(), 5, 0.25, 5, 100, 100, 10, 10, 256, 64, 0, 32, 10, 5, -10, 1, 15, 60, 15, 10, 15, 2, 0.9, 3, 50, 2000, 64, 96);
 
 		DailyStep.run(outpost, parent, noTax, new NameGenerator(outpost.seed), 1);
 

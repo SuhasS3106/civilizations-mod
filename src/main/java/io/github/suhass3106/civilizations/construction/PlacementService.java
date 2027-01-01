@@ -1,7 +1,6 @@
 package io.github.suhass3106.civilizations.construction;
 
 import com.mojang.datafixers.util.Either;
-import io.github.suhass3106.civilizations.rail.StationPorts;
 import io.github.suhass3106.civilizations.rail.StationRail;
 import io.github.suhass3106.civilizations.realm.CampClaims;
 import io.github.suhass3106.civilizations.sim.Building;
@@ -104,7 +103,7 @@ public final class PlacementService {
 		Village funds = Claims.payer(civ.state(), village).orElse(village);
 		List<Invalid> found = PlacementValidator.explainForeignSite(
 			PlacementValidator.validate(village, funds, levelDefinition, site.footprint(), site.entrance(), network,
-				definition.get().buffer(), demolishConfirmed, definition.get().reach(village)),
+				definition.get().buffer(), demolishConfirmed, definition.get().reach(village, civ.config())),
 			village, foreign, Positions.toPos(origin));
 		if (definition.get().isCamp() && found.contains(Invalid.OUTSIDE_RADIUS)
 				&& !CampClaims.isOnLandOf(serverLevel, civ, village, site.entrance())) {
@@ -123,7 +122,7 @@ public final class PlacementService {
 		}
 		List<Pos> trackBoxes = List.of();
 		List<Blocker> trackBlockers = List.of();
-		if (StationPorts.STATION.equals(definitionId)) {
+		if (definition.get().isStation()) {
 			List<Set<Pos>> strips = stationThroatStrips(civ, definition.get(), rotation, origin);
 			Set<Pos> throat = new HashSet<>();
 			strips.forEach(throat::addAll);
@@ -168,7 +167,7 @@ public final class PlacementService {
 		DockPaths.Answer answer = DockPaths.plan(level, civ, evaluation.village(), evaluation.site(), network);
 		answer.problem().ifPresent(problems::add);
 		boolean waits = answer.surveying() || answer.path().isEmpty() && answer.missesChunks()
-			&& DockPaths.loadTheTown(level, evaluation.village());
+			&& WorldRoads.loadScanArea(level, evaluation.village());
 		return evaluation.with(problems, waits, answer.path());
 	}
 

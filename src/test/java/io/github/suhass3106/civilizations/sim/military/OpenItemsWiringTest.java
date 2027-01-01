@@ -29,6 +29,7 @@ import io.github.suhass3106.civilizations.sim.military.march.RoutePlanner;
 import io.github.suhass3106.civilizations.sim.military.march.TrainMarch;
 import io.github.suhass3106.civilizations.sim.rail.RailMaintenance;
 import io.github.suhass3106.civilizations.sim.rail.RailScene;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.List;
 import java.util.Set;
@@ -64,8 +65,10 @@ class OpenItemsWiringTest {
 		int middle = rail.station(1000, 0, 1);
 		int last = rail.station(2000, 0, 1);
 		CivWorldState state = rail.state;
-		state.villages.forEach(town -> town.buildings.add(
-			new Building(1, TrainMarch.TRAIN_STATION, 1, town.centre, 0, Set.of(), 0, 0)));
+		state.villages.forEach(town -> {
+			town.buildings.add(new Building(1, Building.TRAIN_STATION, 1, town.centre, 0, Set.of(), 0, 0));
+			town.buildingEffects.put(1, Effects.station(Stop.ARMY));
+		});
 		Army army = Armies.create(state, 1, "Rail Corps");
 		Vec3d from = new Vec3d(0, 64, 0);
 		Vec3d to = new Vec3d(2000, 64, 0);

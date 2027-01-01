@@ -43,6 +43,10 @@ record TrackPlan(List<Piece> pieces) {
 		return new Vec3d(Math.cos(heading), 0, Math.sin(heading));
 	}
 
+	static double heading(Vec3d direction) {
+		return Math.atan2(direction.z(), direction.x());
+	}
+
 	static TrackPlan of(Vec3d start, double heading, List<double[]> lengthsAndTurns) {
 		List<Piece> pieces = new ArrayList<>();
 		double s = 0;

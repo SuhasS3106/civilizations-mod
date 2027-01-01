@@ -3,6 +3,8 @@ package io.github.suhass3106.civilizations.sim;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.EdgeStatus;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -13,7 +15,6 @@ public final class PublicServices {
 	public static final int TRAIN_STATION_CITIZENS = 70;
 	public static final int TOWN_HALL_3_CITIZENS = 100;
 	public static final long RAIL_DAYS = 20;
-	public static final String TRAIN_STATION = "civilizations:train_station";
 
 	public enum Service {
 		FOOD_FIELDS,
@@ -87,7 +88,7 @@ public final class PublicServices {
 			case FOOD_FIELDS -> DailyStep.foodProduction(village, config) >= DailyStep.foodConsumption(village, config);
 			case TOWN_HALL_2 -> hasBuilding(village, Building.TOWN_HALL, 2);
 			case WAREHOUSE -> hasBuilding(village, Building.WAREHOUSE, 1);
-			case TRAIN_STATION -> hasBuilding(village, TRAIN_STATION, 1);
+			case TRAIN_STATION -> Stations.has(village, Stop.PASSENGERS);
 			case TOWN_HALL_3 -> hasBuilding(village, Building.TOWN_HALL, 3);
 			case RAIL_LINE -> railToAnother;
 		};

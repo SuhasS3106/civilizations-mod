@@ -1,6 +1,8 @@
 package io.github.suhass3106.civilizations.sim.construction;
 
+import io.github.suhass3106.civilizations.sim.SimConfig;
 import io.github.suhass3106.civilizations.sim.Village;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,8 +28,17 @@ public record BuildingDefinition(String id, String category, List<LevelDefinitio
 		return Math.max(village.buildRadius, waterside.map(Waterside::reach).orElse(0));
 	}
 
+	public int reach(Village village, SimConfig config) {
+		return isStation() && Stations.needsRoom(village) ? Math.max(reach(village), config.outpostStationRadius())
+			: reach(village);
+	}
+
 	public boolean isCamp() {
 		return category.equals(CAMP);
+	}
+
+	public boolean isStation() {
+		return !levels.getFirst().effects().stops().isEmpty();
 	}
 
 	public double strength(int level) {

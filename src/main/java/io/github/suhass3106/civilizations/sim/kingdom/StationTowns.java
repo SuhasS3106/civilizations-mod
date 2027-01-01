@@ -5,10 +5,11 @@ import io.github.suhass3106.civilizations.sim.Citizen;
 import io.github.suhass3106.civilizations.sim.Citizens;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Job;
-import io.github.suhass3106.civilizations.sim.PublicServices;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.VillageKind;
 import io.github.suhass3106.civilizations.sim.construction.Effects;
+import io.github.suhass3106.civilizations.sim.rail.Stations;
+import io.github.suhass3106.civilizations.sim.rail.Stop;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
@@ -53,7 +54,7 @@ public final class StationTowns {
 	}
 
 	private static boolean qualifies(CivWorldState state, Village outpost) {
-		return hasStation(outpost)
+		return Stations.has(outpost, Stop.PASSENGERS)
 			&& outpost.goodsMovedThisWeek > 0
 			&& freeJobs(outpost) > 0
 			&& farFromSettlements(state, outpost);
@@ -64,11 +65,8 @@ public final class StationTowns {
 		boolean stalled = outpost.goodsMovedThisWeek == 0 && free == 0;
 		outpost.idleDays = stalled ? outpost.idleDays + 1 : 0;
 		if (!stalled || outpost.idleDays < IDLE_DAYS_BEFORE_LEAVING) {
-			outpost.growthPoints += growthPoints(free, outpost.goodsMovedThisWeek);
-		}
-		if (outpost.growthPoints >= HOUSE_POINTS) {
-			outpost.growthPoints -= HOUSE_POINTS;
-			outpost.log("a house is due at the station");
+			outpost.growthPoints = Math.min(HOUSE_POINTS,
+				outpost.growthPoints + growthPoints(free, outpost.goodsMovedThisWeek));
 		}
 		moveInFromParent(state, outpost);
 		if (outpost.idleDays >= IDLE_DAYS_BEFORE_LEAVING && (outpost.idleDays - IDLE_DAYS_BEFORE_LEAVING) % 2 == 0) {
@@ -113,10 +111,6 @@ public final class StationTowns {
 		outpost.name = outpost.resource == null ? outpost.name : TownNames.of(outpost.resource);
 		outpost.idleDays = 0;
 		outpost.log("became a town");
-	}
-
-	static boolean hasStation(Village outpost) {
-		return outpost.buildings.stream().anyMatch(b -> b.definitionId().equals(PublicServices.TRAIN_STATION));
 	}
 
 	static int freeJobs(Village outpost) {

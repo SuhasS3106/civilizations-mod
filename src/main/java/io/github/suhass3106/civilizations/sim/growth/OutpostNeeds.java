@@ -3,6 +3,7 @@ package io.github.suhass3106.civilizations.sim.growth;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.sim.world.ResourceLands.Resource;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -22,9 +23,18 @@ public final class OutpostNeeds {
 		return village.backlog.isEmpty() ? nextInAFarArea(state, village) : Optional.empty();
 	}
 
+	public static boolean houseIsDue(CivWorldState state, Village village) {
+		return village.stage == StationTowns.Stage.HAMLET && village.growthPoints >= StationTowns.HOUSE_POINTS
+			&& village.backlog.isEmpty() && canOrder(state, village) && nextInAFarArea(state, village).isEmpty();
+	}
+
+	private static boolean canOrder(CivWorldState state, Village village) {
+		return village.constructionQueue.isEmpty() && village.autoGrowth && Claims.holdsItsLand(state, village)
+			&& village.hasBuilding(OUTPOST);
+	}
+
 	public static Optional<String> nextInAFarArea(CivWorldState state, Village village) {
-		boolean waits = !village.constructionQueue.isEmpty() || !village.autoGrowth;
-		if (waits ||!Claims.holdsItsLand(state, village) || !village.hasBuilding(OUTPOST)) {
+		if (!canOrder(state, village)) {
 			return Optional.empty();
 		}
 		return Stream.of(BUNKHOUSE, campFor(village.resource))

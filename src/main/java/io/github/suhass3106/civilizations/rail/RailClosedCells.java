@@ -5,6 +5,7 @@ import io.github.suhass3106.civilizations.sim.Village;
 import io.github.suhass3106.civilizations.sim.rail.ChunkKey;
 import io.github.suhass3106.civilizations.sim.rail.EdgeKind;
 import io.github.suhass3106.civilizations.sim.rail.RailEdge;
+import io.github.suhass3106.civilizations.sim.rail.RailNode;
 import io.github.suhass3106.civilizations.sim.rail.RailSpline;
 import io.github.suhass3106.civilizations.sim.rail.Vec3d;
 import java.util.HashSet;
@@ -22,7 +23,9 @@ public final class RailClosedCells {
 			village.buildings.forEach(b -> b.footprint().forEach(p -> closeAround(closed, p.x(), p.z())));
 		}
 		state.rail.reservedByNode.forEach((nodeId, columns) -> {
-			if (nodeId != fromNode && nodeId != toNode) {
+			boolean isOfAStation = state.rail.node(nodeId)
+				.filter(node -> node.stationBuildingId() != RailNode.NO_STATION).isPresent();
+			if (isOfAStation && nodeId != fromNode && nodeId != toNode) {
 				columns.forEach(p -> closed.add(ChunkKey.ofBlock(p.x(), p.z()).packed()));
 			}
 		});

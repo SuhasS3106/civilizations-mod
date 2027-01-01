@@ -74,6 +74,10 @@ public final class RailSplineFitter {
 			: first.failingAt(withoutABridge);
 	}
 
+	static Optional<FitResult> along(LineBrief brief, TrackPlan plan, ToDoubleFunction<FitResult> cost) {
+		return BANKS.stream().flatMap(banks -> cheapest(brief, plan, banks, cost).fitIfAny().stream()).findFirst();
+	}
+
 	public static double trackToClimb(double rise) {
 		return rise / MAX_GRADE + MAX_GRADE / MAX_GRADE_CHANGE_PER_BLOCK + 2 * LEAD_OUT;
 	}

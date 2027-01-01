@@ -231,7 +231,7 @@ public final class RailOrders {
 
 	public static boolean canGrow(RailEdge edge) {
 		return edge.kind == EdgeKind.MAIN && edge.status == EdgeStatus.ACTIVE && edge.laying == 0
-			&& edge.ordered.isEmpty() && !edge.isABranch();
+			&& edge.ordered.isEmpty() && !edge.isABranch() && !edge.isASiding();
 	}
 
 	public static ConfirmResult confirm(CivWorldState state, int edgeId, int tracks, RailSettings settings, long now) {
@@ -330,7 +330,7 @@ public final class RailOrders {
 				RailEdge.NARROWEST_BRIDGE, settings, now));
 	}
 
-	private static LineQuote quote(int tracks, TrackWork work, Joints joints, int bridgeTracks, RailSettings settings,
+	static LineQuote quote(int tracks, TrackWork work, Joints joints, int bridgeTracks, RailSettings settings,
 			long now) {
 		long track = rounded(work.length() * settings.coinsPerBlock());
 		long earthwork = rounded(work.earthwork() * settings.coinsPerEarthworkBlock());
@@ -345,7 +345,8 @@ public final class RailOrders {
 	}
 
 	public static String lineName(CivWorldState state, RailEdge edge) {
-		return villageName(state, edge.fromNode) + " → " + villageName(state, edge.toNode);
+		return villageName(state, edge.fromNode) + " → "
+			+ (edge.isASiding() ? SidingOrders.readableCamp(state, edge) : villageName(state, edge.toNode));
 	}
 
 	private static String villageName(CivWorldState state, int nodeId) {
@@ -398,7 +399,15 @@ public final class RailOrders {
 		if (edge.laying > 0 || edge.status == EdgeStatus.ACTIVE) {
 			return keepTheOldTracks(state, edge);
 		}
-		boolean paid = edge.status == EdgeStatus.BUILDING || edge.status == EdgeStatus.BLOCKED;
+		if (edge.isASiding() && edge.status == EdgeStatus.QUOTED) {
+			SidingOrders.refuse(state, edge);
+			return 0;
+		}
+		return close(state, edge);
+	}
+
+	static long close(CivWorldState state, RailEdge edge) {
+		boolean paid = edge.status.isLaid();
 		if (!paid || edge.builtDistance <= 0) {
 			long refund = paid ? edge.cost : 0;
 			Villages.byId(state, edge.ownerVillageId).ifPresent(v -> {
@@ -419,6 +428,9 @@ public final class RailOrders {
 		edge.builtDistance = edge.length();
 		edge.blockedAt = null;
 		markCrossings(state, edge);
+		if (edge.isASiding()) {
+			state.rail.forgetSiding(edge);
+		}
 		RailProgress.release(state);
 		return 0;
 	}
@@ -431,7 +443,7 @@ public final class RailOrders {
 		return (long) Math.ceil(total - ROUNDING_SLACK);
 	}
 
-	private static Optional<RailEdge> planningEdge(CivWorldState state, int edgeId) {
+	static Optional<RailEdge> planningEdge(CivWorldState state, int edgeId) {
 		return state.rail.edge(edgeId).filter(e -> e.status == EdgeStatus.PLANNING);
 	}
 

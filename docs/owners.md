@@ -13,7 +13,15 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | How far is a place from a settlement? | `sim/Village` `distanceTo` | A distance to `centre.x()` and `centre.z()` |
 | How far is one cell of a search from a different cell? | `sim/world/GridCell` `distance` | A private `distance` in a record `Cell` |
 | Is this place in this rectangle? Which rectangle is around these blocks? | `sim/world/Area` `contains`, `covering`, `grown` | A private record `Box` |
+| Which angle has the direction of a track, and which direction has this angle? | `sim/rail/plan/TrackPlan` `heading`, `direction` | `Math.atan2(way.z(), way.x())` |
 | How long is the route of a line? | `sim/rail/plan/RouteSearch` `length` | A loop that adds distances |
+| Does this place have a station, and for what (passengers, goods, army)? | `sim/rail/Stations` `has`, `in`, `stops`. The data is `stops` in the effects of the building | A comparison with the name of the train station or the rail depot |
+| Is a station built or ordered here? Does this outpost need the larger building radius? | `sim/rail/Stations` `isBuiltOrOrdered`, `needsRoom` | A search for the station in the construction queue |
+| Which camps get a siding, and which sidings must close? | `sim/rail/SidingOrders` `want`, `offer`, `closeLost` | A change of `RailNetwork.sidings` in a different class |
+| Where does a siding go, and where does its platform stand? | `sim/rail/plan/SidingSurvey` `cheapest`, `isStillFree` | A second search for a way to a camp |
+| Does a train go to a siding, and how does it come back? | `sim/rail/train/SidingTrips` `tryEnter`, `turnBack` | A write to `TrainState.siding` in a different class |
+| Which goods does a train take at this stop? | `sim/rail/train/TrainCargo` `goodsToLoad` | A look at the orders and the needs of a stop |
+| Do trains carry the goods of this outpost, and not the road? | `sim/economy/OutpostLinks` `trainsCarry` | A search for a train with two stops |
 | Which lines go from one settlement to another? | `sim/rail/RailPaths` `find`, `from`, `reachable` | A search over `Link` or `RailEdge` |
 | Can a train go to the next station, and on which track? | `sim/rail/train/RailTraffic` `nextLeg`, `clearance`, `track` | A rule in the train loop or in a screen |
 | Do the stations have sufficient tracks for one more train or for new stops? | `sim/rail/train/RailTraffic` `hasRoom`, `everyoneArrives` | A count of trains on a line |
@@ -84,6 +92,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Where can a computer king plant a flag? | `sim/kingdom/FlagSpots` | A fixed distance from the capital |
 | What do the daily steps know about the land? | `sim/kingdom/LandNews` | A call to `Territory` from a daily step |
 | Does this settlement have this building? Which building has this number? How many citizens live in it? | `sim/Village` `hasBuilding`, `building`, `livingCitizens` | A filter on `buildings` or `citizens` |
+| Is this text in the chronicle already? Add it one time only. | `sim/Village` `logOnce` | `chronicle.contains` and then `log` |
 | How does a citizen move to a different settlement? | `sim/Citizens` `move` | `remove` and `add` on two lists |
 | Are we at war with the owner of this settlement? | `sim/military/Wars` `isAtWarWithOwner` | A private `isEnemy` |
 | Which stores can an army or a craft use here? | `sim/military/march/Supply` `stores` | A search through the links |
@@ -99,7 +108,7 @@ A path starts at `io/github/suhass3106/civilizations/`. A test examines that eac
 | Question | Owner | Do not write |
 |---|---|---|
 | Is this land loaded? | `world/LoadedLand` | `hasChunk`, `hasChunkAt` |
-| Is the land around a settlement loaded? | `construction/WorldRoads` `isScanAreaLoaded` | A second margin |
+| Is the land around a settlement loaded? Load it. | `construction/WorldRoads` `isScanAreaLoaded`, `loadScanArea` | A second margin, or a chunk ticket for a town |
 | How do I do work on a different thread? | `world/Background` `compute`, `answer`, `pool` | `new Thread`, `Executors`, `CompletableFuture`, `server.execute` |
 | How do I change between `Vec3` and `Vec3d`? | `world/Vectors` `of` | A private `toSim` or `toWorld` |
 | Which block state is in this text? | `construction/BlockStrings` `parse`, `known` | A call of `BlockStateParser` |

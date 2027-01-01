@@ -2,6 +2,19 @@
 
 Each item has steps, an expected result and the commit SHA.
 
+## Rail network, step 4: outpost stations (branch `t3/rail-network-step-4-outpost-stations`, 2027-01-01)
+
+- [ ] Look at the loading platform and at the new rails of the lumber camp. **Approve the two models or say what to change.** (`4a338f03`)
+- [ ] Open an outpost that has a camp and no town hall. Order a train station 80 blocks from its centre. Expected: the parent town pays, and the station is built. (`4a59c2b1`)
+- [ ] Wait until that station is complete. Expected: a message says that the camp can have a siding, and the Rail panel shows its price. Accept it. Expected: the builders make the track, and then they make the loading platform beside the camp. (`9c5eaef9`)
+- [ ] Look at the track from the station to the platform. Expected: it goes through no building, and the curves look correct. (`9c5eaef9`)
+- [ ] Build a line from the outpost to its parent town, and buy a train with goods wagons only. Expected: the train goes to the siding, loads beside the camp, comes back through the station, and goes to the town. (`b4e4c2e6`)
+- [ ] Look at the train when it leaves the siding. Expected: the change of direction looks correct. (`b4e4c2e6`)
+- [ ] Add a coach to a different train at the same station. Expected: this train loads at the station. (`b4e4c2e6`)
+- [ ] Look at the goods of the parent town while the train operates, and again after you sell the train. Expected: the carts stop while the train operates, and start again after the sale. (`b7fc31d4`)
+- [ ] Demolish the loading platform. Expected: the siding closes, and the station still operates. (`9c5eaef9`)
+- [ ] Put a station outpost 400 blocks or more from each settlement, with a camp, goods and free jobs. Wait. Expected: it becomes a hamlet, it builds houses, and the parent town pays. At 15 citizens it gets a name and builds a town hall. (`575b854a`)
+
 ## Rail network, step 2: trains (branch `rail-network`, 2026-12-31)
 
 - [ ] Build lines A to B and B to C. The station of B has level 3 or more. Buy a train on the line A to B. Open Railways, press Change below the train, remove B, add C, and press Set stops. Expected: the train goes from A to C. It goes through B on the centre track and does not stop. (`94010d68`, `a8520184`)

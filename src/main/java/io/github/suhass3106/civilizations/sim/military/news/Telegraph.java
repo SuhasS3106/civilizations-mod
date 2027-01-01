@@ -50,6 +50,7 @@ public final class Telegraph {
 		return state.links.stream()
 			.filter(link -> link.state != LinkState.NO_ROUTE && isALine(state, kingdom, link))
 			.map(link -> new Line(link.fromVillageId, link.toVillageId, link.state != LinkState.WORKING))
+			.distinct()
 			.toList();
 	}
 

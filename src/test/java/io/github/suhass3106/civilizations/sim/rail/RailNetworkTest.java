@@ -58,6 +58,7 @@ public class RailNetworkTest {
 		train.passengers.add(new Passenger(3, rider));
 		train.orders.put("minecraft:cobblestone", 64L);
 		train.maxDistance = 80;
+		train.siding = 5;
 		train.platformEdgeId = 4;
 		train.turn = 6;
 		train.exitPlace = 2;

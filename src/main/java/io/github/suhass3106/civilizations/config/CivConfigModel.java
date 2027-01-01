@@ -82,9 +82,13 @@ public class CivConfigModel {
 	public int growthSiteTries = 2000;
 	@RangeConstraint(min = 0, max = 100000)
 	public long refineryWoodReserve = 64;
+	@RangeConstraint(min = 32, max = 512)
+	public int outpostStationRadius = 96;
 
 	@RangeConstraint(min = 64, max = 100000)
 	public int maxRouteLength = 4096;
+	@RangeConstraint(min = 64, max = 1000)
+	public int maxSidingLength = 200;
 	@RangeConstraint(min = 100, max = 10000000)
 	public int maxSearchNodes = 200000;
 	@RangeConstraint(min = 0, max = 1000000)

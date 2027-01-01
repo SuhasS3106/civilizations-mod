@@ -90,7 +90,7 @@ public final class RailRoutePlanner {
 	public static void resume(MinecraftServer server) {
 		CivServer civ = CivServer.get(server);
 		List<Integer> waiting = civ.state().rail.edges.stream()
-			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.PLANNING)
+			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.PLANNING && !e.isASiding())
 			.map(e -> e.id)
 			.toList();
 		waiting.forEach(id -> submit(server, civ, id));

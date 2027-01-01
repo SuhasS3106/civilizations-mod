@@ -1,6 +1,7 @@
 package io.github.suhass3106.civilizations.rail;
 
 import io.github.suhass3106.civilizations.sim.Building;
+import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
 import io.github.suhass3106.civilizations.sim.rail.StationGeometry;
 import io.github.suhass3106.civilizations.sim.rail.WorldPort;
@@ -8,9 +9,11 @@ import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 
 public final class StationPorts {
-	public static final String STATION = "civilizations:train_station";
-
 	private StationPorts() {
+	}
+
+	public static boolean isStation(CivServer civ, Building building) {
+		return civ.definitions().get(building.definitionId()).filter(BuildingDefinition::isStation).isPresent();
 	}
 
 	public static List<WorldPort> ports(CivServer civ, Building building, int level) {

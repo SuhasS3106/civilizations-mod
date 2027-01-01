@@ -10,9 +10,12 @@ import io.github.suhass3106.civilizations.sim.construction.BuildingDefinition;
 import io.github.suhass3106.civilizations.sim.construction.ConstructionOrders;
 import io.github.suhass3106.civilizations.sim.construction.Cost;
 import io.github.suhass3106.civilizations.sim.construction.LevelDefinition;
+import io.github.suhass3106.civilizations.sim.growth.GrowthNeeds;
+import io.github.suhass3106.civilizations.sim.growth.Need;
 import io.github.suhass3106.civilizations.sim.growth.OutpostNeeds;
 import io.github.suhass3106.civilizations.sim.growth.SiteSearch;
 import io.github.suhass3106.civilizations.sim.kingdom.Claims;
+import io.github.suhass3106.civilizations.sim.kingdom.StationTowns;
 import io.github.suhass3106.civilizations.world.CivServer;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +25,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 public final class OutpostService {
+	private static final String NO_SITE = "there is no site for a house near the station";
+
 	private OutpostService() {
 	}
 
@@ -40,14 +45,42 @@ public final class OutpostService {
 	public static boolean runNow(ServerLevel level, Village outpost) {
 		CivServer civ = CivServer.get(level.getServer());
 		if (!WorldRoads.isScanAreaLoaded(level, outpost)) {
-			return FarOutposts.grow(civ, outpost);
+			return FarOutposts.grow(civ, outpost) || buildAHouse(level, civ, outpost);
 		}
 		Optional<BuildingDefinition> needed = OutpostNeeds.next(civ.state(), outpost)
 			.flatMap(civ.definitions()::get)
 			.filter(definition -> hasTemplate(civ, definition));
-		Optional<Village> payer = Claims.payer(civ.state(), outpost);
-		return needed.isPresent() && payer.isPresent()
-			&& canPay(payer.get(), needed.get()) && order(level, civ, outpost, payer.get(), needed.get());
+		if (needed.isEmpty()) {
+			return buildAHouse(level, civ, outpost);
+		}
+		return Claims.payer(civ.state(), outpost).filter(payer -> canPay(payer, needed.get())
+			&& order(level, civ, outpost, payer, needed.get())).isPresent();
+	}
+
+	private static boolean buildAHouse(ServerLevel level, CivServer civ, Village hamlet) {
+		if (!OutpostNeeds.houseIsDue(civ.state(), hamlet)) {
+			return false;
+		}
+		Optional<BuildingDefinition> house =
+			GrowthNeeds.definitionFor(hamlet, Need.BEDS, GrowthService.usableDefinitions(civ, hamlet));
+		Optional<Village> payer = Claims.payer(civ.state(), hamlet);
+		if (house.isEmpty() || payer.isEmpty() || !canPay(payer.get(), house.get())) {
+			return false;
+		}
+		if (!WorldRoads.isScanAreaLoaded(level, hamlet)) {
+			if (!hamlet.chronicle.contains(NO_SITE)) {
+				WorldRoads.loadScanArea(level, hamlet);
+			}
+			return false;
+		}
+		if (!order(level, civ, hamlet, payer.get(), house.get())) {
+			if (hamlet.logOnce(NO_SITE)) {
+				civ.markDirty();
+			}
+			return false;
+		}
+		hamlet.growthPoints -= StationTowns.HOUSE_POINTS;
+		return true;
 	}
 
 	private static boolean hasTemplate(CivServer civ, BuildingDefinition definition) {

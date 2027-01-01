@@ -50,6 +50,7 @@ Keep these sizes for a replacement. The entrance is given as `x, y, z`.
 | `train_station/level_3` | 31 × 25 × 23 | 15, 1, 22 |
 | `train_station/level_4` | 41 × 27 × 36 | 20, 0, 35 |
 | `train_station/level_5` | 53 × 31 × 52 | 26, 0, 51 |
+| `loading_platform/level_1` | 24 × 8 × 7 | 11, 1, 6. The track of the siding is in front of the side `z = 0`. Put no rails in this file. |
 
 The height of a building is free. A house can be larger: the tests pass with a footprint of 11 × 11. A station has no free space in the ring outside the wall, so do not move its rails. If a structure does not fit, the planner stops with the name and the size of the structure.
 

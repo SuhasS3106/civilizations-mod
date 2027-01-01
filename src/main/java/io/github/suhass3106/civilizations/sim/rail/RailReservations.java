@@ -15,7 +15,8 @@ public final class RailReservations {
 
 	private static boolean ownedBy(RailNetwork network, int nodeId, int villageId, int buildingId) {
 		return network.node(nodeId)
-			.filter(n -> n.villageId() == villageId && n.stationBuildingId() == buildingId)
+			.filter(n -> n.villageId() == villageId && n.stationBuildingId() == buildingId
+				&& buildingId != RailNode.NO_STATION)
 			.isPresent();
 	}
 }

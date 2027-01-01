@@ -1,0 +1,16 @@
+{
+  "id": "civilizations:loading_platform",
+  "category": "transport",
+  "levels": [
+    {
+      "template": "civilizations:loading_platform/level_1",
+      "cost": [
+        { "type": "civilizations:coins", "amount": 40 },
+        { "type": "civilizations:goods", "good": "civilizations:wood", "amount": 20 }
+      ],
+      "requires": [],
+      "effects": {}
+    }
+  ],
+  "buffer": 1
+}

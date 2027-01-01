@@ -117,6 +117,16 @@
 - **Upgrades grow over the road:** The entrance of each level is now its own front stair. Higher levels of the town hall, warehouse and train station grow toward the front, so the new footprint can cover the road at the old stairs. `PlacementValidator.validateUpgrade` refuses the upgrade with `NOT_ON_ROAD` when the new stairs do not touch the road, but it does not refuse a footprint that covers road blocks. On 2026-12-25 the levels started to grow to the back, except for the train station. A wider level can still cover a street at the side, and no rule refuses it. (any)
 - **Placement HUD:** The HUD takes the demolition cost and approval drop from the start payload. A config change takes effect at the next server start. (any)
 
+## Rail network, step 4 (2027-01-01)
+
+- **A mine that became a town gives no automatic goods.** Only an outpost gives them ([ADR 0129](adr/0129-goods-trains-replace-the-road-of-an-outpost.md)). The player must order the goods. Next step: give towns a limit for the goods that they want, and then let them give goods too.
+- **One game test expects the rule from before step 3.** `routeCrossingMiddleOfExistingLineFails` expects a refusal, but a line can cross an old line since [ADR 0127](adr/0127-places-to-pass-branches-and-crossings.md). It gets `QUOTED`. It also fails on the last commit of step 3. Next step: let the test expect a quote with a crossing.
+- **Other systems now see rail links.** `NewsRoute`, `WaterSupply.deliverByRail`, `Supply.depots` and `Telegraph` read links of the kind `RAIL`, and such links did not exist before. Step 5 decides the rules for news, water and troops.
+- **A train uses one siding at each stop.** All camps of an outpost use one store, so the train takes all goods at the first free siding. A second siding helps only when the first one is not free.
+- **A later level of a station can touch a siding.** The survey examines the land of today. Next step: keep the land of the largest station free.
+- **A cancelled siding gives a new offer at once.** This also occurs when the track is partly built. Next step: keep the refusal until the player asks again.
+- **An outpost of a player does not order its bunkhouse and its camp when no player is near.** Only the house and the town hall of a station town load the land. This was so before step 4.
+
 ## Open items from railways plans 1 to 3
 
 - **Roads in the throat area:** Closed. `WorldRoads` skips columns in `RailNetwork.reservedByNode` so reserved throat columns stay off the road network.
