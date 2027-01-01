@@ -60,15 +60,15 @@ public final class ConfigMapping {
 			c.refineryWoodReserve(),
 			c.outpostStationRadius(),
 			new ComplexSettings(
-				c.militaryComplex.radius(),
-				c.militaryComplex.enlargedRadius(),
-				c.militaryComplex.enlargeCoins(),
-				c.militaryComplex.enlargeSteel(),
-				c.militaryComplex.enlargeBuildings(),
-				c.militaryComplex.demandDays(),
-				c.militaryComplex.movesPerDay(),
-				c.militaryComplex.foodDays(),
-				c.militaryComplex.maxHeightDifference()
+				c.complex.radius(),
+				c.complex.enlargedRadius(),
+				c.complex.enlargeCoins(),
+				c.complex.enlargeSteel(),
+				c.complex.enlargeBuildings(),
+				c.complex.demandDays(),
+				c.complex.movesPerDay(),
+				c.complex.foodDays(),
+				c.complex.maxHeightDifference()
 			)
 		);
 	}
@@ -83,8 +83,8 @@ public final class ConfigMapping {
 			c.acceleration(), c.deceleration(), c.dwellTicks(), c.bellTicks(), c.itemsPerDwellTick(), c.wagonItems(),
 			c.wagonFood(), c.coachSeats(), c.cantileverMinLength(), c.coinsPerCantileverBlock(),
 			c.maxSidingLength(), c.vehiclesPerWagon(), c.troopCars(),
-			new DealSettings(c.dealProposalDays(), c.dealHostileDays(), c.dealTrainHomeDays(), c.visitorFare(),
-				c.visitorsPerStop(), c.dealCrossingFee()));
+			new DealSettings(c.deals.proposalDays(), c.deals.hostileDays(), c.deals.homeDays(), c.deals.visitorFare(),
+				c.deals.visitorsPerStop(), c.deals.crossingFee()));
 	}
 
 	public static KingdomSettings kingdomSettings(CivConfig c) {

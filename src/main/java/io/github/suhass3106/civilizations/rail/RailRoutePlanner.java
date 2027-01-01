@@ -117,6 +117,7 @@ public final class RailRoutePlanner {
 			.filter(e -> e.kind == EdgeKind.MAIN && e.status == EdgeStatus.PLANNING && !e.isASiding())
 			.map(e -> e.id)
 			.toList();
+		civ.state().rail.surveys.removeAll(waiting);
 		waiting.forEach(id -> submit(server, civ, id));
 	}
 

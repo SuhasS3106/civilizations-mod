@@ -3,6 +3,9 @@ package io.github.suhass3106.civilizations.sim.kingdom;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.serialization.JsonOps;
+import io.github.suhass3106.civilizations.persist.RailCodecs;
+
 import io.github.suhass3106.civilizations.sim.Building;
 import io.github.suhass3106.civilizations.sim.CivWorldState;
 import io.github.suhass3106.civilizations.sim.DailyStep;
@@ -86,6 +89,8 @@ class KingRailTest {
 		KingOrders.daily(state, 1, SimConfig.defaults(), KingdomSettings.defaults());
 		RailEdge line = state.rail.edges.getFirst();
 		assertEquals(List.of(line.id), state.rail.surveys);
+		var saved = RailCodecs.NETWORK.encodeStart(JsonOps.INSTANCE, state.rail).getOrThrow();
+		assertEquals(state.rail, RailCodecs.NETWORK.parse(JsonOps.INSTANCE, saved).getOrThrow());
 		assertTrue(order(2).isEmpty());
 		line.status = EdgeStatus.QUOTED;
 		line.quotes = List.of(new LineQuote(1, 500, 0, 0, 0, 0, Joints.NONE));

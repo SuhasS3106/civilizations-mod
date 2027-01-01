@@ -363,9 +363,11 @@ public final class RailCodecs {
 		CROSSING.listOf().optionalFieldOf("crossings", List.of()).forGetter(n -> n.crossings),
 		SIDING.listOf().optionalFieldOf("sidings", List.of()).forGetter(n -> n.sidings),
 		Codec.INT.optionalFieldOf("nextId", 1).forGetter(n -> n.nextId),
+		Codec.INT.listOf().optionalFieldOf("surveys", List.of()).forGetter(n -> n.surveys),
 		RailDealCodecs.DEAL.listOf().optionalFieldOf("deals", List.of()).forGetter(n -> n.deals)
-	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId, deals) -> {
+	).apply(i, (nodes, edges, reserved, retired, trains, holders, crossings, sidings, nextId, surveys, deals) -> {
 		RailNetwork n = new RailNetwork();
+		n.surveys.addAll(surveys);
 		n.deals.addAll(deals);
 		n.nodes.addAll(nodes);
 		n.edges.addAll(edges);

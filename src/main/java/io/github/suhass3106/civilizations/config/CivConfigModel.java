@@ -131,18 +131,8 @@ public class CivConfigModel {
 	public int vehiclesPerWagon = 1;
 	@RangeConstraint(min = 1, max = 128)
 	public int troopCars = 24;
-	@RangeConstraint(min = 1, max = 100)
-	public int dealProposalDays = 3;
-	@RangeConstraint(min = 0, max = 100)
-	public int dealHostileDays = 3;
-	@RangeConstraint(min = 0, max = 100)
-	public int dealTrainHomeDays = 1;
-	@RangeConstraint(min = 0, max = 100000)
-	public long visitorFare = 1;
-	@RangeConstraint(min = 0, max = 64)
-	public int visitorsPerStop = 4;
-	@RangeConstraint(min = 0, max = 100000)
-	public long dealCrossingFee = 200;
+	@Nest
+	public Deals deals = new Deals();
 
 	public boolean structureAnimation = true;
 	public boolean structureSound = true;
@@ -154,7 +144,7 @@ public class CivConfigModel {
 	public Greenery greenery = new Greenery();
 
 	@Nest
-	public MilitaryComplex militaryComplex = new MilitaryComplex();
+	public MilitaryComplex complex = new MilitaryComplex();
 
 	public boolean settlementRoads = false;
 	public boolean siegeBreaksOtherBlocks = true;
@@ -224,6 +214,21 @@ public class CivConfigModel {
 		public double tax = 20;
 		public double services = 20;
 		public double events = 10;
+	}
+
+	public static class Deals {
+		@RangeConstraint(min = 1, max = 100)
+		public int proposalDays = 3;
+		@RangeConstraint(min = 0, max = 100)
+		public int hostileDays = 3;
+		@RangeConstraint(min = 0, max = 100)
+		public int homeDays = 1;
+		@RangeConstraint(min = 0, max = 100000)
+		public long visitorFare = 1;
+		@RangeConstraint(min = 0, max = 64)
+		public int visitorsPerStop = 4;
+		@RangeConstraint(min = 0, max = 100000)
+		public long crossingFee = 200;
 	}
 
 	public static class MilitaryComplex {

@@ -204,6 +204,7 @@ public final class RailNetwork {
 	public boolean equals(Object o) {
 		return o instanceof RailNetwork n
 			&& nodes.equals(n.nodes)
+			&& surveys.equals(n.surveys)
 			&& edges.equals(n.edges)
 			&& reservedByNode.equals(n.reservedByNode)
 			&& retiredThroats.equals(n.retiredThroats)
@@ -217,7 +218,7 @@ public final class RailNetwork {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(nodes, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
+		return Objects.hash(nodes, surveys, edges, reservedByNode, retiredThroats, trains, sectionHolder, crossings, sidings,
 			deals, nextId);
 	}
 }

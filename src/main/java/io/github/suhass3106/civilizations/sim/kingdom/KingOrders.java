@@ -98,7 +98,7 @@ public final class KingOrders {
 			}
 		} else if (order instanceof KingOrder.BuyTrain train) {
 			TrainDispatch.buy(state, train.villageId(), train.edgeId(), List.of(CarKind.LOCOMOTIVE, CarKind.WAGON),
-				settings.locomotivePrice(), settings.carPrice());
+				settings.trainLocomotivePrice(), settings.trainCarPrice());
 		} else if (order instanceof KingOrder.SurveyTracks tracks) {
 			state.rail.surveys.add(tracks.edgeId());
 		} else if (order instanceof KingOrder.BuildLine line) {
