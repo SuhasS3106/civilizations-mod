@@ -59,15 +59,15 @@ public final class ConfigMapping {
 			c.refineryWoodReserve(),
 			c.outpostStationRadius(),
 			new ComplexSettings(
-				c.militaryComplex.radius(),
-				c.militaryComplex.enlargedRadius(),
-				c.militaryComplex.enlargeCoins(),
-				c.militaryComplex.enlargeSteel(),
-				c.militaryComplex.enlargeBuildings(),
-				c.militaryComplex.demandDays(),
-				c.militaryComplex.movesPerDay(),
-				c.militaryComplex.foodDays(),
-				c.militaryComplex.maxHeightDifference()
+				c.complex.radius(),
+				c.complex.enlargedRadius(),
+				c.complex.enlargeCoins(),
+				c.complex.enlargeSteel(),
+				c.complex.enlargeBuildings(),
+				c.complex.demandDays(),
+				c.complex.movesPerDay(),
+				c.complex.foodDays(),
+				c.complex.maxHeightDifference()
 			)
 		);
 	}

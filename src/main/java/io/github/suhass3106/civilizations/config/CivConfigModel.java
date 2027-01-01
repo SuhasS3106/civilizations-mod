@@ -142,7 +142,7 @@ public class CivConfigModel {
 	public Greenery greenery = new Greenery();
 
 	@Nest
-	public MilitaryComplex militaryComplex = new MilitaryComplex();
+	public MilitaryComplex complex = new MilitaryComplex();
 
 	public boolean settlementRoads = false;
 	public boolean siegeBreaksOtherBlocks = true;
