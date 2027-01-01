@@ -25,8 +25,10 @@ Do not go through the code blindly. Ask the graph first (`graphify callers`, `ca
 
 Copy these working rules into each compaction summary:
 
-- Use graphify first. Do not go through the code blindly.
-- Do not wait for tests. Run them in the background, and continue with the next independent task.
+- Use the graphify skill first. Do not go through the code blindly.
+- Use the ponytail skill (level full) for all code. Load it again after a compaction. Do not write its `shortcut:` comments: put a shortcut in `docs/issues.md`.
+- Do not wait for tests. Run them in the background on a committed snapshot, and continue with the next independent task. If a test fails, stop the new task, correct the error, and then continue.
+- Keep the name of the plan, the current task, the branch, the last commit and the tests that run now.
 
 ## Shared helpers: one owner
 
